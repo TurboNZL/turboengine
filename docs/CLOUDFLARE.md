@@ -66,6 +66,11 @@ The Android app's page is `http://localhost` and the desktop app's page is a loc
 ### 2.5 Optional: protect only the API
 If the owner does not want a portal login for the web client at all, they can keep the pages public and Access-protect only `/api`: add the path to the application's destination (`<hostname>/api`) and keep the Service Auth + Allow policies. The app's own token still guards the API and the pages hold no data. TurboMusic does not need this; mention it when an owner asks to remove the portal for browsers.
 
+### 2.6 Automating it, and apps whose web client is on Cloudflare Pages (turbochat, 2026-11-30)
+Everything in 2.1 to 2.3 can be done with one account API token that the setup CLI uses once and never stores. Permissions: Account: Cloudflare Tunnel Edit, Access Apps and Policies Edit, Access Service Tokens Edit, Cloudflare Pages Edit; Zone: DNS Edit, Zone Read. Calls (checked against Cloudflare's API docs, not against a live account): `POST /accounts/{id}/cfd_tunnel` (`config_src: "cloudflare"`), `PUT .../cfd_tunnel/{id}/configurations` (ingress), `GET .../cfd_tunnel/{id}/token`, a proxied CNAME to `<tunnel id>.cfargotunnel.com`, `POST /accounts/{id}/access/service_tokens` (rotate with `.../{id}/rotate`), an account-level policy `POST /accounts/{id}/access/policies` with `decision: "non_identity"` and `include: [{service_token: {token_id}}]`, then `POST /accounts/{id}/access/apps` (`type: "self_hosted"`, `policies: [<policy id>]`). Find resources by name first so a re-run updates instead of duplicating.
+
+Pattern for a web client served by Pages: the browser only ever talks to the Pages hostname; a Pages Function proxies `/api/*` to a hidden tunnel hostname and adds the service token headers (and an app secret header the server requires). The hidden hostname has the Service Auth policy only (no human policy, no portal login), so a direct hit is refused by Access and again by the server. Reference: `server/src/cloudflare.rs` and `web/functions/api/[[path]].js` in TurboNZL/turbochat.
+
 ## 3. What a client may and may not do
 
 | Client | Can send the two headers on | Cannot | What it does |

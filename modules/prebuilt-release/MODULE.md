@@ -21,6 +21,9 @@ A build is reused only when all four hold; any doubt, or any failed lookup, mean
 ## Pull requests opened by a workflow (TurboMusic, 2026-10-27)
 GitHub does not start workflows for events caused by the workflow token. An app whose pull requests are opened by `auto-pr.yml` (release-pipeline) therefore never gets a `pull_request` run for the first push of a branch: only later pushes (`synchronize`) build, so most merges found "no successful pull request build". TurboMusic builds on **`push` to every branch** instead (no `pull_request` trigger, so nothing builds twice), records `build-meta` on every branch push, and calls the script with `--event push`. The shape is otherwise the same; only the trigger and that argument differ. The release job is limited to `github.ref == 'refs/heads/main'`.
 
+## Direct push (no pull requests; turbochat, 2026-11-30)
+An app that pushes straight to `main` has no PR to reuse a build from. Variant: `build.yml` runs on every push to every branch and records the stamped version as artifact `release-meta` (not `build-*`, or it would be published as a release file); a push to `main` calls `reuse-build.mjs --sha $GITHUB_SHA --version <next> --current-run $GITHUB_RUN_ID`, which reuses a successful run of the **same commit** from an earlier push (for example the branch the AI worked on, pushed to `main` as `git push origin branch:main`) when its stamped version is still the next one. Same numbering, same release job, same "any doubt means build again". Reference files: `variants/direct-push/` (source: `TurboNZL/turbochat`, written for a Rust server, so the build job is `cargo`; the version and release jobs are generic). Unit tests included; not run against real GitHub when written.
+
 ## Gotchas
 - Artifact retention is the limit: a PR merged after the artifacts expired (30 days) simply rebuilds.
 - Docs-only PRs are skipped by `paths-ignore`, so they have no build and (correctly) publish nothing.

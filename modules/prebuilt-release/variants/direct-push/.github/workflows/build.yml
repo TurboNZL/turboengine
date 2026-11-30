@@ -1,0 +1,124 @@
+name: Build
+
+# Versions are Year.Month.Update (2026.11.3), the update counting up within the month; releases are tagged v<version>.
+# There are no pull requests: every push builds and keeps its files as workflow artifacts. A push to main publishes a
+# release; if the same commit was already built by an earlier push (the branch), those files are published as they are
+# and nothing is built (scripts/ci/reuse-build.mjs). Anything else builds again.
+on:
+  push:
+    paths-ignore: ['docs/**', '*.md']
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref == 'refs/heads/main' && 'release' || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  version:
+    name: Pick version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.pick.outputs.version }}
+      reuse: ${{ steps.reuse.outputs.run }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: pick
+        run: |
+          Y=$(date -u +%Y); M=$(date -u +%-m)
+          LAST=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 200 --json tagName \
+            --jq "[.[].tagName | select(startswith(\"v$Y.$M.\")) | ltrimstr(\"v$Y.$M.\") | tonumber] | max // 0")
+          echo "version=$Y.$M.$((LAST + 1))" >> "$GITHUB_OUTPUT"
+      - id: reuse
+        name: Was this exact commit already built?
+        run: |
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            node scripts/ci/reuse-build.mjs --sha "$GITHUB_SHA" --version "${{ steps.pick.outputs.version }}" --current-run "$GITHUB_RUN_ID" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Record what this build is
+        run: mkdir meta && printf '{"version":"%s","sha":"%s"}' "${{ steps.pick.outputs.version }}" "$GITHUB_SHA" > meta/meta.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-meta
+          path: meta/meta.json
+          retention-days: 30
+
+  server:
+    needs: version
+    if: needs.version.outputs.reuse == ''
+    name: Server ${{ matrix.arch }}
+    strategy:
+      matrix:
+        include:
+          - { arch: aarch64, os: ubuntu-24.04-arm }
+          - { arch: x86_64, os: ubuntu-latest }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+      - name: Stamp the version
+        run: sed -i 's/^version = ".*"/version = "${{ needs.version.outputs.version }}"/' server/Cargo.toml
+      - run: cargo test --release
+      - run: cargo build --release -p turbochat-server
+      - run: |
+          mkdir out
+          cp target/release/turbochat-server out/turbochat-server-${{ matrix.arch }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: build-server-${{ matrix.arch }}
+          path: out/*
+          retention-days: 30
+
+  web:
+    needs: version
+    if: needs.version.outputs.reuse == ''
+    name: Web
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: mkdir out && cd web && zip -r ../out/turbochat-web.zip .
+      - uses: actions/upload-artifact@v4
+        with: { name: build-web, path: out/*, retention-days: 30 }
+
+  release:
+    name: Publish release
+    needs: [version, server, web]
+    # Runs when the builds succeeded, or were skipped because an earlier build of this commit is reused. Only on main.
+    if: ${{ !cancelled() && !failure() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions: { contents: write, actions: read }
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Get the files (built now)
+        if: needs.version.outputs.reuse == ''
+        uses: actions/download-artifact@v4
+        with:
+          pattern: 'build-*'
+          merge-multiple: true
+          path: files
+      - name: Get the files (built by the earlier push)
+        if: needs.version.outputs.reuse != ''
+        run: |
+          mkdir files files-all
+          gh run download "${{ needs.version.outputs.reuse }}" --repo "$GITHUB_REPOSITORY" -D files-all
+          find files-all -type f ! -name meta.json -exec mv {} files/ \;
+      - run: ls -lh files
+      - name: Create the release
+        run: |
+          VERSION="${{ needs.version.outputs.version }}"
+          if [ -n "${{ needs.version.outputs.reuse }}" ]; then HOW="Published from the build of this commit that was already made (run ${{ needs.version.outputs.reuse }})."; else HOW="Built from this commit."; fi
+          gh release create "v$VERSION" files/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "turbochat $VERSION" \
+            --notes "Commit ${GITHUB_SHA::7}. $HOW"
+      - name: Keep only the five newest releases
+        run: |
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName,createdAt \
+            --jq 'map(select(.tagName | test("^v[0-9]"))) | sort_by(.createdAt) | reverse | .[5:] | .[].tagName' \
+            | xargs -r -I{} gh release delete {} --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes
