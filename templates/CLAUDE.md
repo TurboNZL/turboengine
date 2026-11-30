@@ -11,7 +11,7 @@ This app is pinned to TurboNZL/turboengine (see `.turboengine.json`; `docs/devel
 - Don't waste their usage. Fact-check and double-check yourself; use web search liberally.
 - They write casually; reply in normal capitalised prose.
 - Put effort into verifying against real runs, not only unit tests.
-- A merged PR cannot take new work: restart the branch from main for follow-up changes. Commit trailers as the harness gives them.
+- No pull requests: commit and push straight to `main` (the owner's standing preference for new apps). Commit trailers as the harness gives them.
 
 ## Decisions made (don't re-ask)
 | Topic | Decision |

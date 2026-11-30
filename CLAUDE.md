@@ -27,6 +27,8 @@ Copy `templates/*`, pick modules (`release-pipeline`, `prebuilt-release`, `updat
 4. Commit with a message that names the app and the module.
 
 ## Pull requests
+**Policy for new apps (since 2026-11-30): no pull requests. A new app does not take `auto-pr.yml` or `prebuilt-release`; its AI sessions commit and push straight to `main`, and `release.yml` builds and publishes from the push to `main`.** This is the owner's standing preference (the PR step was friction, not protection). Apps created before this date (TurboMusic, TurboPantry, TurboKeep, TurboCut) keep their current flow until the owner moves them; do not remove their `auto-pr.yml`. This engine repo itself still uses the paragraph below. Turbochat is the first app on the direct-push flow.
+
 `.github/workflows/auto-pr.yml` opens a pull request for every branch pushed to this repo (not `main`), unless that branch already has an open one or has nothing main lacks, so merging is the only step left. It needs *Settings > Actions > General > Allow GitHub Actions to create and approve pull requests*. Apps get the same file from `release-pipeline`.
 
 ## Keeping apps in step
@@ -47,7 +49,7 @@ Every app with an Electron desktop build updates a Linux `.deb` the same way (do
 An app that runs its own server takes `self-hosted-server`: `cloudflare-access` + `server-install-update` + `updaters` + `release-pipeline`. Every app with a desktop or Android build takes `updaters` and `release-pipeline`. A **web-only** app served by its own server takes `docker-self-host` + `release-pipeline` instead (see `self-hosted-server`).
 
 ## Prebuilt release
-Every app takes `prebuilt-release` with `release-pipeline`: the pull request builds, the merge publishes those same files (the user merges within minutes, so a second build is wasted). It replaces the build-on-merge `release.yml` with `build.yml` (see its `MODULE.md`). It is mandatory for new apps and for any app that upgrades its release workflow; an already-pinned app keeps working as it is until it adopts it deliberately (principle 2). It always falls back to building, so a doubt never blocks a release.
+(New apps are exempt, see "Pull requests": prebuilt-release needs a PR to build on, and they have none.) Every other app takes `prebuilt-release` with `release-pipeline`: the pull request builds, the merge publishes those same files (the user merges within minutes, so a second build is wasted). It replaces the build-on-merge `release.yml` with `build.yml` (see its `MODULE.md`). It is mandatory for new apps and for any app that upgrades its release workflow; an already-pinned app keeps working as it is until it adopts it deliberately (principle 2). It always falls back to building, so a doubt never blocks a release.
 
 ## Cloudflare
 `docs/CLOUDFLARE.md` is the full Cloudflare Tunnel + Access setup (service token, the **Service Auth** policy, CORS, what each client must send, a symptom table, curl checks). Read it before touching any app that talks to a server behind Access. Two rules apps keep breaking: the policy action must be Service Auth (Allow means the portal login), and **every pairing code and every code path that applies one must carry the service token id and secret**.

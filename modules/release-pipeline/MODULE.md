@@ -5,6 +5,8 @@ Every merge to main becomes a release: auto-PR for pushed branches, checks, next
 Recommended for every app. Reference files are in `files/` (the paths are the paths in the app); source: `TurboNZL/turbomusic` at `62934e8` (workflows refreshed; they run there).
 
 ## What it does
+**New apps (since 2026-11-30) omit `auto-pr.yml` and push to `main` directly**; see `CLAUDE.md` > Pull requests. Everything else here still applies.
+
 - `auto-pr.yml`: a push of any non-main branch opens a PR (needs the repo setting *Actions > General > Allow GitHub Actions to create and approve pull requests*).
 - `check.yml`: typecheck, tests, web build and the Android compile, **on pushes to main only**.
 - `release.yml`: a push to main (docs-only changes ignored; "Run workflow" releases on demand) works out the next tag `vYYYY.M.N` (year, month, a counter that restarts each month), creates the release (`gh release create --target $GITHUB_SHA`, which also creates the tag), then builds and attaches the assets in parallel jobs.
