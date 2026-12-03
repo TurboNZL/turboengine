@@ -232,4 +232,8 @@ html[data-ui="liquid"] ::selection { background: hsl(var(--accent) / 0.4); }
 @keyframes lg-bar-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(18px) scale(0.97); } }
 @keyframes lg-bar-in { from { opacity: 0; transform: translateY(18px) scale(0.97); } to { opacity: 1; transform: none; } }
 @keyframes lg-menu-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(0.7); } }
-@keyframes bt-page-glass { from { opacity: 0; transform: scale(0.985) translateY(6px); } to { opacity: 1; transform: none; } }
+/* opacity only: a transform on the page made fixed children jump when it ended (the page stops being their containing block), grew the scroll height by the 6px offset (a scrollbar flicker that shifted everything), and re-rasterised the text on the last frame */
+@keyframes bt-page-glass { from { opacity: 0; } to { opacity: 1; } }
+
+/* a menu or flyout waits, invisible and with its entrance paused, for its lens (see liquidGlass.ts): no plain placeholder shape that snaps to the glass */
+:is(html, div)[data-ui="liquid"] .bt-menu[data-lens-pending] { visibility: hidden !important; animation-play-state: paused !important; }
