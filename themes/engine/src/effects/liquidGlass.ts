@@ -277,6 +277,10 @@ function apply(el: HTMLElement, settled = false) {
   el.style.setProperty('--lg-spec', `url("${lens.spec}")`);
   if (!supportsLens()) return;
   const first = !prev;
+  // a menu or flyout is hidden (its entrance animation paused) until its lens is in: before, it showed as a plain frosted shape of the same size for the few
+  // frames the displacement image took to decode, then snapped to the refracted glass (visible when moving between hover submenus, each a new shape)
+  const hideUntilReady = first && unique && el.matches('.bt-menu');
+  if (hideUntilReady) { el.setAttribute('data-lens-pending', ''); window.setTimeout(() => el.removeAttribute('data-lens-pending'), 450); }
   // switch to the new lens only once its image has decoded, so the glass never flashes unfiltered
   // A dialog also waits for its entrance animation: re-running a full-size refraction filter on every frame of a scale animation is
   // what made big dialogs (the album editor) stutter; they open as frosted glass and the lens then materializes.
@@ -284,6 +288,7 @@ function apply(el: HTMLElement, settled = false) {
   void Promise.all([lens.ready, entering]).then(() => {
     if (applied.get(el)?.lens !== lens || !el.isConnected) return;
     el.style.setProperty('--lg-filter', `url(#${lens.id})`);
+    el.removeAttribute('data-lens-pending');
     // dialogs ease the lens in; a menu or flyout is small and short-lived, so it gets the full lens at once (easing it in showed a plain shape that then changed after the entrance animation)
     if (first && unique && el.matches('.bt-window')) materialize(el, lens);
   });
