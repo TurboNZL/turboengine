@@ -1,0 +1,8 @@
+{
+  "name": "engine-sync",
+  "title": "Bring the app up to date with the engine on every push to main",
+  "optional": true,
+  "summary": "A workflow that three-way merges the engine's module changes into the app on each push to main, checks them, pushes the result and rebuilds. Conflicts go into ENGINE_PENDING.md and nothing of the app's own edits is overwritten.",
+  "source": { "repo": "TurboNZL/turboengine", "ref": "main" },
+  "files": [".github/workflows/engine-sync.yml"]
+}

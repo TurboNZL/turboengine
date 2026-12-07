@@ -1,0 +1,77 @@
+# Brings this app up to date with the engine modules it pins, every time something is pushed to main.
+#
+# It clones the engine, runs scripts/engine-sync.mjs (a three-way merge per module file: base = the pinned engine commit, theirs = the
+# engine's newest commit, ours = this app) and, when something changed:
+#   1. runs the app's own check (`syncCheck` in .turboengine.json: a shell command, optional),
+#   2. cancels the build that this very push started (it would build the old tree),
+#   3. commits the result ("... [engine-sync]", which this workflow ignores) and pushes it to main,
+#   4. starts the build again (`buildWorkflow` in .turboengine.json, default build.yml; it must have `workflow_dispatch`).
+# Files edited here AND changed in the engine are never touched: they are listed in ENGINE_PENDING.md and the pin stays put.
+# If the check fails nothing is changed, a note goes into ENGINE_PENDING.md and the build carries on with the original commit.
+name: Engine sync
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: engine-sync
+  cancel-in-progress: false
+permissions:
+  contents: write
+  actions: write
+jobs:
+  sync:
+    if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[engine-sync]')
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Clone the engine
+        run: git clone --quiet https://github.com/TurboNZL/turboengine "$RUNNER_TEMP/engine"
+      - name: Sync
+        id: sync
+        run: |
+          node "$RUNNER_TEMP/engine/scripts/engine-sync.mjs" . --engine "$RUNNER_TEMP/engine" --write --add-new | tee "$RUNNER_TEMP/sync.log"
+          # real changes = anything except the pending note
+          if git status --porcelain | grep -v ' ENGINE_PENDING.md$' | grep -q .; then echo "changed=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Check the result
+        id: check
+        if: steps.sync.outputs.changed == 'true'
+        run: |
+          CMD=$(node -e "console.log(JSON.parse(require('fs').readFileSync('.turboengine.json','utf8')).syncCheck || '')")
+          if [ -z "$CMD" ]; then echo "No syncCheck set; trusting the merge."; exit 0; fi
+          npm install -g pnpm@10 >/dev/null 2>&1 || true
+          bash -c "$CMD"
+      - name: Undo the sync (check failed)
+        if: failure() && steps.sync.outputs.changed == 'true'
+        run: |
+          git checkout -- . && git clean -fdq
+          printf '# Engine sync\n\nThe engine sync was tried and its check failed, so nothing was changed. See %s/%s/actions/runs/%s\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > ENGINE_PENDING.md
+          git add ENGINE_PENDING.md
+          git -c user.name="github-actions" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Engine sync: check failed, nothing changed [skip ci] [engine-sync]"
+          git pull --rebase -q && git push -q
+      - name: Stop the build of the old tree, commit, push, build again
+        if: steps.sync.outputs.changed == 'true' && steps.check.outcome == 'success'
+        run: |
+          WF=$(node -e "console.log(JSON.parse(require('fs').readFileSync('.turboengine.json','utf8')).buildWorkflow ?? 'build.yml')")
+          SUMMARY=$(grep -o 'engine-sync .*' "$RUNNER_TEMP/sync.log" | head -1 | sed 's/^engine-sync [^:]*: //')
+          if [ -n "$WF" ]; then
+            for id in $(gh run list --workflow "$WF" --commit "$GITHUB_SHA" --json databaseId,status --jq '.[] | select(.status=="in_progress" or .status=="queued" or .status=="waiting") | .databaseId'); do gh run cancel "$id" || true; done
+          fi
+          git add -A
+          git -c user.name="github-actions" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Engine sync $SUMMARY [engine-sync]"
+          git pull --rebase -q && git push -q
+          if [ -n "$WF" ]; then gh workflow run "$WF" --ref main; fi
+      - name: Keep only the pending note
+        if: steps.sync.outputs.changed != 'true'
+        run: |
+          git add -A
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name="github-actions" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Engine sync: pending note [skip ci] [engine-sync]"
+          git pull --rebase -q && git push -q
