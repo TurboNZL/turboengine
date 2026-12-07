@@ -11,6 +11,7 @@ This app is pinned to TurboNZL/turboengine (see `.turboengine.json`; `docs/devel
 - Don't waste their usage. Fact-check and double-check yourself; use web search liberally.
 - They write casually; reply in normal capitalised prose.
 - Put effort into verifying against real runs, not only unit tests.
+- Ask for permission up front for what you need (push to `main`, and not to push a separate branch); do not leave extra branches behind. Before telling the user to change a GitHub setting, check whether it is already set (see `templates/NEW_APP_CHECKLIST.md`).
 - No pull requests: commit and push straight to `main` (the owner's standing preference for new apps). Commit trailers as the harness gives them.
 
 ## Decisions made (don't re-ask)
