@@ -30,6 +30,10 @@ turbo-themes-picker .tt-group { display: grid; gap: 0.3rem; }
 turbo-themes-picker .tt-group > h4 { margin: 0.25rem 0 0; font-size: 0.7rem; font-weight: 600; color: hsl(var(--muted)); }
 turbo-themes-picker .tt-tile { display: flex; align-items: center; gap: 0.45rem; min-width: 0; padding: 0.3rem 0.5rem; text-align: left; cursor: pointer; font: inherit; color: inherit;
   background: hsl(var(--raised) / 0.5); border: 1px solid hsl(var(--line)); border-radius: var(--radius, 8px); }
+turbo-themes-picker .tt-swatches { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+turbo-themes-picker .tt-swatch { width: 2.1rem; height: 2.1rem; padding: 0; border-radius: 9999px; cursor: pointer; border: 2px solid hsl(var(--line)); background: linear-gradient(135deg, var(--sw-a) 50%, var(--sw-b) 50%); }
+turbo-themes-picker .tt-swatch:hover, turbo-themes-picker .tt-swatch:focus-visible { border-color: hsl(var(--accent)); outline: none; }
+turbo-themes-picker .tt-swatch[aria-checked="true"] { border-color: hsl(var(--fg)); box-shadow: 0 0 0 2px hsl(var(--bg)), 0 0 0 4px hsl(var(--accent)); }
 turbo-themes-picker .tt-tile:hover, turbo-themes-picker .tt-tile:focus-visible { border-color: hsl(var(--accent)); outline: none; }
 turbo-themes-picker .tt-tile[aria-checked="true"] { border-color: hsl(var(--accent)); box-shadow: 0 0 0 1px hsl(var(--accent)); }
 turbo-themes-picker .tt-tile > span.tt-name { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
@@ -137,10 +141,32 @@ export class TurboThemesPicker extends Base {
     return sel;
   }
 
+  /** The colours as round swatches with no text (the name is the tooltip and the accessible label): the default look of the colour choice. */
+  private swatchSection(groups: ReturnType<Picker['themes']>, current: string) {
+    const p = this.picker;
+    const wrap = el('div', { class: 'tt-swatches', role: 'radiogroup' });
+    wrap.setAttribute('aria-label', 'Colours');
+    wrap.addEventListener('mouseleave', () => p.preview(null));
+    for (const t of groups.flatMap((g) => g.items)) {
+      if (!t.colors) continue; // "Match this device" and "System" need words: they are not swatches
+      const b = el('button', { class: 'tt-swatch', type: 'button', title: t.label });
+      b.setAttribute('role', 'radio'); b.setAttribute('aria-label', t.label); b.setAttribute('aria-checked', String(t.id === current));
+      b.style.setProperty('--sw-a', t.colors.bg); b.style.setProperty('--sw-b', t.colors.accent);
+      b.addEventListener('click', () => this.changed({ theme: t.id }));
+      b.addEventListener('mouseenter', () => p.preview({ theme: t.id }));
+      b.addEventListener('focus', () => p.preview({ theme: t.id }));
+      b.addEventListener('blur', () => p.preview(null));
+      wrap.append(b);
+    }
+    return this.section('Colours', wrap, this.matchingButton());
+  }
+
   private themeSection() {
     const p = this.picker, cur = p.getState().appearance;
     const groups = p.themes();
-    if (this.getAttribute('variant') !== 'tiles') {
+    const variant = this.getAttribute('variant');
+    if (variant === 'swatches') return this.swatchSection(groups, cur.theme);
+    if (variant !== 'tiles') {
       const sel = el('select', { class: 'input' });
       for (const g of groups) { const og = el('optgroup'); og.label = g.label; for (const t of g.items) og.append(opt(t.label, t.id, t.id === cur.theme)); sel.append(og); }
       sel.value = cur.theme;

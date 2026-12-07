@@ -16,27 +16,18 @@ const ua = {
 beforeAll(() => setCatalog(builtin.catalog));
 
 describe('the look that matches a device', () => {
-  it('maps each operating system to its look', () => {
-    expect(detectLook({ ua: ua.win, platform: 'Win32' })).toMatchObject({ ui: 'win11', dark: 'win11-dark' });
-    expect(detectLook({ ua: ua.mac, platform: 'MacIntel', touchPoints: 0 })).toMatchObject({ ui: 'macos', light: 'macos' });
-    expect(detectLook({ ua: ua.iphone, platform: 'iPhone' })).toMatchObject({ light: 'ios', dark: 'ios-dark' });
-    expect(detectLook({ ua: ua.mac, platform: 'MacIntel', touchPoints: 5 })).toMatchObject({ light: 'ios' }); // an iPad asking for the desktop site
-    expect(detectLook({ ua: ua.samsung, platform: 'Linux armv81' })).toMatchObject({ ui: 'oneui' });
-    expect(detectLook({ ua: ua.pixel, platform: 'Linux armv81' })).toMatchObject({ ui: 'material' });
-    expect(detectLook({ ua: ua.cros, platform: 'Linux x86_64' })).toMatchObject({ ui: 'material' });
+  it('gives every device the Liquid Glass default (the catalog has no per-device rules any more)', () => {
+    for (const [u, platform] of [[ua.win, 'Win32'], [ua.mac, 'MacIntel'], [ua.iphone, 'iPhone'], [ua.samsung, 'Linux armv81'], [ua.linux, 'Linux x86_64'], [ua.cros, 'Linux x86_64'], [ua.pixel, 'Linux armv81']]) {
+      expect(detectLook({ ua: u, platform })).toMatchObject({ ui: 'liquid', light: 'turbomusic-light', dark: 'turbomusic' });
+    }
+    expect(detectLook({ ua: '' })).toMatchObject({ ui: 'liquid' });
   });
-  it('tells Linux desktops apart when the app knows them', () => {
-    expect(detectLook({ ua: ua.linux, platform: 'Linux x86_64' })).toMatchObject({ ui: 'gtk4', light: 'adwaita' });
-    expect(detectLook({ ua: ua.linux, platform: 'Linux x86_64', desktopEnv: 'ubuntu:GNOME' })).toMatchObject({ ui: 'yaru' });
-    expect(detectLook({ ua: ua.linux, platform: 'Linux x86_64', desktopEnv: 'KDE' })).toMatchObject({ ui: 'breeze', dark: 'breeze-dark' });
-  });
-  it('falls back to Standard v2', () => { expect(detectLook({ ua: '' })).toMatchObject({ ui: 'default' }); });
-  it('follows the rules in the catalog, in order', () => {
+  it('follows the rules in the catalog, in order (the engine still supports them)', () => {
     const rules = [
       { name: 'first', when: { ua: 'Foo' }, ui: 'a', light: 'b', dark: 'c' },
       { name: 'second', when: { all: [{ ua: 'Foo' }, { env: 'bar' }] }, ui: 'x', light: 'y', dark: 'z' },
     ];
     expect(detectLook({ ua: 'FooBrowser', desktopEnv: 'bar' }, rules).name).toBe('first');
-    expect(detectLook({ ua: 'Baz' }, rules).name).toBe('Standard v2');
+    expect(detectLook({ ua: 'Baz' }, rules).name).toBe('Liquid Glass');
   });
 });

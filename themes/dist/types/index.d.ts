@@ -9,6 +9,7 @@
  */
 import type { Appearance, DeviceInfo } from './types.ts';
 import { type Options } from './options.ts';
+import { type PackInfo, type PackResult } from './pack.ts';
 import { type UpdateResult } from './updater.ts';
 import { type Source } from './source.ts';
 import { type Picker } from './picker.ts';
@@ -60,6 +61,15 @@ export interface TurboThemes {
     onAppearance(fn: (a: Appearance) => void): () => void;
     /** The headless picker controller: everything a settings screen needs, with no opinion on how it looks. */
     picker(): Picker;
+    /** Theme packs: extra looks from a GitHub repository (see docs/PACKS.md). Packs only add looks; ours (TurboNZL) are trusted. */
+    packs: {
+        list(): PackInfo[];
+        /** "owner/repo", "owner/repo@branch", "owner/repo/folder" or a github.com address. */
+        add(input: string): Promise<PackResult>;
+        remove(repo: string): boolean;
+        /** Downloads every installed pack again. */
+        refresh(): Promise<PackResult[]>;
+    };
 }
 export declare function start(o?: StartOptions): TurboThemes;
 /**
@@ -75,6 +85,8 @@ export { resolveTheme, themeStyle, applyTheme } from './theme.ts';
 export { detectLook, deviceLook, effectiveTheme, effectiveUi, setHostInfo } from './device.ts';
 export { themeWallpaper, applyWallpaper, getCustomImage, saveCustomWallpaper, clearCustomWallpaper } from './wallpaper.ts';
 export { ensureFonts } from './fonts.ts';
+export { OFFICIAL_PACKS, TRUSTED_OWNERS, isTrusted, parsePackRef, type PackInfo, type PackResult } from './pack.ts';
+export { checkPackCss } from './packCss.ts';
 export { createPicker, type Picker, type PickerOptions, type PickerState, type ThemeOption, type ThemeGroup } from './picker.ts';
 export { definePicker } from './picker-element.ts';
 export { enhanceSelect, enhanceSelects } from './select.ts';

@@ -1,11 +1,11 @@
 {
   "defaults": {
-    "theme": "default",
-    "ui": "default"
+    "theme": "turbomusic",
+    "ui": "liquid"
   },
   "system": {
-    "dark": "default",
-    "light": "light"
+    "dark": "turbomusic",
+    "light": "turbomusic-light"
   },
   "choices": {
     "theme": [
@@ -30,162 +30,10 @@
     ]
   },
   "fallbackDevice": {
-    "name": "Standard v2",
-    "ui": "default",
-    "light": "light",
-    "dark": "default"
+    "name": "Liquid Glass",
+    "ui": "liquid",
+    "light": "turbomusic-light",
+    "dark": "turbomusic"
   },
-  "devices": [
-    {
-      "name": "iOS",
-      "when": {
-        "any": [
-          {
-            "ua": "iPhone|iPad|iPod"
-          },
-          {
-            "all": [
-              {
-                "platform": "Mac"
-              },
-              {
-                "minTouchPoints": 2
-              }
-            ]
-          }
-        ]
-      },
-      "ui": "macos",
-      "light": "ios",
-      "dark": "ios-dark"
-    },
-    {
-      "name": "Samsung One UI",
-      "when": {
-        "all": [
-          {
-            "ua": "Android"
-          },
-          {
-            "ua": "SM-|SAMSUNG|Galaxy"
-          }
-        ]
-      },
-      "ui": "oneui",
-      "light": "oneui",
-      "dark": "oneui-dark"
-    },
-    {
-      "name": "Material You",
-      "when": {
-        "ua": "Android"
-      },
-      "ui": "material",
-      "light": "material",
-      "dark": "material-dark"
-    },
-    {
-      "name": "ChromeOS (Material)",
-      "when": {
-        "ua": "CrOS"
-      },
-      "ui": "material",
-      "light": "material",
-      "dark": "material-dark"
-    },
-    {
-      "name": "Windows 11",
-      "when": {
-        "any": [
-          {
-            "ua": "Windows"
-          },
-          {
-            "platform": "^Win"
-          }
-        ]
-      },
-      "ui": "win11",
-      "light": "win11",
-      "dark": "win11-dark"
-    },
-    {
-      "name": "macOS",
-      "when": {
-        "any": [
-          {
-            "platform": "Mac"
-          },
-          {
-            "ua": "Macintosh"
-          }
-        ]
-      },
-      "ui": "macos",
-      "light": "macos",
-      "dark": "macos-dark"
-    },
-    {
-      "name": "KDE Breeze",
-      "when": {
-        "all": [
-          {
-            "any": [
-              {
-                "ua": "Linux|X11"
-              },
-              {
-                "platform": "Linux"
-              }
-            ]
-          },
-          {
-            "env": "kde|plasma"
-          }
-        ]
-      },
-      "ui": "breeze",
-      "light": "breeze",
-      "dark": "breeze-dark"
-    },
-    {
-      "name": "Yaru (Ubuntu)",
-      "when": {
-        "all": [
-          {
-            "any": [
-              {
-                "ua": "Linux|X11"
-              },
-              {
-                "platform": "Linux"
-              }
-            ]
-          },
-          {
-            "env": "ubuntu"
-          }
-        ]
-      },
-      "ui": "yaru",
-      "light": "yaru",
-      "dark": "yaru-dark"
-    },
-    {
-      "name": "GNOME (Adwaita)",
-      "when": {
-        "any": [
-          {
-            "ua": "Linux|X11"
-          },
-          {
-            "platform": "Linux"
-          }
-        ]
-      },
-      "ui": "gtk4",
-      "light": "adwaita",
-      "dark": "adwaita-dark"
-    }
-  ]
+  "devices": []
 }

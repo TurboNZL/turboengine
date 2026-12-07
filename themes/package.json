@@ -34,6 +34,7 @@
   ],
   "scripts": {
     "build": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/build.mjs",
+    "build:pack": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/build-pack.mjs ../themes-more",
     "check": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/build.mjs --check",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",

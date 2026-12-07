@@ -17,6 +17,8 @@ export declare class TurboThemesPicker extends Base {
     private panel;
     private section;
     private select;
+    /** The colours as round swatches with no text (the name is the tooltip and the accessible label): the default look of the colour choice. */
+    private swatchSection;
     private themeSection;
     private matchingButton;
     private styleSection;

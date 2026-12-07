@@ -1,0 +1,24 @@
+{
+  "id": "material",
+  "label": "Material 3",
+  "style": {
+    "description": "Pill buttons, tonal surfaces, filled fields with an underline and rounded dialogs in Roboto.",
+    "font": "Roboto",
+    "matching": {
+      "light": "material",
+      "dark": "material-dark"
+    },
+    "fonts": [
+      {
+        "package": "roboto",
+        "weights": [
+          400,
+          500,
+          700
+        ]
+      }
+    ],
+    "order": 330
+  },
+  "palettes": []
+}

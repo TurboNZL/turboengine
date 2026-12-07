@@ -1,6 +1,7 @@
 import builtin from 'virtual:builtin';
 import { API_VERSION, type Catalog, type Manifest } from './types.ts';
 import { setCatalog, validateCatalog } from './catalog.ts';
+import { packsCss, withPacks } from './pack.ts';
 import { storageKey, safeGet, safeRemove, safeSet } from './options.ts';
 
 /** A complete set of themes: what themes.json, themes.css and manifest.json say together. */
@@ -18,13 +19,27 @@ const STYLE_ID = 'turbothemes-css';
 export function installBundle(b: Bundle, from: 'builtin' | 'downloaded') {
   current = b;
   source = from;
-  setCatalog(b.catalog);
+  setCatalog(withPacks(b.catalog));
   if (typeof document === 'undefined') return;
   let el = document.getElementById(STYLE_ID) as HTMLStyleElement | null;
   if (!el) { el = document.createElement('style'); el.id = STYLE_ID; document.head.appendChild(el); }
   el.dataset.hash = b.manifest.hash;
   el.textContent = b.css;
+  applyPacksCss();
 }
+
+const PACK_STYLE_ID = 'turbothemes-packs-css';
+function applyPacksCss() {
+  if (typeof document === 'undefined') return;
+  const css = packsCss(current.catalog);
+  let el = document.getElementById(PACK_STYLE_ID) as HTMLStyleElement | null;
+  if (!css) { el?.remove(); return; }
+  if (!el) { el = document.createElement('style'); el.id = PACK_STYLE_ID; document.head.appendChild(el); }
+  el.textContent = css;
+}
+
+/** Puts the current bundle to work again (after a pack was added or removed). */
+export const reinstall = () => installBundle(current, source);
 
 export const currentBundle = () => current;
 export const bundleSource = () => source;

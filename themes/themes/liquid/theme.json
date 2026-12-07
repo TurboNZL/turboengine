@@ -5,8 +5,8 @@
     "description": "Apple's Liquid Glass: translucent floating bars that bend the light behind them, rim highlights, springy press and morphing menus.",
     "font": "SF Pro",
     "matching": {
-      "light": "macos",
-      "dark": "macos-dark"
+      "light": "turbomusic-light",
+      "dark": "turbomusic"
     },
     "effects": [
       "liquid-glass"

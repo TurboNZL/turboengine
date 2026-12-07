@@ -21,7 +21,7 @@ function remote(change: (c: Catalog, css: string) => { catalog?: Partial<Catalog
 
 const newer = () => remote((c, css) => ({
   catalog: { palettes: [...c.palettes, { id: 'zzz-new', label: 'Brand new', mode: 'dark', bg: '#101010', primary: '#ff00aa', motif: 'dots', group: 'colour', order: 99999 }] },
-  css: css + '\n[data-ui="win7"] .btn { outline: 1px solid red; }',
+  css: css + '\n[data-ui="ytmusic"] .btn { outline: 1px solid red; }',
 }));
 
 /** The engine keeps state in module variables, so each "launch" of the app gets fresh modules. */
@@ -36,13 +36,13 @@ afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 describe('start', () => {
   it('puts the built-in themes to work and applies the look', async () => {
     const t = await launch();
-    t.start({ appearance: { theme: 'nord', ui: 'win7', glass: 'clear' }, autoUpdate: false, fonts: 'none' });
+    t.start({ appearance: { theme: 'mocha', ui: 'ytmusic', glass: 'clear' }, autoUpdate: false, fonts: 'none' });
     const style = document.getElementById('turbothemes-css') as HTMLStyleElement;
     expect(style.textContent).toBe(builtin.css);
     const root = document.documentElement;
-    expect(root.dataset.theme).toBe('nord');
+    expect(root.dataset.theme).toBe('mocha');
     expect(root.dataset.mode).toBe('dark');
-    expect(root.dataset.ui).toBe('win7');
+    expect(root.dataset.ui).toBe('ytmusic');
     expect(root.dataset.glass).toBe('clear');
     expect(root.style.getPropertyValue('--bg')).toMatch(/^\d+ \d+% [\d.]+%$/);
     expect(t.listThemes().slice(0, 2).map((x) => x.id)).toEqual(['auto', 'system']);
@@ -50,33 +50,30 @@ describe('start', () => {
 
   it('falls back to the defaults for ids the themes do not have, and clears the colours of an own palette', async () => {
     const t = await launch();
-    const engine = t.start({ appearance: { theme: 'nord', ui: 'nope' }, autoUpdate: false, fonts: 'none' });
-    expect(document.documentElement.dataset.ui).toBe('default');
-    engine.apply({ theme: 'classic', ui: 'default' });
-    expect(document.documentElement.style.getPropertyValue('--bg')).toBe('');
-    expect(document.documentElement.dataset.theme).toBe('classic');
-    engine.apply({ theme: 'gone', ui: 'default' });
-    expect(document.documentElement.dataset.theme).toBe('default');
+    const engine = t.start({ appearance: { theme: 'mocha', ui: 'nope' }, autoUpdate: false, fonts: 'none' });
+    expect(document.documentElement.dataset.ui).toBe('liquid');
+    engine.apply({ theme: 'gone', ui: 'liquid' });
+    expect(document.documentElement.dataset.theme).toBe('turbomusic');
   });
 
   it('"auto" becomes the look of the device and "system" follows light and dark', async () => {
     vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('dark'), addEventListener() {}, removeEventListener() {} }));
     const t = await launch();
     const engine = t.start({ appearance: { theme: 'auto', ui: 'auto' }, autoUpdate: false, fonts: 'none' });
-    expect(['win11', 'macos', 'gtk4', 'default', 'material', 'oneui', 'breeze', 'yaru']).toContain(document.documentElement.dataset.ui);
-    engine.apply({ theme: 'system', ui: 'default' });
-    expect(document.documentElement.dataset.theme).toBe('default');
+    expect(['liquid']).toContain(document.documentElement.dataset.ui);
+    engine.apply({ theme: 'system', ui: 'liquid' });
+    expect(document.documentElement.dataset.theme).toBe('turbomusic');
     vi.stubGlobal('matchMedia', (q: string) => ({ matches: !q.includes('dark'), addEventListener() {}, removeEventListener() {} }));
-    engine.apply({ theme: 'system', ui: 'default' });
-    expect(document.documentElement.dataset.theme).toBe('light');
+    engine.apply({ theme: 'system', ui: 'liquid' });
+    expect(document.documentElement.dataset.theme).toBe('turbomusic-light');
   });
 });
 
 describe('the themes updater', () => {
   it('downloads newer themes, switches to them live and remembers them', async () => {
     const t = await launch();
-    const engine = t.start({ appearance: { theme: 'zzz-new', ui: 'win7' }, autoUpdate: false, fonts: 'none', source: false });
-    expect(document.documentElement.dataset.theme).toBe('default'); // not known yet
+    const engine = t.start({ appearance: { theme: 'zzz-new', ui: 'ytmusic' }, autoUpdate: false, fonts: 'none', source: false });
+    expect(document.documentElement.dataset.theme).toBe('turbomusic'); // not known yet
     const seen = vi.fn();
     t.subscribe(seen);
     const r = newer();
@@ -108,7 +105,7 @@ describe('the themes updater', () => {
     await engine.update();
 
     t = await launch();
-    engine = t.start({ appearance: { theme: 'zzz-new', ui: 'default' }, autoUpdate: false, fonts: 'none', source: false });
+    engine = t.start({ appearance: { theme: 'zzz-new', ui: 'liquid' }, autoUpdate: false, fonts: 'none', source: false });
     expect(engine.version().origin).toBe('downloaded');
     expect(document.documentElement.dataset.theme).toBe('zzz-new');
 
@@ -123,14 +120,14 @@ describe('the themes updater', () => {
 
   it('can go back to the built-in themes', async () => {
     const t = await launch();
-    const engine = t.start({ appearance: { theme: 'zzz-new', ui: 'default' }, autoUpdate: false, fonts: 'none', source: false });
+    const engine = t.start({ appearance: { theme: 'zzz-new', ui: 'liquid' }, autoUpdate: false, fonts: 'none', source: false });
     engine.setSource(newer().source);
     await engine.update();
     engine.resetToBuiltin();
     expect(engine.version().origin).toBe('builtin');
     expect(t.listThemes().some((x) => x.id === 'zzz-new')).toBe(false);
     expect(localStorage.getItem('turbothemes.themes')).toBeNull();
-    expect(document.documentElement.dataset.theme).toBe('default');
+    expect(document.documentElement.dataset.theme).toBe('turbomusic');
   });
 
   it('refuses themes that need a newer engine', async () => {
@@ -154,17 +151,17 @@ describe('the themes updater', () => {
   it('refuses themes that are not valid and keeps the current ones', async () => {
     const t = await launch();
     t.start({ autoUpdate: false, fonts: 'none', source: false });
-    const r = remote((c) => ({ catalog: { palettes: c.palettes.filter((p) => p.id !== 'default') } }));
+    const r = remote((c) => ({ catalog: { palettes: c.palettes.filter((p) => p.id !== 'turbomusic') } }));
     const res = await t.checkForUpdates(r.source);
     expect(res.status).toBe('failed');
     expect(res.message).toMatch(/not valid/);
-    expect(t.listPalettes().some((p) => p.id === 'default')).toBe(true);
+    expect(t.listPalettes().some((p) => p.id === 'turbomusic')).toBe(true);
   });
 
   it('refuses themes with a device rule that is not a valid pattern', async () => {
     const t = await launch();
     t.start({ autoUpdate: false, fonts: 'none', source: false });
-    const r = remote((c) => ({ catalog: { config: { ...c.config, devices: [{ name: 'x', when: { ua: '(' }, ui: 'default', light: 'light', dark: 'default' }] } } }));
+    const r = remote((c) => ({ catalog: { config: { ...c.config, devices: [{ name: 'x', when: { ua: '(' }, ui: 'liquid', light: 'light', dark: 'default' }] } } }));
     const res = await t.checkForUpdates(r.source);
     expect(res.status).toBe('failed');
     expect(res.message).toMatch(/not valid/);
@@ -255,25 +252,25 @@ describe('where updates come from', () => {
 describe('fonts, wallpaper and effects', () => {
   it('loads a style\'s fonts from the CDN when asked, once, and not when the app bundles its own', async () => {
     let t = await launch();
-    t.start({ appearance: { theme: 'default', ui: 'win7' }, autoUpdate: false, source: false });
+    t.start({ appearance: { theme: 'turbomusic', ui: 'ytmusic' }, autoUpdate: false, source: false });
     const links = [...document.querySelectorAll('link[data-turbothemes-font]')].map((l) => (l as HTMLLinkElement).href);
-    expect(links).toContain('https://cdn.jsdelivr.net/npm/@fontsource/open-sans@5/400.css');
+    expect(links).toContain('https://cdn.jsdelivr.net/npm/@fontsource/roboto@5/400.css');
     const before = links.length;
-    t.applyAppearance({ theme: 'default', ui: 'win7' });
+    t.applyAppearance({ theme: 'turbomusic', ui: 'ytmusic' });
     expect(document.querySelectorAll('link[data-turbothemes-font]').length).toBe(before);
 
     document.head.innerHTML = '';
     t = await launch();
-    t.start({ appearance: { theme: 'default', ui: 'win7' }, autoUpdate: false, source: false, fonts: 'none' });
+    t.start({ appearance: { theme: 'turbomusic', ui: 'ytmusic' }, autoUpdate: false, source: false, fonts: 'none' });
     expect(document.querySelectorAll('link[data-turbothemes-font]').length).toBe(0);
   });
 
   it('draws the wallpaper behind the page and removes it again', async () => {
     const t = await launch();
-    const engine = t.start({ appearance: { theme: 'ocean', ui: 'default', wallpaper: true, wallpaperDarkness: 0.5 }, autoUpdate: false, fonts: 'none', source: false });
+    const engine = t.start({ appearance: { theme: 'mocha', ui: 'liquid', wallpaper: true, wallpaperDarkness: 0.5 }, autoUpdate: false, fonts: 'none', source: false });
     expect(document.getElementById('bt-wallpaper')).not.toBeNull();
     expect(document.documentElement.getAttribute('data-wallpaper')).toBe('on');
-    engine.apply({ theme: 'ocean', ui: 'default', wallpaper: false });
+    engine.apply({ theme: 'mocha', ui: 'liquid', wallpaper: false });
     expect(document.documentElement.hasAttribute('data-wallpaper')).toBe(false);
     expect(document.getElementById('bt-wallpaper')).toBeNull();
   });
@@ -281,14 +278,13 @@ describe('fonts, wallpaper and effects', () => {
   it('uses a wallpaper tint the palette asks for', async () => {
     const t = await launch();
     t.start({ autoUpdate: false, fonts: 'none', source: false });
-    expect(t.themeWallpaper('lg-marshmallow')).not.toBe(t.themeWallpaper('macos'));
-    expect(t.getPalette('lg-marshmallow')?.wallpaper?.primary).toEqual([338, 78, 62]);
+    expect(t.themeWallpaper('mocha')).not.toBe(t.themeWallpaper('turbomusic'));
   });
 
   it('ripples only in styles that ask for the ripple effect', async () => {
     const t = await launch();
-    t.start({ appearance: { theme: 'default', ui: 'default' }, autoUpdate: false, fonts: 'none', source: false });
-    document.body.innerHTML = '<div data-ui="lgux"><button class="btn" id="a">a</button></div><div data-ui="win7"><button class="btn" id="b">b</button></div>';
+    t.start({ appearance: { theme: 'turbomusic', ui: 'liquid' }, autoUpdate: false, fonts: 'none', source: false });
+    document.body.innerHTML = '<div data-ui="expressive"><button class="btn" id="a">a</button></div><div data-ui="win7"><button class="btn" id="b">b</button></div>';
     const press = (id: string) => document.getElementById(id)!.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, clientX: 5, clientY: 5 }));
     press('b');
     expect(document.querySelectorAll('.bt-ripple').length).toBe(0);

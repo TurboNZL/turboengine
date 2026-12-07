@@ -41,9 +41,10 @@ function lintScope(css, attr, ids, file, errors) {
   });
 }
 
-export async function buildThemes({ minify = true, dir: base = src } = {}) {
+export async function buildThemes({ minify = true, dir: base = src, pack = false } = {}) {
   const errors = [];
-  const config = readJson(path.join(base, 'themes', 'config.json'));
+  // a pack has no config of its own (a pack never changes defaults): a stub keeps the bundle valid
+  const config = pack ? { defaults: { theme: '', ui: '' }, system: { dark: '', light: '' }, choices: { theme: [], ui: [] }, fallbackDevice: { name: 'pack', ui: '', light: '', dark: '' }, devices: [] } : readJson(path.join(base, 'themes', 'config.json'));
   const palettes = [], styles = [];
   const sections = { palette: [], style: [] };
   const seen = new Set(), seenStyle = new Set();
@@ -90,10 +91,11 @@ export async function buildThemes({ minify = true, dir: base = src } = {}) {
     else if (twin.mode === p.mode) errors.push(`palette "${p.id}" and its pair "${p.pair}" are both ${p.mode}: a pair is one light and one dark`);
     else if (twin.pair && twin.pair !== p.id) errors.push(`palette "${p.id}" pairs with "${p.pair}", which pairs with "${twin.pair}"`);
   }
-  for (const s of styles) for (const id of Object.values(s.matching ?? {})) if (!ids.has(id)) errors.push(`style "${s.id}" lists the palette "${id}", which does not exist`);
+  for (const s of pack ? [] : styles) for (const id of Object.values(s.matching ?? {})) if (!ids.has(id)) errors.push(`style "${s.id}" lists the palette "${id}", which does not exist`);
   const styleIds = new Set(styles.map((s) => s.id));
-  if (!ids.has(config.defaults.theme)) errors.push(`themes/config.json: default palette "${config.defaults.theme}" does not exist`);
-  if (!styleIds.has(config.defaults.ui)) errors.push(`themes/config.json: default style "${config.defaults.ui}" does not exist`);
+  if (pack) { config.defaults = { theme: palettes[0]?.id ?? '', ui: styles[0]?.id ?? '' }; config.system = { dark: config.defaults.theme, light: config.defaults.theme }; config.fallbackDevice = { name: 'pack', ui: config.defaults.ui, light: config.defaults.theme, dark: config.defaults.theme }; }
+  else if (!ids.has(config.defaults.theme)) errors.push(`themes/config.json: default palette "${config.defaults.theme}" does not exist`);
+  if (!pack && !styleIds.has(config.defaults.ui)) errors.push(`themes/config.json: default style "${config.defaults.ui}" does not exist`);
   for (const r of config.devices) for (const [k, v] of [['ui', r.ui], ['light', r.light], ['dark', r.dark]]) if (!(k === 'ui' ? styleIds : ids).has(v)) errors.push(`themes/config.json: device rule "${r.name}" uses ${k} "${v}", which does not exist`);
   if (errors.length) { const e = new Error('The themes have problems:\n  - ' + errors.join('\n  - ')); e.problems = errors; throw e; }
 

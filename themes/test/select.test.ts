@@ -92,7 +92,7 @@ describe('themed select (engine/src/select.ts)', () => {
 
 describe('<turbo-themes-picker> has no native drop-downs', () => {
   it('every select it makes is hidden behind a themed button, in both the inline and the floating form', async () => {
-    const { } = await launch({ picker: true, appearance: { theme: 'nord', ui: 'default' } });
+    const { } = await launch({ picker: true, appearance: { theme: 'mocha', ui: 'liquid' } });
     for (const attrs of ['', 'floating']) {
       document.body.innerHTML = `<turbo-themes-picker ${attrs}></turbo-themes-picker>`;
       const p = document.querySelector('turbo-themes-picker')!;
@@ -104,19 +104,19 @@ describe('<turbo-themes-picker> has no native drop-downs', () => {
   });
 
   it('the colours list keeps its group headings and picking a row changes the look', async () => {
-    const { engine } = await launch({ picker: true, appearance: { theme: 'nord', ui: 'default' } });
+    const { engine } = await launch({ picker: true, appearance: { theme: 'mocha', ui: 'liquid' } });
     document.body.innerHTML = '<turbo-themes-picker sections="theme"></turbo-themes-picker>';
     const p = document.querySelector('turbo-themes-picker')!;
     p.querySelector<HTMLButtonElement>('button.themed-select')!.click();
     expect(menu()!.querySelectorAll('.ts-heading').length).toBeGreaterThan(1);
-    const dracula = rowsOf(menu()!).find((r) => r.textContent === 'Dracula')!;
+    const dracula = rowsOf(menu()!).find((r) => r.textContent === 'AMOLED black')!;
     dracula.click();
-    expect(engine.appearance().theme).toBe('dracula');
-    expect(document.documentElement.dataset.theme).toBe('dracula');
+    expect(engine.appearance().theme).toBe('amoled');
+    expect(document.documentElement.dataset.theme).toBe('amoled');
   });
 
   it('the list opened from the floating picker sits above the picker (a class the stylesheet raises)', async () => {
-    await launch({ picker: true, appearance: { theme: 'nord', ui: 'default' } });
+    await launch({ picker: true, appearance: { theme: 'mocha', ui: 'liquid' } });
     document.body.innerHTML = '<turbo-themes-picker floating></turbo-themes-picker>';
     const p = document.querySelector('turbo-themes-picker')!;
     p.querySelector<HTMLButtonElement>('button.themed-select')!.click();
@@ -124,7 +124,7 @@ describe('<turbo-themes-picker> has no native drop-downs', () => {
   });
 
   it('choosing a row in the list does not close the floating picker (the list is outside the element)', async () => {
-    const { engine } = await launch({ picker: true, appearance: { theme: 'nord', ui: 'default' } });
+    const { engine } = await launch({ picker: true, appearance: { theme: 'mocha', ui: 'liquid' } });
     document.body.innerHTML = '<turbo-themes-picker floating></turbo-themes-picker>';
     const p = document.querySelector('turbo-themes-picker')!;
     p.querySelector<HTMLButtonElement>('.tt-float > button')!.click(); // open the panel
