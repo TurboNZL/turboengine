@@ -67,3 +67,6 @@ Commands: `pnpm install`, `pnpm test`, `pnpm typecheck`, `pnpm build`, `pnpm dev
 ## Next
 - A GitHub Pages / release mirror of `dist/` if jsDelivr/raw caching ever gets in the way.
 - `turbothemes init` could also patch the entry and the Tailwind config; today it prints the two lines.
+
+## Look names (2026-12-07, owner's decision)
+Looks are named after the design, not the product or colour: **Liquid Glass** (`liquid`), **Play** (`ytmusic`), **Jam** (`spotify`), **Groove** (`zune`, Metro), **Wired** (`holo`). Ids are unchanged, only labels. Still to do: make Liquid Glass the default look with a new TurboMusic palette, show ten unlabeled colour swatches (plus Genius Night, `genius-dark`, kept), theme packs imported from GitHub (needs a restricted CSS subset). Changing `defaults.ui` affects every app, so it waits for the owner's go.
