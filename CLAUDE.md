@@ -59,8 +59,8 @@ New apps without pull requests use the direct-push variant (see "Pull requests")
 ## Server apps and ports
 `docs/SERVER_APPS.md` is the standard for building and hosting a server app (native service the TurboMusic way, or Docker the TurboKeep way). `docs/PORTS.md` is the **port registry**: port numbers must be unique on a machine, never default to 8080 or another common port, take the next free number from 47800-47999 when creating a server app and add its row in the same commit, and make the port a setting (`<APP>_PORT`).
 
-## Two theme packs
-`themes/` is the full pack (default). `themes-open/` is the stripped-down pack for apps that are or may be sold: no third-party names, logos, brand fonts or trade dress. It is generated from `themes/` by `themes-open/make.py` (edit the keep/rename lists there, not the generated folders), so a fix in `themes/` reaches it by regenerating. When adding a theme to `themes/`, decide whether it belongs in the open pack; anything named after a product, game, OS or vendor does not.
+## Themes: six looks, ten swatches, one trusted pack (2026-12-08)
+`themes/` is now the small default set: six looks (Liquid Glass is the default, Play, Jam, Groove, Wired, Expressive) and ten colour swatches shown without text. Everything else lives in the trusted pack `themes-more/` (built by `pnpm build:pack` in `themes/`, committed as `themes-more/dist`), which any app adds with `engine.packs.add('TurboNZL/turboengine/themes-more/dist')`. Anyone's public repo can be a pack too; only TurboNZL's skips the restricted-CSS check (`themes/docs/PACKS.md`). The old open/full split is gone (`themes-open/` is stale, do not use it).
 
 ## Not here
 App domain code (a music library, a budget) belongs in the app.
