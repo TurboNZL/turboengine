@@ -15,3 +15,6 @@ Save asks where the first time and writes back after; autosave only writes to an
 - Handles clone into IndexedDB, but a test double with functions does not: fake the shell API instead.
 - A project file may contain any path: serve only existing files with a media extension.
 - Android's Documents write and real-Chrome handles are untested.
+
+## 2026-12-08: refreshed from TurboCut main
+Copied back from TurboCut: saved project files (`projectFiles.ts`, `electron/projectFiles.cjs`), `recent.ts` and their tests are newer than the first copy. The list still holds references to saved files, never a copy of an edit.

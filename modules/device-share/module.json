@@ -5,7 +5,7 @@
   "summary": "UDP broadcast discovery and HTTP transfer between desktop apps on one network, with an Accept for every transfer. Local addresses only, nothing stored before Accept, size cap per transfer, safe file names. Electron main-process module plus the page side. A device that cannot listen (a phone) receives by pasting one link with a 128-bit token.",
   "source": {
     "repo": "TurboNZL/turbocut",
-    "ref": "claude/cool-ptolemy-zltsem (TurboNZL/turbocut)"
+    "ref": "TurboNZL/turbocut main f231f68 (2026-12-07)"
   },
   "files": [
     "electron/share.cjs",

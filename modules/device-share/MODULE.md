@@ -18,3 +18,6 @@ Optional. Source: `TurboNZL/turbocut`, where it runs in tests (two instances in 
 
 ## Phone side: one link (2026-11-01)
 `pull.ts`/`receive.ts` plus the shelf in `share.cjs`: the sender puts the parts on a *shelf* behind `http://<address>:47903/shelf/<22-char token>` (128 random bits, valid once, one hour, outlives the Send window); the phone pastes it. An earlier six-digit code needed address typing and a lock-out counter and was dropped as overbuilt. Needs `allowMixedContent` and cleartext traffic in a Capacitor shell (not run on a real phone).
+
+## 2026-12-08: refreshed from TurboCut main
+The files were copied back from TurboCut (the source), which had moved on: `pull.ts` has `checkInbox`, a `bundle: File | null` argument and the sender's `identity`; `share.ts`/`receive.ts`/`share.cjs` follow, with tests. Apps that already took the old copy get these through `engine-sync` (three-way merge) unless they edited the same lines.

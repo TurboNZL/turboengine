@@ -5,7 +5,7 @@
   "summary": "A project is a file the person chose a place for: Save asks once (system dialog on desktop, file handle in a browser, Documents on Android), later saves and autosave write back to it; the home screen lists references to those files, never a copy of an edit. Desktop also remembers where each media file is.",
   "source": {
     "repo": "TurboNZL/turbocut",
-    "ref": "claude/cool-ptolemy-zltsem (TurboNZL/turbocut)"
+    "ref": "TurboNZL/turbocut main f231f68 (2026-12-07)"
   },
   "files": [
     "src/app/recent.ts",
