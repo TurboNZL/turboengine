@@ -241,7 +241,7 @@ function buildFilter(key: string, g: LensGeometry, dpr: number, unique: boolean)
 }
 
 /** The held slider handle is a fixed shape (a pill of the slider's size), so one lens serves every slider. */
-const THUMB = { w: 50, h: 26, r: 13 };
+const THUMB = { w: 54, h: 29, r: 14.5 };
 function thumbLens() {
   if (!supportsLens()) { document.documentElement.style.removeProperty('--lg-thumb-filter'); document.documentElement.style.removeProperty('--lg-thumb-spec'); return; }
   const key = `thumb${boost()}`;

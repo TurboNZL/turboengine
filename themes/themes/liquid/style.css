@@ -300,7 +300,7 @@ html[data-glass="real"][data-ui="liquid"] .btn.btn-ghost:not(:hover):not(:focus-
 /* menu triggers keep the pressed shape while their menu is open */
 html[data-ui="liquid"] .btn:is([aria-expanded="true"], [data-open]) { transform: scale(0.95); }
 /* slider: a 12 px track with a fully rounded fill; the handle is a white pill that becomes a lens */
-html[data-glass="real"][data-ui="liquid"] .bt-range { --rng-h: 12px; --rng-tw: 3.1rem; --rng-th: 1.65rem; --rng-track: rgb(255 255 255 / 0.2); }
+html[data-glass="real"][data-ui="liquid"] .bt-range { --rng-h: 12px; --rng-tw: 2.6rem; --rng-th: 1.4rem; --rng-track: rgb(255 255 255 / 0.2); }
 html[data-glass="real"][data-ui="liquid"][data-mode="light"] .bt-range { --rng-track: rgb(0 0 0 / 0.12); }
 html[data-glass="real"][data-ui="liquid"] .bt-range:not(.bt-range-v)::-webkit-slider-runnable-track {
   box-shadow: none;
@@ -311,7 +311,7 @@ html[data-glass="real"][data-ui="liquid"] .bt-range:not(.bt-range-v)::-webkit-sl
 }
 html[data-glass="real"][data-ui="liquid"] .bt-range::-webkit-slider-thumb { background: #fff; border: 0; box-shadow: 0 2px 8px rgb(0 0 0 / 0.3), inset 0 0 0 0.5px rgb(0 0 0 / 0.1); }
 html[data-glass="real"][data-ui="liquid"] .bt-range:active::-webkit-slider-thumb {
-  transform: scale(1.7);
+  transform: scale(1.3);
   background: var(--lg-thumb-spec, none) center / 100% 100% no-repeat, linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(0 0 0 / 0.28) 50%, rgb(255 255 255 / 0.1));
   -webkit-backdrop-filter: blur(0.4px) saturate(1.5); backdrop-filter: var(--lg-thumb-filter, none) blur(0.4px) saturate(1.5) brightness(1.05);
   box-shadow: 0 14px 28px rgb(0 0 0 / 0.3), inset 0 0 0 0.5px rgb(255 255 255 / 0.5);
@@ -321,3 +321,10 @@ html[data-glass="real"][data-ui="liquid"][data-mode="light"] .btn.btn-accent, ht
   --lg-btn-fill: linear-gradient(160deg, hsl(var(--accent) / 0.95), hsl(var(--accent) / 0.75)); color: hsl(var(--accent-fg));
   box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.3), 0 4px 14px hsl(var(--accent) / 0.3);
 }
+
+/* Real glass sliders are drawn by the glass-slider effect (a canvas over the input); the native track and handle stay in place but invisible, so keyboard, forms and the app's value all keep working. */
+html[data-glass="real"][data-ui="liquid"] .bt-range[data-gs] { background: none !important; box-shadow: none !important; }
+html[data-glass="real"][data-ui="liquid"] .bt-range[data-gs]::-webkit-slider-runnable-track { background: none !important; box-shadow: none !important; }
+html[data-glass="real"][data-ui="liquid"] .bt-range[data-gs]::-webkit-slider-thumb { opacity: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: none !important; }
+html[data-glass="real"][data-ui="liquid"] .bt-range[data-gs]::-moz-range-thumb, html[data-glass="real"][data-ui="liquid"] .bt-range[data-gs]::-moz-range-track { opacity: 0 !important; background: none !important; }
+html[data-glass="real"][data-ui="liquid"] .bt-range[data-gs]:focus { outline: none !important; }
