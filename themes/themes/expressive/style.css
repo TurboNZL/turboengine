@@ -266,25 +266,25 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
    runs one last cycle, then stops (a cycle is a whole period, so the end frame matches the start). */
 [data-ui="expressive"] .bt-range[aria-label="Seek"]::-webkit-slider-runnable-track {
   --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='18'%3E%3Cpath d='M-14 9 Q-7 2 0 9 T14 9 T28 9 T42 9' fill='none' stroke='black' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E");
-  -webkit-mask-image: linear-gradient(to right, transparent calc(var(--x) + var(--gap)), #000 calc(var(--x) + var(--gap))), linear-gradient(#000, #000), var(--wave), linear-gradient(to right, #000 calc(var(--x) - var(--gap)), transparent calc(var(--x) - var(--gap)));
-  mask-image: linear-gradient(to right, transparent calc(var(--x) + var(--gap)), #000 calc(var(--x) + var(--gap))), linear-gradient(#000, #000), var(--wave), linear-gradient(to right, #000 calc(var(--x) - var(--gap)), transparent calc(var(--x) - var(--gap)));
-  mask-size: 100% var(--bar), calc(var(--x) - var(--gap)) 0px, 28px 100%, 100% 100%;
-  -webkit-mask-size: 100% var(--bar), calc(var(--x) - var(--gap)) 0px, 28px 100%, 100% 100%;
-  mask-repeat: no-repeat, no-repeat, repeat-x, no-repeat;
-  -webkit-mask-repeat: no-repeat, no-repeat, repeat-x, no-repeat;
-  mask-position: 0 center, 0 center, 0 center, 0 0;
-  -webkit-mask-position: 0 center, 0 center, 0 center, 0 0;
-  mask-composite: add, add, intersect;
-  -webkit-mask-composite: source-over, source-over, source-in;
+  -webkit-mask-image: linear-gradient(to right, transparent calc(var(--x) + var(--gap)), #000 calc(var(--x) + var(--gap))), linear-gradient(#000, #000), var(--wave), linear-gradient(to right, #000 var(--x), transparent var(--x)), radial-gradient(circle at var(--x) 50%, #000 calc(var(--gap) - 0.6px), transparent var(--gap));
+  mask-image: linear-gradient(to right, transparent calc(var(--x) + var(--gap)), #000 calc(var(--x) + var(--gap))), linear-gradient(#000, #000), var(--wave), linear-gradient(to right, #000 var(--x), transparent var(--x)), radial-gradient(circle at var(--x) 50%, #000 calc(var(--gap) - 0.6px), transparent var(--gap));
+  mask-size: 100% var(--bar), calc(var(--x) - var(--gap)) 0px, 28px 100%, 100% 100%, 100% 100%;
+  -webkit-mask-size: 100% var(--bar), calc(var(--x) - var(--gap)) 0px, 28px 100%, 100% 100%, 100% 100%;
+  mask-repeat: no-repeat, no-repeat, repeat-x, no-repeat, no-repeat;
+  -webkit-mask-repeat: no-repeat, no-repeat, repeat-x, no-repeat, no-repeat;
+  mask-position: 0 center, 0 center, 0 center, 0 0, 0 0;
+  -webkit-mask-position: 0 center, 0 center, 0 center, 0 0, 0 0;
+  mask-composite: add, add, intersect, subtract;
+  -webkit-mask-composite: source-over, source-over, source-in, source-out;
   transition: mask-size 520ms var(--ex-def), -webkit-mask-size 520ms var(--ex-def);
   animation: ex-wave 1.2s linear infinite;
 }
 [data-ui="expressive"] .bt-range[aria-label="Seek"]:not([data-playing])::-webkit-slider-runnable-track {
-  mask-size: 100% var(--bar), calc(var(--x) - var(--gap)) var(--bar), 28px 0.5px, 100% 100%;
-  -webkit-mask-size: 100% var(--bar), calc(var(--x) - var(--gap)) var(--bar), 28px 0.5px, 100% 100%;
+  mask-size: 100% var(--bar), calc(var(--x) - var(--gap)) var(--bar), 28px 0.5px, 100% 100%, 100% 100%;
+  -webkit-mask-size: 100% var(--bar), calc(var(--x) - var(--gap)) var(--bar), 28px 0.5px, 100% 100%, 100% 100%;
   animation: ex-wave 1.2s linear 1;
 }
-@keyframes ex-wave { to { mask-position: 0 center, 0 center, 28px center, 0 0; -webkit-mask-position: 0 center, 0 center, 28px center, 0 0; } }
+@keyframes ex-wave { to { mask-position: 0 center, 0 center, 28px center, 0 0, 0 0; -webkit-mask-position: 0 center, 0 center, 28px center, 0 0, 0 0; } }
 @media (prefers-reduced-motion: reduce) { [data-ui="expressive"] .bt-range[aria-label="Seek"]::-webkit-slider-runnable-track { animation: none; transition: none; } }
 
 /* ---- button shapes ----
