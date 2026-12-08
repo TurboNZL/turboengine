@@ -74,8 +74,8 @@
   background: linear-gradient(to right, var(--rng-fill) calc(var(--x) - var(--gap)), transparent calc(var(--x) - var(--gap)) calc(var(--x) + var(--gap)), var(--rng-track) calc(var(--x) + var(--gap)));
   border-radius: 0;
   /* top layer: the flat rest, drawn as a 4px line after the gap; lower layers: the wave tile kept to the played part */
-  -webkit-mask-image: linear-gradient(to right, transparent calc(var(--x) + var(--gap)), #000 calc(var(--x) + var(--gap))), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='18'%3E%3Cpath d='M-14 9 Q-7 2 0 9 T14 9 T28 9 T42 9' fill='none' stroke='black' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E"), linear-gradient(to right, #000 calc(var(--x) - var(--gap)), transparent calc(var(--x) - var(--gap)));
-  mask-image: linear-gradient(to right, transparent calc(var(--x) + var(--gap)), #000 calc(var(--x) + var(--gap))), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='18'%3E%3Cpath d='M-14 9 Q-7 2 0 9 T14 9 T28 9 T42 9' fill='none' stroke='black' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E"), linear-gradient(to right, #000 calc(var(--x) - var(--gap)), transparent calc(var(--x) - var(--gap)));
+  -webkit-mask-image: linear-gradient(to right, transparent var(--x), #000 var(--x)), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='18'%3E%3Cpath d='M-14 9 Q-7 2 0 9 T14 9 T28 9 T42 9' fill='none' stroke='black' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E"), linear-gradient(to right, #000 calc(var(--x) - var(--gap)), transparent calc(var(--x) - var(--gap)));
+  mask-image: linear-gradient(to right, transparent var(--x), #000 var(--x)), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='18'%3E%3Cpath d='M-14 9 Q-7 2 0 9 T14 9 T28 9 T42 9' fill='none' stroke='black' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E"), linear-gradient(to right, #000 calc(var(--x) - var(--gap)), transparent calc(var(--x) - var(--gap)));
   mask-size: 100% 4px, 40px 10px, 100% 100%;
   mask-repeat: no-repeat, repeat-x, no-repeat;
   mask-position: 0 center, 0 0, 0 0;
@@ -83,7 +83,7 @@
   -webkit-mask-composite: source-over, source-in;
   animation: ex-wave 1s linear infinite;
 }
-[data-ui="expressive"] .bt-range[aria-label="Seek"] { --gap: 0.55rem; --d: 0.45rem; background: radial-gradient(circle var(--d) at var(--x) 50%, var(--rng-fill) calc(var(--d) - 1.1px), transparent var(--d)) center / 100% 1.6rem no-repeat; transition: --gap 320ms var(--ex-def, cubic-bezier(.34,1.3,.64,1)), --d 320ms var(--ex-def, cubic-bezier(.34,1.3,.64,1)); }
+[data-ui="expressive"] .bt-range[aria-label="Seek"] { --gap: 0.72rem; --d: 0.45rem; background: radial-gradient(circle var(--d) at var(--x) 50%, var(--rng-fill) calc(var(--d) - 1.1px), transparent var(--d)) center / 100% 1.6rem no-repeat; transition: --gap 320ms var(--ex-def, cubic-bezier(.34,1.3,.64,1)), --d 320ms var(--ex-def, cubic-bezier(.34,1.3,.64,1)); }
 [data-ui="expressive"] .bt-range[aria-label="Seek"]:active { --d: 0.62rem; --gap: 0.06rem; }
 [data-ui="expressive"] .bt-range[aria-label="Seek"]::-webkit-slider-thumb { width: 0; height: 1.6rem; margin-top: calc((1.1rem - 1.6rem) / 2); background: transparent; box-shadow: none; border: 0; }
 [data-ui="expressive"] .bt-range[aria-label="Seek"]::-moz-range-track { background: var(--rng-fill); }
@@ -265,8 +265,8 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
    runs one last cycle, then stops (a cycle is a whole period, so the end frame matches the start). */
 [data-ui="expressive"] .bt-range[aria-label="Seek"]::-webkit-slider-runnable-track {
   --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='10'%3E%3Cpath d='M-20 5 Q-10 2 0 5 Q10 8 20 5 Q30 2 40 5 Q50 8 60 5' fill='none' stroke='black' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E");
-  -webkit-mask-image: linear-gradient(to right, transparent calc(var(--x) + var(--gap)), #000 calc(var(--x) + var(--gap))), linear-gradient(#000, #000), var(--wave), linear-gradient(to right, #000 var(--x), transparent var(--x)), radial-gradient(circle at var(--x) 50%, #000 calc(var(--gap) - 0.6px), transparent var(--gap));
-  mask-image: linear-gradient(to right, transparent calc(var(--x) + var(--gap)), #000 calc(var(--x) + var(--gap))), linear-gradient(#000, #000), var(--wave), linear-gradient(to right, #000 var(--x), transparent var(--x)), radial-gradient(circle at var(--x) 50%, #000 calc(var(--gap) - 0.6px), transparent var(--gap));
+  -webkit-mask-image: linear-gradient(to right, transparent var(--x), #000 var(--x)), linear-gradient(#000, #000), var(--wave), linear-gradient(to right, #000 var(--x), transparent var(--x)), radial-gradient(circle at var(--x) 50%, #000 calc(var(--gap) - 0.6px), transparent var(--gap));
+  mask-image: linear-gradient(to right, transparent var(--x), #000 var(--x)), linear-gradient(#000, #000), var(--wave), linear-gradient(to right, #000 var(--x), transparent var(--x)), radial-gradient(circle at var(--x) 50%, #000 calc(var(--gap) - 0.6px), transparent var(--gap));
   mask-size: 100% var(--bar), calc(var(--x) - var(--gap)) 0px, 40px 10px, 100% 100%, 100% 100%;
   -webkit-mask-size: 100% var(--bar), calc(var(--x) - var(--gap)) 0px, 40px 10px, 100% 100%, 100% 100%;
   mask-repeat: no-repeat, no-repeat, repeat-x, no-repeat, no-repeat;
@@ -353,7 +353,7 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
    ====================================================================================================== */
 [data-ui="expressive"][data-glass="real"] { --ex-cont: color-mix(in oklab, var(--ex-s3) 70%, black); }
 /* the mini player is a floating pill */
-[data-ui="expressive"][data-glass="real"] .bt-player { border-radius: 9999px !important; margin-inline: 12px; background: var(--ex-pc); color: var(--ex-on-pc); box-shadow: 0 6px 20px rgb(0 0 0 / 0.3); }
+[data-ui="expressive"][data-glass="real"] .bt-player { background: var(--ex-pc); color: var(--ex-on-pc); }
 [data-ui="expressive"][data-glass="real"] .bt-player .btn { background: transparent; color: inherit; }
 [data-ui="expressive"][data-glass="real"] .bt-player .bt-play { background: hsl(var(--accent)); color: hsl(var(--accent-fg)); }
 /* song cards: each one a tonal tile with generous corners */
@@ -372,7 +372,6 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 [data-ui="expressive"][data-glass="real"] .chip { padding: 0.45rem 1rem; background: transparent; box-shadow: inset 0 0 0 1px hsl(var(--fg) / 0.28); }
 [data-ui="expressive"][data-glass="real"] .chip:is([aria-selected="true"], [aria-pressed="true"], .is-on, [data-selected]) { background: var(--ex-sc); box-shadow: none; }
 /* the bottom slab: a pill behind the active icon */
-[data-ui="expressive"][data-glass="real"] .bt-tabbar { background: var(--ex-s2); border-radius: 28px 28px 0 0; margin: 0; }
 [data-ui="expressive"][data-glass="real"] .bt-tab[aria-current="page"], [data-ui="expressive"][data-glass="real"] .bt-nav[aria-current="page"] { background: var(--ex-sc); color: var(--ex-on-sc); border-radius: 9999px; }
 /* Other pages' headings: big and bold like the reference's "Library" and "Now Playing" */
 [data-ui="expressive"][data-glass="real"] h1 { font-weight: 800; letter-spacing: -0.01em; }
@@ -403,7 +402,7 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 /* Seek: the bar thickens on hover (independent of the handle) and the handle turns into a nine-lobed cookie, back to a circle while held. */
 [data-ui="expressive"] .bt-range[aria-label="Seek"] {
   --bar: 4px; --cr: var(--d); --L: 0px; --lr: 0.1px;
-  transition: --gap 320ms cubic-bezier(.34,1.3,.64,1), --d 320ms cubic-bezier(.34,1.3,.64,1), --bar 360ms var(--ex-def), --cr 360ms var(--ex-def), --L 360ms var(--ex-def), --lr 360ms var(--ex-def);
+  transition: --gap 320ms cubic-bezier(.34,1.3,.64,1), --d 320ms cubic-bezier(.34,1.3,.64,1), --cr 360ms var(--ex-def), --L 360ms var(--ex-def), --lr 360ms var(--ex-def);
   background:
     radial-gradient(circle calc(var(--lr)) at calc(var(--x) + var(--L) * 1.000) calc(50% + var(--L) * 0.000), var(--rng-fill) calc(var(--lr) - 1px), transparent var(--lr)),
     radial-gradient(circle calc(var(--lr)) at calc(var(--x) + var(--L) * 0.766) calc(50% + var(--L) * 0.643), var(--rng-fill) calc(var(--lr) - 1px), transparent var(--lr)),
@@ -417,7 +416,8 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
     radial-gradient(circle var(--cr) at var(--x) 50%, var(--rng-fill) calc(var(--cr) - 1px), transparent var(--cr)) center / 100% 1.6rem no-repeat;
   background-size: 100% 1.6rem; background-repeat: no-repeat; background-position: center;
 }
-[data-ui="expressive"] .bt-range[aria-label="Seek"]:hover:not(:active) { --bar: 8px; --cr: calc(var(--d) * 0.74); --L: calc(var(--d) * 0.56); --lr: calc(var(--d) * 0.4); }
+[data-ui="expressive"] .bt-range[aria-label="Seek"]:hover:not(:active) { --bar: 8px; }
+[data-ui="expressive"] .bt-range[aria-label="Seek"][data-near]:not(:active) { --cr: calc(var(--d) * 0.8); --L: calc(var(--d) * 0.7); --lr: calc(var(--d) * 0.46); }
 [data-ui="expressive"] .bt-range[aria-label="Seek"]:active { --bar: 8px; }
 
 /* the Reference player is a darker tonal pill that matches the dock instead of the bright primary container */
@@ -434,6 +434,9 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 @keyframes ex-l-out { to { rotate: 360deg; } }
 @media (prefers-reduced-motion: reduce) { [data-ui="expressive"] svg.animate-spin { animation-timing-function: cubic-bezier(0.34, 0.88, 0.34, 1), cubic-bezier(0.34, 0.88, 0.34, 1), linear; } }
 
+/* rows are 2px apart: the list's divide-y lines would show as dark seams between the tiles */
+[data-ui="expressive"] .divide-y > * { border-color: transparent !important; }
+
 /* Other sliders: Material 3 Expressive selection slider, geometry from @m3e/web (docs/M3E.md). The input stays the control; effects/m3eSlider.ts adds the overlay below
    (active track, inactive track, handle, value label) and the native parts are hidden. 4 px handle that narrows to 2 px held, 6 px gaps, 2 px inside corners. */
 [data-ui="expressive"] .bt-range[data-m3s] { background: none; --rng-h: 1.75rem; }
@@ -441,13 +444,36 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 [data-ui="expressive"] .bt-range[data-m3s]::-moz-range-track { background: transparent; }
 [data-ui="expressive"] .bt-range[data-m3s]::-webkit-slider-thumb { opacity: 0; }
 [data-ui="expressive"] .bt-range[data-m3s]::-moz-range-thumb { opacity: 0; }
-[data-ui="expressive"] .bt-m3s { --th: 28px; --hw: 4px; --g: 6px; --x: calc(var(--f) * var(--W)); position: absolute; height: 0; pointer-events: none; z-index: 1; }
+[data-ui="expressive"] .bt-m3s { --th: 16px; --hw: 4px; --g: 6px; --x: calc(var(--f) * var(--W)); position: absolute; height: 0; pointer-events: none; z-index: 1; }
 [data-ui="expressive"] .bt-m3s[data-pressed] { --hw: 2px; }
 [data-ui="expressive"] .bt-m3s > i { position: absolute; top: calc(var(--th) / -2); height: var(--th); transition: width 0s, left 0s; }
 [data-ui="expressive"] .bt-m3s > .a { left: 0; width: max(0px, calc(var(--x) - var(--hw) / 2 - var(--g))); background: var(--rng-fill); border-radius: 9999px 2px 2px 9999px; }
 [data-ui="expressive"] .bt-m3s > .i { left: calc(var(--x) + var(--hw) / 2 + var(--g)); right: 0; background: color-mix(in oklab, hsl(var(--accent)) 22%, hsl(var(--bg))); border-radius: 2px 9999px 9999px 2px; }
 [data-ui="expressive"] .bt-m3s > .i::after { content: ""; position: absolute; right: 12px; top: 50%; width: 4px; height: 4px; margin-top: -2px; border-radius: 50%; background: var(--rng-fill); }
-[data-ui="expressive"] .bt-m3s > .h { left: calc(var(--x) - var(--hw) / 2); width: var(--hw); top: -22px; height: 44px; border-radius: 9999px; background: var(--rng-fill); transition: width 240ms var(--ex-def), left 0s; }
-[data-ui="expressive"] .bt-m3s > .v { position: absolute; left: var(--x); bottom: 32px; min-width: 48px; height: 44px; padding: 0 12px; box-sizing: border-box; display: grid; place-items: center; border-radius: 9999px; background: hsl(var(--fg)); color: hsl(var(--bg)); font: 500 0.95rem/1 inherit; font-variant-numeric: tabular-nums; transform: translateX(-50%) scale(0.4); transform-origin: 50% 100%; opacity: 0; transition: transform 240ms var(--ex-def), opacity 120ms linear; }
-[data-ui="expressive"] .bt-m3s[data-pressed] > .v { transform: translateX(-50%) scale(1); opacity: 1; }
-@media (prefers-reduced-motion: reduce) { [data-ui="expressive"] .bt-m3s > .h, [data-ui="expressive"] .bt-m3s > .v { transition: none; } }
+[data-ui="expressive"] .bt-m3s > .h { left: calc(var(--x) - var(--hw) / 2); width: var(--hw); top: -14px; height: 28px; border-radius: 9999px; background: var(--rng-fill); transition: width 240ms var(--ex-def), left 0s; }
+[data-ui="expressive"] .bt-m3s-v { position: fixed; z-index: 99999; pointer-events: none; min-width: 48px; height: 44px; padding: 0 12px; box-sizing: border-box; display: grid; place-items: center; border-radius: 9999px; background: hsl(var(--fg)); color: hsl(var(--bg)); font: 500 0.95rem/1 inherit; font-variant-numeric: tabular-nums; transform: translateX(-50%) scale(0.4); transform-origin: 50% 100%; opacity: 0; transition: transform 240ms var(--ex-def), opacity 120ms linear; }
+[data-ui="expressive"] .bt-m3s-v.on { transform: translateX(-50%) scale(1); opacity: 1; }
+@media (prefers-reduced-motion: reduce) { [data-ui="expressive"] .bt-m3s > .h, [data-ui="expressive"] .bt-m3s-v { transition: none; } }
+
+/* ---- menus and drop-downs (M3 Expressive menu): a tonal container, 8 px padding, 48 px rows drawn as separate tiles 2 px apart.
+   The first and last row of a group have large outer corners and small inner ones; hover and focus round a row into a pill with a state layer,
+   the current choice is the primary container. One rule set for context menus, flyouts and the themed drop-downs (they share .bt-menu). */
+[data-ui="expressive"] .bt-menu { background: var(--ex-s3, var(--menu-bg)); border-radius: 24px; padding: 8px; box-shadow: 0 8px 24px -4px rgb(0 0 0 / 0.35), 0 2px 6px rgb(0 0 0 / 0.2); }
+[data-ui="expressive"] .bt-menu > * { min-height: 44px; border-radius: 6px; margin-block: 1px; padding-inline: 12px; font-size: 0.9rem; font-weight: 500; letter-spacing: 0.01em; background: var(--ex-s2); }
+[data-ui="expressive"] .bt-menu > :first-child { border-top-left-radius: 16px; border-top-right-radius: 16px; }
+[data-ui="expressive"] .bt-menu > :last-child { border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; }
+[data-ui="expressive"] .bt-menu > *:is(:hover, :focus-visible) { border-radius: 24px !important; background: color-mix(in oklab, var(--ex-s2) 80%, hsl(var(--accent))); }
+[data-ui="expressive"] .bt-menu > *:is([aria-selected="true"], [aria-checked="true"], [data-selected]) { background: var(--ex-pc); color: var(--ex-on-pc); }
+[data-ui="expressive"] .bt-menu > *:active { border-radius: 10px !important; }
+[data-ui="expressive"] .bt-menu hr, [data-ui="expressive"] .bt-menu [role="separator"] { margin: 6px 12px; opacity: 0.4; }
+
+/* Previous, Play and Next are one connected group in the player bar (like the full-screen player): outer corners round, the joins small, 2 px apart. */
+[data-ui="expressive"] .bt-ptransport { gap: 2px; }
+[data-ui="expressive"] .bt-ptransport > .btn { border-radius: 8px !important; }
+[data-ui="expressive"] .bt-ptransport > .btn:first-child { border-radius: 1.5rem 8px 8px 1.5rem !important; }
+[data-ui="expressive"] .bt-ptransport > .btn:last-child { border-radius: 8px 1.5rem 1.5rem 8px !important; }
+[data-ui="expressive"] .bt-ptransport > .bt-play { border-radius: 1.5rem !important; }
+[data-ui="expressive"] .bt-ptransport > .bt-play[data-playing] { border-radius: 12px !important; }
+
+/* the chosen button of a switch group (Covers / List) grows wider; other looks keep both the same size */
+[data-ui="expressive"] .bt-btngroup > .btn[aria-pressed="true"] { padding-inline: 1.25rem !important; transition: padding var(--ex-def-ms) var(--ex-def), border-radius var(--ex-fast-ms) var(--ex-fast), background-color var(--ex-eff-ms) var(--ex-eff); }

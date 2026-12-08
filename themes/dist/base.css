@@ -238,3 +238,6 @@ select.ts-native { position: absolute !important; width: 1px; height: 1px; opaci
 .ts-option:disabled { opacity: 0.4; cursor: not-allowed; }
 .ts-heading { padding: 0.5rem 0.7rem 0.2rem; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: hsl(var(--muted)); }
 .ts-none { padding: 0.5rem 0.7rem; }
+
+/* look switch: no transitions for the two frames after the stylesheet changes (see apply.ts) */
+html[data-switching] *, html[data-switching] *::before, html[data-switching] *::after { transition: none !important; }

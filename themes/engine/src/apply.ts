@@ -12,7 +12,14 @@ export function applyAppearance(a: Appearance) {
   const root = document.documentElement;
   const d = config().defaults;
   const ui = effectiveUi(a.ui);
-  root.dataset.ui = isUiStyle(ui) ? ui : d.ui;
+  const next = isUiStyle(ui) ? ui : d.ui;
+  // Switching looks swaps every rule at once; without this, a property that has a transition in the new look (a radius, a size) animates from the old look's
+  // value and a button flashes square for a moment. Transitions are off until the new look has painted.
+  if (root.dataset.ui && root.dataset.ui !== next && typeof requestAnimationFrame === 'function') {
+    root.setAttribute('data-switching', '');
+    requestAnimationFrame(() => requestAnimationFrame(() => root.removeAttribute('data-switching')));
+  }
+  root.dataset.ui = next;
   root.dataset.glass = a.glass === 'real' ? 'real' : 'clear';
   ensureFonts(root.dataset.ui);
   syncEffects(root.dataset.ui);

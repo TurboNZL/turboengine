@@ -25,8 +25,10 @@ function attach(input: HTMLInputElement) {
   const root = document.createElement('div');
   root.className = 'bt-m3s';
   root.setAttribute('aria-hidden', 'true');
-  root.innerHTML = '<i class="a"></i><i class="i"></i><i class="h"></i><b class="v"></b>';
-  const v = root.querySelector<HTMLElement>('.v')!;
+  root.innerHTML = '<i class="a"></i><i class="i"></i><i class="h"></i>';
+  // the value label is fixed to the page, so no scrolling or clipping parent (a popover, a card) can cut it off
+  const v = document.createElement('b');
+  v.className = 'bt-m3s-v';
   if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
   input.after(root);
   const sync = () => {
@@ -35,6 +37,9 @@ function attach(input: HTMLInputElement) {
     root.style.setProperty('--f', String(f));
     root.style.setProperty('--W', `${input.offsetWidth}px`);
     v.textContent = label(input);
+    const r = input.getBoundingClientRect();
+    v.style.left = `${r.left + f * r.width}px`;
+    v.style.top = `${r.top + r.height / 2 - 14 - 8 - 44}px`;
   };
   const layout = () => {
     root.style.left = `${input.offsetLeft}px`;
@@ -43,8 +48,8 @@ function attach(input: HTMLInputElement) {
     sync();
   };
   layout();
-  const press = () => root.setAttribute('data-pressed', '');
-  const release = () => root.removeAttribute('data-pressed');
+  const press = () => { root.setAttribute('data-pressed', ''); v.className = 'bt-m3s-v on'; if (!v.isConnected) (input.closest('[data-ui]') ?? document.body).appendChild(v); sync(); };
+  const release = () => { root.removeAttribute('data-pressed'); v.className = 'bt-m3s-v'; };
   input.addEventListener('pointerdown', press);
   input.addEventListener('input', sync);
   input.addEventListener('change', sync);
@@ -60,7 +65,7 @@ function attach(input: HTMLInputElement) {
     input.removeEventListener('pointerdown', press); input.removeEventListener('input', sync); input.removeEventListener('change', sync);
     input.removeEventListener('keydown', press); input.removeEventListener('keyup', release);
     window.removeEventListener('pointerup', release, true); window.removeEventListener('pointercancel', release, true);
-    input.removeAttribute('data-m3s'); root.remove(); insts.delete(input);
+    input.removeAttribute('data-m3s'); root.remove(); v.remove(); insts.delete(input);
   } });
 }
 
@@ -72,10 +77,22 @@ const scan = () => {
   });
 };
 
+/** The seek handle grows into its cookie only when the pointer is on the handle itself (a circle), not anywhere over the bar's box. */
+const near = (e: PointerEvent) => {
+  document.querySelectorAll<HTMLInputElement>('input.bt-range[aria-label="Seek"][data-near]').forEach((i) => { if (i !== e.target) i.removeAttribute('data-near'); });
+  const t = e.target;
+  if (!(t instanceof HTMLInputElement) || t.getAttribute('aria-label') !== 'Seek') return;
+  const r = t.getBoundingClientRect();
+  const min = Number(t.min || 0), max = Number(t.max || 100);
+  const f = max > min ? (Number(t.value) - min) / (max - min) : 0;
+  const d = Math.hypot(e.clientX - (r.left + f * r.width), e.clientY - (r.top + r.height / 2));
+  if (d <= 14) t.setAttribute('data-near', ''); else t.removeAttribute('data-near');
+};
+
 /** On while the active look lists the "m3e-slider" effect; off (and every overlay removed) otherwise. */
 export function syncM3eSlider(enabled: boolean) {
   if (typeof document === 'undefined' || enabled === on) { if (on) scan(); return; }
   on = enabled;
-  if (on) { watcher = new MutationObserver(scan); watcher.observe(document.body, { childList: true, subtree: true }); scan(); }
-  else { watcher?.disconnect(); watcher = null; [...insts.values()].forEach((i) => i.dispose()); }
+  if (on) { watcher = new MutationObserver(scan); watcher.observe(document.body, { childList: true, subtree: true }); window.addEventListener('pointermove', near, true); scan(); }
+  else { watcher?.disconnect(); watcher = null; window.removeEventListener('pointermove', near, true); [...insts.values()].forEach((i) => i.dispose()); }
 }

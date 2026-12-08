@@ -281,9 +281,14 @@ html[data-glass="real"][data-ui="liquid"][data-mode="light"] {
   --lg-shadow: 0 24px 60px rgb(0 0 0 / 0.14), 0 2px 8px rgb(0 0 0 / 0.06);
   --lg-hover: rgb(0 0 0 / 0.05); --lg-press: rgb(0 0 0 / 0.1);
 }
-html[data-glass="real"][data-ui="liquid"]:not([data-wallpaper="on"]) body { background-image: none; }
+/* Real: a lighter page than the palette's near-black (glass bends what is behind it, and on black there is nothing to bend): the background is mixed with the accent and two soft glows */
+html[data-glass="real"][data-ui="liquid"]:not([data-wallpaper="on"]) body {
+  background-color: color-mix(in oklab, hsl(var(--bg)) 74%, hsl(var(--accent)) 26%);
+  background-image: radial-gradient(70rem 46rem at 12% -10%, hsl(var(--accent) / 0.34), transparent 64%), radial-gradient(60rem 44rem at 92% 108%, hsl(var(--accent) / 0.26), transparent 62%);
+}
+html[data-glass="real"][data-ui="liquid"][data-mode="light"]:not([data-wallpaper="on"]) body { background-color: color-mix(in oklab, hsl(var(--bg)) 80%, hsl(var(--accent)) 20%); }
 html[data-glass="real"][data-ui="liquid"] .bt-menu { padding: 10px 12px; }
-html[data-glass="real"][data-ui="liquid"] .bt-menu :is([role="menuitem"], [role="option"]) { min-height: 40px; padding-inline: 10px; gap: 14px; font-size: 15px; font-weight: 500; border-radius: 14px; }
+html[data-glass="real"][data-ui="liquid"] .bt-menu :is([role="menuitem"], [role="option"]) { min-height: 36px; padding-inline: 10px; gap: 12px; font-size: 13.5px; font-weight: 450; border-radius: 12px; }
 html[data-glass="real"][data-ui="liquid"] .bt-menu :is([role="menuitem"]:hover:not(:disabled), [role="menuitem"]:focus-visible, [role="option"]:hover:not(:disabled), [role="option"].bt-select-hi) { background: var(--lg-hover); box-shadow: none; }
 html[data-glass="real"][data-ui="liquid"] .bt-menu hr, html[data-glass="real"][data-ui="liquid"] .bt-menu [role="separator"] { margin: 6px 10px; border: 0; height: 1px; background: rgb(255 255 255 / 0.12); }
 html[data-glass="real"][data-ui="liquid"][data-mode="light"] .bt-menu hr, html[data-glass="real"][data-ui="liquid"][data-mode="light"] .bt-menu [role="separator"] { background: rgb(0 0 0 / 0.1); }

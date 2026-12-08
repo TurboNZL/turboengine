@@ -9,8 +9,10 @@ import { drawTrack } from './olt/slider/draw.ts';
  * value the app reads); a canvas laid over it draws the track and the glass, the pointer drag is the kit's relative drag, and the native handle is hidden.
  */
 const TRACK = 32;
-const LENS = { w: 245, h: 120 };
-const REST = { w: 132, h: 68 };
+// the kit's thumb (245x120 held, 132x68 at rest) is drawn at 0.6 here: in an app bar next to text it read far too big
+const K = 0.6;
+const LENS = { w: 245 * K, h: 120 * K };
+const REST = { w: 132 * K, h: 68 * K };
 const PRESS_LEAD = 22;
 const MARGIN = { x: 80, top: 80, bottom: 220 };
 const MOTION = { stretch: 3, smoothing: 30 };
