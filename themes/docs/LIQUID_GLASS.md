@@ -43,3 +43,17 @@ An SVG filter inside `backdrop-filter` works only in Chromium (Chrome, Edge, **E
 
 - Apple, [Meet Liquid Glass (WWDC25 session 219)](https://developer.apple.com/videos/play/wwdc2025/219/): the properties above and the Regular/Clear guidance.
 - kube.io, "Liquid Glass in the Browser: Refraction with CSS and SVG" (Snell's-law bezel, displacement map, specular ring): the web technique this follows. I could not open the article from the build environment, so the parameters here (n = 1.5, convex squircle, ring at roughly 60°) come from secondary write-ups that follow it, such as [this PR](https://github.com/DayuanJiang/PecoFence/pull/9), and from checking the result in Chromium.
+
+## Notes from liquidglass.onemorethink.dev (2026-12-08)
+A WebGL2 React kit (MIT), not CSS, so nothing is copied; its layout rules agree with ours and are worth keeping:
+- Glass is for the controls (buttons, toolbars, tabs, sliders, menus). Panels (sidebar, inspector, timeline) are plain fills with a border. A glass card is a small content card, never a layout box.
+- Clear glass over one flat colour reads as a grey pill: give it a tint (`material="tinted"` there) instead.
+- Separate glass buttons are at least 8 px apart (closer than ~6 px they melt into one body); related actions go in one group.
+- One height per row of controls (32, 40 or 48 px); never scale a control.
+- Transport and edit actions are icons with an aria-label; choices are words.
+- Its backdrop only sees colours, gradients, images, text and inline SVG, not shadows or pseudo-elements. Ours (SVG displacement over `backdrop-filter`) has the same blind spots at the edges.
+- Reduced motion or no WebGL2 falls back to plain CSS, never a blank box.
+Dialog bodies that hold long lists should be a denser fill than the bar chrome (see the TurboMusic Re-read credits and Spotify links dialogs).
+
+## M3 Expressive and music apps (checked 2026-12-08)
+m3.material.io has no music-player or now-playing page. Official pieces that apply: wavy progress indicator (active bar is a dot at low progress, stop indicator at the end), sliders XS-XL with a handle that changes shape while pressed and an inset icon only on tracks 40 dp or thicker (swap volume for mute at zero), connected button groups (2 dp gap, 8 dp inner corners), and the web spring-to-curve table (fast spatial `0.42,1.67,0.21,0.90` 350 ms; default spatial `0.38,1.21,0.22,1.00` 500 ms; slow spatial `0.39,1.29,0.35,0.98` 650 ms; fast effects `0.31,0.94,0.34,1.00` 150 ms; default effects `0.34,0.80,0.34,1.00` 200 ms; slow effects `0.34,0.88,0.34,1.00` 300 ms). Wear OS guidance says media players get glanceable templates. Android Auto and Pixel Now Playing already use the wavy bar and a floating toolbar (reports, not specs).
