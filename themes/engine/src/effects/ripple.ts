@@ -20,6 +20,8 @@ export function startRipple() {
     if (!host || (host as HTMLButtonElement).disabled) return;
     const ui = host.closest('[data-ui]')?.getAttribute('data-ui');
     if (!ui || !getStyle(ui)?.effects?.includes('ripple')) return;
+    // the dot is placed against the host: a host that is not positioned would put it against some ancestor (the first row of a list)
+    if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
     const r = host.getBoundingClientRect();
     const size = Math.max(r.width, r.height) * 2.2;
     const dot = document.createElement('span');

@@ -18,10 +18,7 @@
         ]
       }
     ],
-    "order": 330,
-    "effects": [
-      "ripple"
-    ]
+    "order": 330
   },
   "palettes": []
 }

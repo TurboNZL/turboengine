@@ -283,7 +283,7 @@ describe('fonts, wallpaper and effects', () => {
     expect(t.themeWallpaper('mocha')).not.toBe(t.themeWallpaper('turbomusic'));
   });
 
-  it('ripples only in styles that ask for the ripple effect', async () => {
+  it('ripples only in styles that ask for the ripple effect (none of the six does now: Expressive uses state layers)', async () => {
     const t = await launch();
     t.start({ appearance: { theme: 'turbomusic', ui: 'liquid' }, autoUpdate: false, fonts: 'none', source: false });
     document.body.innerHTML = '<div data-ui="expressive"><button class="btn" id="a">a</button></div><div data-ui="win7"><button class="btn" id="b">b</button></div>';
@@ -291,7 +291,7 @@ describe('fonts, wallpaper and effects', () => {
     press('b');
     expect(document.querySelectorAll('.bt-ripple').length).toBe(0);
     press('a');
-    expect(document.querySelectorAll('.bt-ripple').length).toBe(1);
+    expect(document.querySelectorAll('.bt-ripple').length).toBe(0);
   });
 });
 
