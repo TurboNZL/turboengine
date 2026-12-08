@@ -459,13 +459,14 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
    The first and last row of a group have large outer corners and small inner ones; hover and focus round a row into a pill with a state layer,
    the current choice is the primary container. One rule set for context menus, flyouts and the themed drop-downs (they share .bt-menu). */
 [data-ui="expressive"] .bt-menu { background: var(--ex-s3, var(--menu-bg)); border-radius: 24px; padding: 8px; box-shadow: 0 8px 24px -4px rgb(0 0 0 / 0.35), 0 2px 6px rgb(0 0 0 / 0.2); }
-[data-ui="expressive"] .bt-menu > * { min-height: 44px; border-radius: 6px; margin-block: 1px; padding-inline: 12px; font-size: 0.9rem; font-weight: 500; letter-spacing: 0.01em; background: var(--ex-s2); }
+[data-ui="expressive"] .bt-menu > *:not(hr, [role="separator"]) { min-height: 44px; border-radius: 6px; margin-block: 1px; padding-inline: 12px; font-size: 0.9rem; font-weight: 500; letter-spacing: 0.01em; background: var(--ex-s2); }
 [data-ui="expressive"] .bt-menu > :first-child { border-top-left-radius: 16px; border-top-right-radius: 16px; }
 [data-ui="expressive"] .bt-menu > :last-child { border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; }
 [data-ui="expressive"] .bt-menu > *:is(:hover, :focus-visible) { border-radius: 24px !important; background: color-mix(in oklab, var(--ex-s2) 80%, hsl(var(--accent))); }
 [data-ui="expressive"] .bt-menu > *:is([aria-selected="true"], [aria-checked="true"], [data-selected]) { background: var(--ex-pc); color: var(--ex-on-pc); }
 [data-ui="expressive"] .bt-menu > *:active { border-radius: 10px !important; }
-[data-ui="expressive"] .bt-menu hr, [data-ui="expressive"] .bt-menu [role="separator"] { margin: 6px 12px; opacity: 0.4; }
+[data-ui="expressive"] .bt-menu hr, [data-ui="expressive"] .bt-menu [role="separator"] { min-height: 0; height: 2px; margin: 4px 14px; padding: 0; border: 0; border-radius: 2px; background: hsl(var(--fg) / 0.14); opacity: 1; }
+[data-ui="expressive"] .bt-menu > :is(hr, [role="separator"]) { animation: none; }
 
 /* Previous, Play and Next are one connected group in the player bar (like the full-screen player): outer corners round, the joins small, 2 px apart. */
 [data-ui="expressive"] .bt-ptransport { gap: 2px; }

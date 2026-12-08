@@ -11,6 +11,8 @@ import { drawTrack } from './olt/slider/draw.ts';
 const TRACK = 32;
 // the kit's thumb (245x120 held, 132x68 at rest) is drawn at 0.6 here: in an app bar next to text it read far too big
 const K = 0.6;
+// the bar is drawn at this share of the kit's height so the handle clearly stands taller than it (the unit, and so the handle, keep their size)
+const BAR = 0.5;
 const LENS = { w: 245 * K, h: 120 * K };
 const REST = { w: 132 * K, h: 68 * K };
 const PRESS_LEAD = 22;
@@ -127,11 +129,19 @@ function attach(input: HTMLInputElement) {
   input.addEventListener('pointerup', up);
   input.addEventListener('pointercancel', up);
   input.addEventListener('input', changed);
+  // after a gesture that scrolled the page, a tab switch or a restored page, draw again (a swipe that started on a slider and left it must not leave a blank track)
+  const redraw = () => { layout(); handle?.invalidate(); };
+  document.addEventListener('visibilitychange', redraw);
+  window.addEventListener('pageshow', redraw);
+  window.addEventListener('pointerup', redraw, true);
+  window.addEventListener('pointercancel', redraw, true);
+  input.style.touchAction = 'pan-y'; // a vertical swipe scrolls the page; a sideways one is the slider's
   const ro = new ResizeObserver(() => { layout(); handle?.invalidate(); });
   ro.observe(input); ro.observe(parent);
 
   const dispose = () => {
     dead = true; handle?.dispose(); handle = null; ro.disconnect();
+    document.removeEventListener('visibilitychange', redraw); window.removeEventListener('pageshow', redraw); window.removeEventListener('pointerup', redraw, true); window.removeEventListener('pointercancel', redraw, true); input.style.touchAction = '';
     input.removeEventListener('pointerdown', down); input.removeEventListener('pointermove', move);
     input.removeEventListener('pointerup', up); input.removeEventListener('pointercancel', up); input.removeEventListener('input', changed);
     input.removeAttribute('data-gs'); canvas.remove(); insts.delete(input);
@@ -160,7 +170,7 @@ function attach(input: HTMLInputElement) {
         const track = colour(input, '--rng-track', tokens.track);
         const accent = colour(input, '--rng-fill', tokens.accent);
         canvas.style.setProperty('--glass-surface', hexOf(colour(input, '--bg', tokens.surface), tokens.surface));
-        drawTrack(bg, { x: MARGIN.x * u, y: MARGIN.top * u, length: g.areaW, height: TRACK * u, fillEnd: (MARGIN.x + sim.value.x * length()) * u, track, accent });
+        drawTrack(bg, { x: MARGIN.x * u, y: (MARGIN.top + TRACK * (1 - BAR) / 2) * u, length: g.areaW, height: TRACK * BAR * u, fillEnd: (MARGIN.x + sim.value.x * length()) * u, track, accent });
         const { lens, x } = glassCenter();
         return { ...lens, x: MARGIN.x + x, y: MARGIN.top, stretchX: 1 + Math.abs(sim.stretch), stretchY: 1 - Math.abs(sim.stretch) * 0.45, shiftX: sim.stretch * -60, frostCenter: '#ffffff', frostEdge: '#e9ebef' };
       },

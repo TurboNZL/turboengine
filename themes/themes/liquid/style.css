@@ -267,7 +267,7 @@ html[data-ui="liquid"] ::selection { background: hsl(var(--accent) / 0.4); }
  * in 15 px medium type, a hairline separator, red for what destroys, a white pill handle that swells into a clear
  * lens (the track and its rounded fill bend inside it) while held. Clear stays as it was. */
 html[data-glass="real"][data-ui="liquid"] {
-  --lg-fill: rgb(14 14 16 / 0.62); --lg-fill-strong: rgb(10 10 12 / 0.88); --lg-window-fill: rgb(12 12 14 / 0.94);
+  --lg-fill: rgb(255 255 255 / 0.1); --lg-fill-strong: rgb(34 30 44 / 0.78); --lg-window-fill: rgb(12 12 14 / 0.94);
   --lg-sheen: none; --lg-blur: 18px; --lg-blur-sm: 8px; --lg-sat: 1.2; --lg-bright: 1; --lg-dim: transparent;
   --lg-rim: inset 0 0 0 0.5px rgb(255 255 255 / 0.36);
   --lg-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
@@ -296,7 +296,7 @@ html[data-glass="real"][data-ui="liquid"] .bt-menu [data-destructive], html[data
 html[data-glass="real"][data-ui="liquid"][data-mode="light"] .bt-menu [data-destructive], html[data-glass="real"][data-ui="liquid"][data-mode="light"] .bt-menu .text-bad { color: #f00; }
 /* buttons: the docs' trigger is a dark pill with a thin rim, no glow */
 html[data-glass="real"][data-ui="liquid"] .btn, html[data-glass="real"][data-ui="liquid"] .btn:hover, html[data-glass="real"][data-ui="liquid"] .btn:active {
-  --lg-btn-fill: rgb(8 8 10 / 0.88); box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.22), 0 1px 2px rgb(0 0 0 / 0.4);
+  --lg-btn-fill: rgb(255 255 255 / 0.13); box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.18), 0 1px 2px rgb(0 0 0 / 0.25);
 }
 html[data-glass="real"][data-ui="liquid"][data-mode="light"] .btn, html[data-glass="real"][data-ui="liquid"][data-mode="light"] .btn:hover, html[data-glass="real"][data-ui="liquid"][data-mode="light"] .btn:active {
   --lg-btn-fill: rgb(255 255 255 / 0.9); box-shadow: 0 1px 2px rgb(0 0 0 / 0.1), 0 6px 18px rgb(0 0 0 / 0.08), inset 0 0 0 0.5px rgb(0 0 0 / 0.06);
