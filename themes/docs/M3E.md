@@ -22,8 +22,10 @@ The Expressive look (`themes/themes/expressive/`) is being moved from "drawn by 
 
 The polygons and the easing are **baked into `themes/expressive/style.css`** (the block starting "Loading indicator: @m3e/web"). They were produced by running the library's own element in headless Chromium and reading its computed values: `scripts/m3e/extract-loader.mjs` (bundle `scripts/m3e/entry.js` with esbuild, run the script with Playwright; it writes `loader.json`). To refresh after a library update: install `@m3e/web lit tslib` in a scratch folder, bundle, run, paste the new polygons.
 
+### Wavy seek bar geometry (done, from `linearWavyPath` in `@m3e/web/progress-indicator`)
+The seek bar's wave tile is the library's wave: wavelength **40 px**, quadratic segments of half a wavelength whose control points sit 3 px off the centre line (so the visible amplitude is 1.5 px), a **4 px round stroke**, sliding one wavelength per second. It is still drawn as a CSS mask on the input's track (our own gap, cookie handle and flatten-on-pause around it). The library's *circular* wavy indicator and its amplitude morph (500 ms, zero near either end) are not used.
+
 ## Not yet ported (still our own approximation)
-- **Wavy progress / seek bar**: the library has `LinearWavyGeometry` and `CircularWavyGeometry`/`CircularWavyMotion` (`@m3e/web/progress-indicator`). Ours is a masked wave tile.
 - **Slider**: `@m3e/web/slider` (value indicator, handle that narrows when pressed, stop indicator, tick marks). Ours follows the M3 selection page by eye, plus the `slider-bubble` effect.
 - **Buttons and button groups** (shape morph on press, connected groups), **shape library** (`@m3e/web/shape`: 35 Material shapes), **FAB menu / split button** (the Triplay pill).
 - **Colour**: tonal families are derived from the accent with relative colour; M3E's own dynamic colour (HCT) is not used.
