@@ -58,8 +58,8 @@
 /* connected button group (Play | Shuffle | more): 2 dp apart, 8 dp inner corners, fully round outer corners; the pressed button widens by about 15% */
 [data-ui="expressive"] .bt-btngroup { gap: var(--ex-gap) !important; }
 [data-ui="expressive"] .bt-btngroup > .btn { border-radius: var(--ex-inner) !important; }
-[data-ui="expressive"] .bt-btngroup > .btn:first-child { border-radius: 9999px var(--ex-inner) var(--ex-inner) 9999px !important; }
-[data-ui="expressive"] .bt-btngroup > .btn:last-child { border-radius: var(--ex-inner) 9999px 9999px var(--ex-inner) !important; }
+[data-ui="expressive"] .bt-btngroup > .btn:first-child { border-radius: var(--ex-outer) var(--ex-inner) var(--ex-inner) var(--ex-outer) !important; }
+[data-ui="expressive"] .bt-btngroup > .btn:last-child { border-radius: var(--ex-inner) var(--ex-outer) var(--ex-outer) var(--ex-inner) !important; }
 [data-ui="expressive"] .bt-btngroup > .btn:active { padding-inline: 1.55rem; border-radius: 12px !important; }
 [data-ui="expressive"] .bt-btngroup > .btn:last-child:active { padding-inline: 0.7rem !important; }
 /* sliders: a thick track in two parts with a gap around a narrow vertical handle (the expressive slider) */
@@ -204,3 +204,6 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
   border-radius: 0; box-shadow: none; -webkit-mask: var(--ex-cookie) center / 100% 100% no-repeat; mask: var(--ex-cookie) center / 100% 100% no-repeat;
 }
 [data-ui="expressive"] .bt-btngroup { gap: 2px !important; } /* connected button groups keep a 2 dp gap */
+
+/* a pill corner of 9999px next to a small inner corner makes CSS scale BOTH down (the radii on one edge may not exceed its length), which squared the inner corners: connected groups use a finite outer radius */
+[data-ui="expressive"] .bt-btngroup { --ex-outer: 1.25rem; }
