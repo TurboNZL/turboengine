@@ -157,6 +157,8 @@ export interface Appearance {
     /** style id ("auto" = the default) */
     ui: string;
     glass?: 'clear' | 'real';
+    /** Liquid Glass: a strand of glass joins a button to the menu it opens (an approximation of the kit's neck; off by default) */
+    neck?: boolean;
     wallpaper?: boolean;
     wallpaperDarkness?: number;
     wallpaperCustom?: boolean;
