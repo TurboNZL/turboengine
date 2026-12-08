@@ -2,6 +2,7 @@
   "id": "expressive",
   "label": "Expressive",
   "style": {
+    "effects": ["slider-bubble"],
     "description": "Material 3 Expressive: oversized rounded shapes that squash to a square on press, springy motion, chunky controls, bold type and strong tonal colour in Roboto Flex-style weights.",
     "font": "Roboto",
     "matching": {

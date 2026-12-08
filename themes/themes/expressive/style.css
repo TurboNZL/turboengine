@@ -240,10 +240,6 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 [data-ui="expressive"] { --ex-cookie: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpolygon points='98.20,50.00 98.01,51.68 97.47,53.32 96.62,54.90 95.54,56.40 94.32,57.81 93.05,59.15 91.84,60.43 90.77,61.69 89.90,62.97 89.28,64.30 88.90,65.72 88.74,67.25 88.76,68.90 88.86,70.66 88.97,72.50 89.00,74.37 88.87,76.22 88.50,77.97 87.86,79.58 86.92,80.98 85.70,82.15 84.23,83.06 82.57,83.72 80.77,84.18 78.93,84.47 77.10,84.68 75.34,84.88 73.72,85.16 72.23,85.58 70.90,86.20 69.70,87.05 68.59,88.12 67.54,89.39 66.49,90.81 65.39,92.29 64.21,93.74 62.92,95.06 61.51,96.18 59.99,96.99 58.37,97.47 56.69,97.58 54.97,97.33 53.27,96.77 51.60,95.96 50.00,95.00 48.46,93.98 46.99,93.01 45.57,92.18 44.16,91.55 42.74,91.16 41.28,91.04 39.74,91.15 38.11,91.45 36.40,91.86 34.61,92.29 32.77,92.64 30.93,92.83 29.14,92.77 27.44,92.42 25.90,91.74 24.54,90.74 23.39,89.45 22.44,87.93 21.69,86.24 21.07,84.47 20.55,82.71 20.05,81.02 19.49,79.46 18.82,78.07 17.98,76.87 16.94,75.83 15.69,74.93 14.25,74.11 12.68,73.32 11.03,72.50 9.39,71.59 7.86,70.55 6.53,69.36 5.45,68.00 4.71,66.49 4.31,64.85 4.25,63.12 4.51,61.34 5.02,59.56 5.68,57.81 6.42,56.13 7.12,54.51 7.69,52.96 8.07,51.46 8.20,50.00 8.07,48.54 7.69,47.04 7.12,45.49 6.42,43.87 5.68,42.19 5.02,40.44 4.51,38.66 4.25,36.88 4.31,35.15 4.71,33.51 5.45,32.00 6.53,30.64 7.86,29.45 9.39,28.41 11.03,27.50 12.68,26.68 14.25,25.89 15.69,25.07 16.94,24.17 17.98,23.13 18.82,21.93 19.49,20.54 20.05,18.98 20.55,17.29 21.07,15.53 21.69,13.76 22.44,12.07 23.39,10.55 24.54,9.26 25.90,8.26 27.44,7.58 29.14,7.23 30.93,7.17 32.77,7.36 34.61,7.71 36.40,8.14 38.11,8.55 39.74,8.85 41.28,8.96 42.74,8.84 44.16,8.45 45.57,7.82 46.99,6.99 48.46,6.02 50.00,5.00 51.60,4.04 53.27,3.23 54.97,2.67 56.69,2.42 58.37,2.53 59.99,3.01 61.51,3.82 62.92,4.94 64.21,6.26 65.39,7.71 66.49,9.19 67.54,10.61 68.59,11.88 69.70,12.95 70.90,13.80 72.23,14.42 73.72,14.84 75.34,15.12 77.10,15.32 78.93,15.53 80.77,15.82 82.57,16.28 84.23,16.94 85.70,17.85 86.92,19.02 87.86,20.42 88.50,22.03 88.87,23.78 89.00,25.63 88.97,27.50 88.86,29.34 88.76,31.10 88.74,32.75 88.90,34.28 89.28,35.70 89.90,37.03 90.77,38.31 91.84,39.57 93.05,40.85 94.32,42.19 95.54,43.60 96.62,45.10 97.47,46.68 98.01,48.32'/%3E%3C/svg%3E"); }
 
 /* Loading: the spinner (a lucide Loader2 with .animate-spin) becomes the nine-lobed cookie, turning and breathing, as M3E's loading indicator does. */
-[data-ui="expressive"] svg.animate-spin { background: currentColor; -webkit-mask: var(--ex-cookie) center / 100% 100% no-repeat; mask: var(--ex-cookie) center / 100% 100% no-repeat; animation: ex-cookie-spin 1.6s linear infinite; }
-[data-ui="expressive"] svg.animate-spin > * { display: none; }
-@keyframes ex-cookie-spin { 0% { transform: rotate(0) scale(0.92); } 50% { transform: rotate(180deg) scale(1.08); } 100% { transform: rotate(360deg) scale(0.92); } }
-@media (prefers-reduced-motion: reduce) { [data-ui="expressive"] svg.animate-spin { animation-duration: 4s; } }
 
 /* paused: the wave settles into a flat bar (it only waves while playing) */
 
@@ -272,8 +268,8 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
   --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='18'%3E%3Cpath d='M-14 9 Q-7 2 0 9 T14 9 T28 9 T42 9' fill='none' stroke='black' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E");
   -webkit-mask-image: linear-gradient(to right, transparent calc(var(--x) + var(--gap)), #000 calc(var(--x) + var(--gap))), linear-gradient(#000, #000), var(--wave), linear-gradient(to right, #000 calc(var(--x) - var(--gap)), transparent calc(var(--x) - var(--gap)));
   mask-image: linear-gradient(to right, transparent calc(var(--x) + var(--gap)), #000 calc(var(--x) + var(--gap))), linear-gradient(#000, #000), var(--wave), linear-gradient(to right, #000 calc(var(--x) - var(--gap)), transparent calc(var(--x) - var(--gap)));
-  mask-size: 100% 4px, calc(var(--x) - var(--gap)) 0px, 28px 100%, 100% 100%;
-  -webkit-mask-size: 100% 4px, calc(var(--x) - var(--gap)) 0px, 28px 100%, 100% 100%;
+  mask-size: 100% var(--bar), calc(var(--x) - var(--gap)) 0px, 28px 100%, 100% 100%;
+  -webkit-mask-size: 100% var(--bar), calc(var(--x) - var(--gap)) 0px, 28px 100%, 100% 100%;
   mask-repeat: no-repeat, no-repeat, repeat-x, no-repeat;
   -webkit-mask-repeat: no-repeat, no-repeat, repeat-x, no-repeat;
   mask-position: 0 center, 0 center, 0 center, 0 0;
@@ -284,8 +280,8 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
   animation: ex-wave 1.2s linear infinite;
 }
 [data-ui="expressive"] .bt-range[aria-label="Seek"]:not([data-playing])::-webkit-slider-runnable-track {
-  mask-size: 100% 4px, calc(var(--x) - var(--gap)) 4px, 28px 0.5px, 100% 100%;
-  -webkit-mask-size: 100% 4px, calc(var(--x) - var(--gap)) 4px, 28px 0.5px, 100% 100%;
+  mask-size: 100% var(--bar), calc(var(--x) - var(--gap)) var(--bar), 28px 0.5px, 100% 100%;
+  -webkit-mask-size: 100% var(--bar), calc(var(--x) - var(--gap)) var(--bar), 28px 0.5px, 100% 100%;
   animation: ex-wave 1.2s linear 1;
 }
 @keyframes ex-wave { to { mask-position: 0 center, 0 center, 28px center, 0 0; -webkit-mask-position: 0 center, 0 center, 28px center, 0 0; } }
@@ -381,3 +377,65 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 [data-ui="expressive"][data-glass="real"] .bt-tab[aria-current="page"], [data-ui="expressive"][data-glass="real"] .bt-nav[aria-current="page"] { background: var(--ex-sc); color: var(--ex-on-sc); border-radius: 9999px; }
 /* Other pages' headings: big and bold like the reference's "Library" and "Now Playing" */
 [data-ui="expressive"][data-glass="real"] h1 { font-weight: 800; letter-spacing: -0.01em; }
+
+/* ===================== round 2: Triplay joins, cookie thumb, thick bars, M3 selection sliders, morphing loader ===================== */
+@property --bar { syntax: "<length>"; inherits: true; initial-value: 4px; }
+@property --cr { syntax: "<length>"; inherits: true; initial-value: 0.45rem; }
+@property --L { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --lr { syntax: "<length>"; inherits: true; initial-value: 0.1px; }
+@property --hw { syntax: "<length>"; inherits: true; initial-value: 4px; }
+
+/* Triplay: round neighbours join round, sharp join sharp. Shuffle is a squarish block while off and rounds into a pill when switched on; an open menu squares its join to the dropdown. */
+[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn {
+  --tp-r: 1.4rem; --tp-s: 6px; --rl: var(--tp-r); --rr: var(--tp-r);
+  border-radius: var(--rl) var(--rr) var(--rr) var(--rl) !important; transform: none;
+}
+[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:hover { --tp-r: 1.1rem; }
+/* shuffle off (square): Play's right edge, shuffle's both edges and the dropdown's left edge are sharp */
+[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:first-child:has(+ [aria-pressed="false"]) { --rr: var(--tp-s); }
+[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn[aria-pressed="false"] { --rl: var(--tp-s); --rr: var(--tp-s); }
+[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn[aria-pressed="false"] + .btn.btn { --rl: var(--tp-s); }
+/* shuffle on (pill): round all round, until the menu opens and squares shuffle's right edge and the dropdown's left edge */
+[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:has(+ .btn:is([data-open], [aria-expanded="true"])) { --rr: var(--tp-s); }
+[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:last-child:is([data-open], [aria-expanded="true"]) { --rl: var(--tp-s); padding-inline: 1.25rem !important; }
+[data-ui="expressive"] .bt-triplay > .btn:last-child svg { transition: transform var(--ex-def-ms) var(--ex-def); }
+[data-ui="expressive"] .bt-triplay > .btn:last-child:is([data-open], [aria-expanded="true"]) svg { transform: rotate(180deg); }
+
+/* Seek: the bar thickens on hover (independent of the handle) and the handle turns into a nine-lobed cookie, back to a circle while held. */
+[data-ui="expressive"] .bt-range[aria-label="Seek"] {
+  --bar: 4px; --cr: var(--d); --L: 0px; --lr: 0.1px;
+  transition: --gap 320ms cubic-bezier(.34,1.3,.64,1), --d 320ms cubic-bezier(.34,1.3,.64,1), --bar 360ms var(--ex-def), --cr 360ms var(--ex-def), --L 360ms var(--ex-def), --lr 360ms var(--ex-def);
+  background:
+    radial-gradient(circle calc(var(--lr)) at calc(var(--x) + var(--L) * 1.000) calc(50% + var(--L) * 0.000), var(--rng-fill) calc(var(--lr) - 1px), transparent var(--lr)),
+    radial-gradient(circle calc(var(--lr)) at calc(var(--x) + var(--L) * 0.766) calc(50% + var(--L) * 0.643), var(--rng-fill) calc(var(--lr) - 1px), transparent var(--lr)),
+    radial-gradient(circle calc(var(--lr)) at calc(var(--x) + var(--L) * 0.174) calc(50% + var(--L) * 0.985), var(--rng-fill) calc(var(--lr) - 1px), transparent var(--lr)),
+    radial-gradient(circle calc(var(--lr)) at calc(var(--x) + var(--L) * -0.500) calc(50% + var(--L) * 0.866), var(--rng-fill) calc(var(--lr) - 1px), transparent var(--lr)),
+    radial-gradient(circle calc(var(--lr)) at calc(var(--x) + var(--L) * -0.940) calc(50% + var(--L) * 0.342), var(--rng-fill) calc(var(--lr) - 1px), transparent var(--lr)),
+    radial-gradient(circle calc(var(--lr)) at calc(var(--x) + var(--L) * -0.940) calc(50% + var(--L) * -0.342), var(--rng-fill) calc(var(--lr) - 1px), transparent var(--lr)),
+    radial-gradient(circle calc(var(--lr)) at calc(var(--x) + var(--L) * -0.500) calc(50% + var(--L) * -0.866), var(--rng-fill) calc(var(--lr) - 1px), transparent var(--lr)),
+    radial-gradient(circle calc(var(--lr)) at calc(var(--x) + var(--L) * 0.174) calc(50% + var(--L) * -0.985), var(--rng-fill) calc(var(--lr) - 1px), transparent var(--lr)),
+    radial-gradient(circle calc(var(--lr)) at calc(var(--x) + var(--L) * 0.766) calc(50% + var(--L) * -0.643), var(--rng-fill) calc(var(--lr) - 1px), transparent var(--lr)),
+    radial-gradient(circle var(--cr) at var(--x) 50%, var(--rng-fill) calc(var(--cr) - 1px), transparent var(--cr)) center / 100% 1.6rem no-repeat;
+  background-size: 100% 1.6rem; background-repeat: no-repeat; background-position: center;
+}
+[data-ui="expressive"] .bt-range[aria-label="Seek"]:hover:not(:active) { --bar: 8px; --cr: calc(var(--d) * 0.74); --L: calc(var(--d) * 0.56); --lr: calc(var(--d) * 0.4); }
+[data-ui="expressive"] .bt-range[aria-label="Seek"]:active { --bar: 8px; }
+
+/* Other sliders after M3's selection slider: a thick rounded bar, a gap, a vertical handle that narrows when held, a value bubble (script) while held. */
+[data-ui="expressive"] .bt-range:not([aria-label="Seek"]):not(.bt-range-v) {
+  --rng-h: 1.5rem; --hw: 4px; --d: calc(var(--hw) / 2);
+  background: linear-gradient(to right, transparent calc(var(--x) - var(--hw) / 2), var(--rng-fill) calc(var(--x) - var(--hw) / 2) calc(var(--x) + var(--hw) / 2), transparent calc(var(--x) + var(--hw) / 2)) center / 100% 2.2rem no-repeat;
+  transition: --hw 240ms var(--ex-def);
+}
+[data-ui="expressive"] .bt-range:not([aria-label="Seek"]):not(.bt-range-v):active { --hw: 2px; }
+[data-ui="expressive"] .bt-bubble { position: fixed; z-index: 99999; pointer-events: none; transform: translate(-50%, calc(-100% - 10px)); min-width: 2.6rem; height: 2.6rem; padding: 0 0.7rem; display: grid; place-items: center; border-radius: 9999px; background: hsl(var(--fg)); color: hsl(var(--bg)); font: 500 0.95rem/1 inherit; font-variant-numeric: tabular-nums; animation: ex-bubble 220ms cubic-bezier(.34,1.5,.64,1) both; }
+@keyframes ex-bubble { from { opacity: 0; transform: translate(-50%, calc(-100% + 4px)) scale(0.6); } to { opacity: 1; } }
+
+/* Loading: a circle that turns while its outline changes how spiky it is (a polygon with the same number of points in every frame, so it interpolates). */
+[data-ui="expressive"] svg.animate-spin { background: currentColor; animation: ex-morph 2.4s linear infinite; clip-path: polygon(100.00% 50.00%,98.98% 54.29%,96.45% 58.19%,93.63% 61.69%,91.67% 65.17%,90.94% 69.09%,90.85% 73.58%,90.28% 78.20%,88.30% 82.14%,84.77% 84.77%,80.32% 86.13%,75.91% 87.00%,72.17% 88.40%,69.09% 90.94%,66.13% 94.33%,62.73% 97.50%,58.68% 99.24%,54.29% 98.98%,50.00% 97.17%,46.06% 95.00%,42.30% 93.67%,38.31% 93.63%,33.87% 94.33%,29.22% 94.56%,25.00% 93.30%,21.80% 90.28%,19.68% 86.13%,18.06% 81.94%,16.03% 78.50%,13.00% 75.91%,9.15% 73.58%,5.44% 70.78%,3.02% 67.10%,2.50% 62.73%,3.55% 58.19%,5.00% 53.94%,5.66% 50.00%,5.00% 46.06%,3.55% 41.81%,2.50% 37.27%,3.02% 32.90%,5.44% 29.22%,9.15% 26.42%,13.00% 24.09%,16.03% 21.50%,18.06% 18.06%,19.68% 13.87%,21.80% 9.72%,25.00% 6.70%,29.22% 5.44%,33.87% 5.67%,38.31% 6.37%,42.30% 6.33%,46.06% 5.00%,50.00% 2.83%,54.29% 1.02%,58.68% 0.76%,62.73% 2.50%,66.13% 5.67%,69.09% 9.06%,72.17% 11.60%,75.91% 13.00%,80.32% 13.87%,84.77% 15.23%,88.30% 17.86%,90.28% 21.80%,90.85% 26.42%,90.94% 30.91%,91.67% 34.83%,93.63% 38.31%,96.45% 41.81%,98.98% 45.71%); }
+[data-ui="expressive"] svg.animate-spin > * { display: none; }
+@keyframes ex-morph { 0% { clip-path: polygon(100.00% 50.00%,98.98% 54.29%,96.45% 58.19%,93.63% 61.69%,91.67% 65.17%,90.94% 69.09%,90.85% 73.58%,90.28% 78.20%,88.30% 82.14%,84.77% 84.77%,80.32% 86.13%,75.91% 87.00%,72.17% 88.40%,69.09% 90.94%,66.13% 94.33%,62.73% 97.50%,58.68% 99.24%,54.29% 98.98%,50.00% 97.17%,46.06% 95.00%,42.30% 93.67%,38.31% 93.63%,33.87% 94.33%,29.22% 94.56%,25.00% 93.30%,21.80% 90.28%,19.68% 86.13%,18.06% 81.94%,16.03% 78.50%,13.00% 75.91%,9.15% 73.58%,5.44% 70.78%,3.02% 67.10%,2.50% 62.73%,3.55% 58.19%,5.00% 53.94%,5.66% 50.00%,5.00% 46.06%,3.55% 41.81%,2.50% 37.27%,3.02% 32.90%,5.44% 29.22%,9.15% 26.42%,13.00% 24.09%,16.03% 21.50%,18.06% 18.06%,19.68% 13.87%,21.80% 9.72%,25.00% 6.70%,29.22% 5.44%,33.87% 5.67%,38.31% 6.37%,42.30% 6.33%,46.06% 5.00%,50.00% 2.83%,54.29% 1.02%,58.68% 0.76%,62.73% 2.50%,66.13% 5.67%,69.09% 9.06%,72.17% 11.60%,75.91% 13.00%,80.32% 13.87%,84.77% 15.23%,88.30% 17.86%,90.28% 21.80%,90.85% 26.42%,90.94% 30.91%,91.67% 34.83%,93.63% 38.31%,96.45% 41.81%,98.98% 45.71%); transform: rotate(0deg); } 25% { clip-path: polygon(100.00% 50.00%,98.84% 54.27%,95.66% 58.05%,91.28% 61.06%,86.74% 63.37%,83.03% 65.40%,80.72% 67.74%,79.85% 70.90%,79.95% 75.13%,80.22% 80.22%,79.80% 85.52%,78.12% 90.16%,75.00% 93.30%,70.72% 94.43%,65.86% 93.57%,61.06% 91.28%,56.79% 88.51%,53.18% 86.30%,50.00% 85.47%,46.82% 86.30%,43.21% 88.51%,38.94% 91.28%,34.14% 93.57%,29.28% 94.43%,25.00% 93.30%,21.88% 90.16%,20.20% 85.52%,19.78% 80.22%,20.05% 75.13%,20.15% 70.90%,19.28% 67.74%,16.97% 65.40%,13.26% 63.37%,8.72% 61.06%,4.34% 58.05%,1.16% 54.27%,0.00% 50.00%,1.16% 45.73%,4.34% 41.95%,8.72% 38.94%,13.26% 36.63%,16.97% 34.60%,19.28% 32.26%,20.15% 29.10%,20.05% 24.87%,19.78% 19.78%,20.20% 14.48%,21.88% 9.84%,25.00% 6.70%,29.28% 5.57%,34.14% 6.43%,38.94% 8.72%,43.21% 11.49%,46.82% 13.70%,50.00% 14.53%,53.18% 13.70%,56.79% 11.49%,61.06% 8.72%,65.86% 6.43%,70.72% 5.57%,75.00% 6.70%,78.12% 9.84%,79.80% 14.48%,80.22% 19.78%,79.95% 24.87%,79.85% 29.10%,80.72% 32.26%,83.03% 34.60%,86.74% 36.63%,91.28% 38.94%,95.66% 41.95%,98.84% 45.73%); transform: rotate(90deg); } 50% { clip-path: polygon(100.00% 50.00%,97.88% 54.19%,93.23% 57.62%,89.66% 60.63%,89.44% 64.36%,91.55% 69.38%,92.77% 74.70%,90.61% 78.43%,85.42% 79.72%,79.87% 79.87%,76.34% 81.39%,74.97% 85.66%,73.86% 91.33%,71.12% 95.30%,66.55% 95.46%,61.46% 92.77%,57.15% 90.56%,53.64% 91.57%,50.00% 95.45%,45.71% 98.99%,41.37% 98.97%,37.93% 95.04%,35.45% 89.97%,32.70% 87.09%,28.41% 87.40%,22.83% 88.81%,17.91% 88.25%,15.59% 84.41%,15.78% 78.71%,16.14% 73.71%,14.04% 70.76%,9.16% 69.04%,4.01% 66.74%,1.85% 62.90%,3.70% 58.16%,7.32% 53.73%,9.09% 50.00%,7.32% 46.27%,3.70% 41.84%,1.85% 37.10%,4.01% 33.26%,9.16% 30.96%,14.04% 29.24%,16.14% 26.29%,15.78% 21.29%,15.59% 15.59%,17.91% 11.75%,22.83% 11.19%,28.41% 12.60%,32.70% 12.91%,35.45% 10.03%,37.93% 4.96%,41.37% 1.03%,45.71% 1.01%,50.00% 4.55%,53.64% 8.43%,57.15% 9.44%,61.46% 7.23%,66.55% 4.54%,71.12% 4.70%,73.86% 8.67%,74.97% 14.34%,76.34% 18.61%,79.87% 20.13%,85.42% 20.28%,90.61% 21.57%,92.77% 25.30%,91.55% 30.62%,89.44% 35.64%,89.66% 39.37%,93.23% 42.38%,97.88% 45.81%); transform: rotate(180deg); } 75% { clip-path: polygon(100.00% 50.00%,98.63% 54.25%,95.01% 57.94%,90.37% 60.82%,86.16% 63.16%,83.52% 65.63%,82.76% 68.92%,83.36% 73.36%,84.17% 78.68%,84.00% 84.00%,82.08% 88.23%,78.33% 90.46%,73.37% 90.48%,68.13% 88.89%,63.44% 86.92%,59.62% 85.91%,56.49% 86.78%,53.46% 89.59%,50.00% 93.48%,45.88% 97.04%,41.39% 98.85%,37.12% 98.08%,33.70% 94.80%,31.39% 89.92%,29.89% 84.83%,28.45% 80.77%,26.18% 78.39%,22.52% 77.48%,17.56% 77.22%,12.13% 76.52%,7.46% 74.56%,4.71% 71.12%,4.45% 66.58%,6.37% 61.69%,9.38% 57.16%,12.01% 53.32%,13.04% 50.00%,12.01% 46.68%,9.38% 42.84%,6.37% 38.31%,4.45% 33.42%,4.71% 28.88%,7.46% 25.44%,12.13% 23.48%,17.56% 22.78%,22.52% 22.52%,26.18% 21.61%,28.45% 19.23%,29.89% 15.17%,31.39% 10.08%,33.70% 5.20%,37.12% 1.92%,41.39% 1.15%,45.88% 2.96%,50.00% 6.52%,53.46% 10.41%,56.49% 13.22%,59.62% 14.09%,63.44% 13.08%,68.13% 11.11%,73.37% 9.52%,78.33% 9.54%,82.08% 11.77%,84.00% 16.00%,84.17% 21.32%,83.36% 26.64%,82.76% 31.08%,83.52% 34.37%,86.16% 36.84%,90.37% 39.18%,95.01% 42.06%,98.63% 45.75%); transform: rotate(270deg); } 100% { clip-path: polygon(100.00% 50.00%,98.98% 54.29%,96.45% 58.19%,93.63% 61.69%,91.67% 65.17%,90.94% 69.09%,90.85% 73.58%,90.28% 78.20%,88.30% 82.14%,84.77% 84.77%,80.32% 86.13%,75.91% 87.00%,72.17% 88.40%,69.09% 90.94%,66.13% 94.33%,62.73% 97.50%,58.68% 99.24%,54.29% 98.98%,50.00% 97.17%,46.06% 95.00%,42.30% 93.67%,38.31% 93.63%,33.87% 94.33%,29.22% 94.56%,25.00% 93.30%,21.80% 90.28%,19.68% 86.13%,18.06% 81.94%,16.03% 78.50%,13.00% 75.91%,9.15% 73.58%,5.44% 70.78%,3.02% 67.10%,2.50% 62.73%,3.55% 58.19%,5.00% 53.94%,5.66% 50.00%,5.00% 46.06%,3.55% 41.81%,2.50% 37.27%,3.02% 32.90%,5.44% 29.22%,9.15% 26.42%,13.00% 24.09%,16.03% 21.50%,18.06% 18.06%,19.68% 13.87%,21.80% 9.72%,25.00% 6.70%,29.22% 5.44%,33.87% 5.67%,38.31% 6.37%,42.30% 6.33%,46.06% 5.00%,50.00% 2.83%,54.29% 1.02%,58.68% 0.76%,62.73% 2.50%,66.13% 5.67%,69.09% 9.06%,72.17% 11.60%,75.91% 13.00%,80.32% 13.87%,84.77% 15.23%,88.30% 17.86%,90.28% 21.80%,90.85% 26.42%,90.94% 30.91%,91.67% 34.83%,93.63% 38.31%,96.45% 41.81%,98.98% 45.71%); transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { [data-ui="expressive"] svg.animate-spin { animation-duration: 8s; } [data-ui="expressive"] .bt-bubble { animation: none; } }
+
+/* the Reference player is a darker tonal pill that matches the dock instead of the bright primary container */
+[data-ui="expressive"][data-glass="real"] .bt-player { background: color-mix(in oklab, var(--ex-pc) 42%, var(--ex-s2)); color: var(--ex-on-pc); }
