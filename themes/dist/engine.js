@@ -492,7 +492,7 @@ function hashText(str, seed = 0) {
 // engine/src/pack.ts
 var TRUSTED_OWNERS = ["TurboNZL"];
 var OFFICIAL_PACKS = [
-  { repo: "TurboNZL/turboengine", dir: "themes-more/dist", label: "More looks", description: "The looks that left the default set: Windows, macOS, GNOME, KDE, Material 3, Fortnite, Minecraft, the editors and the rest of the colours." }
+  { repo: "TurboNZL/turboengine-extras", dir: "themes-more/dist", label: "More looks", description: "The looks that left the default set: Windows, macOS, GNOME, KDE, Material 3, Fortnite, Minecraft, the editors and the rest of the colours." }
 ];
 var isTrusted = (repo) => {
   const owner = repo.split("/")[0]?.toLowerCase();
