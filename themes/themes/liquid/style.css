@@ -244,7 +244,7 @@ html[data-ui="liquid"] ::selection { background: hsl(var(--accent) / 0.4); }
    really shows through, vivid saturation and brightness, a lit specular edge (bright top-left, soft bottom-right, as light catches a
    curved rim), a soft inner glow, and an ambient backdrop with several saturated colour fields, so there is something to refract.
    ====================================================================================================== */
-html:is([data-glass="real"], [data-glass="water"])[data-ui="liquid"] {
+html[data-glass="real"][data-ui="liquid"] {
   --lg-fill: hsl(var(--surface) / 0.16); --lg-fill-strong: hsl(var(--surface) / 0.42); --lg-window-fill: hsl(var(--surface) / 0.93);
   --lg-blur: 7px; --lg-blur-sm: 4px; --lg-sat: 2.3; --lg-bright: 1.14;
   --lg-sheen: linear-gradient(150deg, rgb(255 255 255 / 0.30), rgb(255 255 255 / 0.04) 38%, rgb(255 255 255 / 0.015) 62%, rgb(255 255 255 / 0.16));
@@ -252,7 +252,7 @@ html:is([data-glass="real"], [data-glass="water"])[data-ui="liquid"] {
   --lg-shadow: 0 18px 46px rgb(0 0 0 / 0.42), 0 3px 10px rgb(0 0 0 / 0.26);
   --card-bg: hsl(var(--surface) / 0.38);
 }
-html:is([data-glass="real"], [data-glass="water"])[data-ui="liquid"][data-mode="light"] {
+html[data-glass="real"][data-ui="liquid"][data-mode="light"] {
   --lg-fill: hsl(var(--surface) / 0.22); --lg-fill-strong: hsl(var(--surface) / 0.55); --lg-window-fill: hsl(var(--surface) / 0.94);
   --lg-sat: 2.2; --lg-bright: 1.06;
   --lg-sheen: linear-gradient(150deg, rgb(255 255 255 / 0.75), rgb(255 255 255 / 0.12) 40%, rgb(255 255 255 / 0.05) 62%, rgb(255 255 255 / 0.5));
@@ -260,14 +260,14 @@ html:is([data-glass="real"], [data-glass="water"])[data-ui="liquid"][data-mode="
   --lg-shadow: 0 16px 42px rgb(40 52 90 / 0.24), 0 2px 8px rgb(40 52 90 / 0.16);
   --card-bg: hsl(var(--surface) / 0.5);
 }
-html:is([data-glass="real"], [data-glass="water"])[data-ui="liquid"]:not([data-wallpaper="on"]) body {
+html[data-glass="real"][data-ui="liquid"]:not([data-wallpaper="on"]) body {
   background-image:
     radial-gradient(46rem 34rem at 4% -6%, oklch(from hsl(var(--accent)) 0.6 0.24 h / 0.72), transparent 64%),
     radial-gradient(40rem 32rem at 100% 4%, oklch(from hsl(var(--accent)) 0.66 0.2 calc(h + 70) / 0.55), transparent 62%),
     radial-gradient(44rem 34rem at 70% 108%, oklch(from hsl(var(--accent)) 0.62 0.22 calc(h - 70) / 0.5), transparent 64%),
     radial-gradient(30rem 24rem at 24% 62%, oklch(from hsl(var(--accent)) 0.7 0.16 calc(h + 150) / 0.28), transparent 62%);
 }
-html:is([data-glass="real"], [data-glass="water"])[data-ui="liquid"][data-mode="light"]:not([data-wallpaper="on"]) body {
+html[data-glass="real"][data-ui="liquid"][data-mode="light"]:not([data-wallpaper="on"]) body {
   background-image:
     radial-gradient(46rem 34rem at 4% -6%, oklch(from hsl(var(--accent)) 0.82 0.17 h / 0.85), transparent 64%),
     radial-gradient(40rem 32rem at 100% 4%, oklch(from hsl(var(--accent)) 0.86 0.14 calc(h + 70) / 0.7), transparent 62%),
@@ -275,8 +275,8 @@ html:is([data-glass="real"], [data-glass="water"])[data-ui="liquid"][data-mode="
     radial-gradient(30rem 24rem at 24% 62%, oklch(from hsl(var(--accent)) 0.9 0.1 calc(h + 150) / 0.4), transparent 62%);
 }
 /* plain controls catch the light on their top edge like the panels do */
-html:is([data-glass="real"], [data-glass="water"]) :is(html, div)[data-ui="liquid"] .btn:not(.btn-accent) { background: linear-gradient(180deg, rgb(255 255 255 / 0.26), rgb(255 255 255 / 0.04) 60%), var(--lg-sheen), var(--lg-btn-fill); }
-html:is([data-glass="real"], [data-glass="water"])[data-ui="liquid"] .bt-side .bt-nav:not([aria-current="page"]) { color: hsl(var(--fg) / 0.92); }
+html[data-glass="real"] :is(html, div)[data-ui="liquid"] .btn:not(.btn-accent) { background: linear-gradient(180deg, rgb(255 255 255 / 0.26), rgb(255 255 255 / 0.04) 60%), var(--lg-sheen), var(--lg-btn-fill); }
+html[data-glass="real"][data-ui="liquid"] .bt-side .bt-nav:not([aria-current="page"]) { color: hsl(var(--fg) / 0.92); }
 
 /* ---- sliders and focus (second pass): the handle is a capsule of glass that swells and clears while held; no stray white focus rings ---- */
 :is(html, div)[data-ui="liquid"] .bt-range { --rng-h: 8px; --rng-track: rgb(255 255 255 / 0.15); }
@@ -319,8 +319,3 @@ html[data-glass="real"][data-ui="liquid"][data-mode="light"] {
 }
 html[data-glass="real"][data-ui="liquid"] :is(.bt-side, .bt-player, .bt-tabbar) { box-shadow: var(--lg-rim), var(--lg-thick), var(--lg-shadow); }
 html[data-glass="real"][data-ui="liquid"] :is(.bt-menu, .bt-window) { box-shadow: var(--lg-rim), var(--lg-thick), 0 2px 4px rgb(0 0 0 / 0.3), 0 14px 30px rgb(0 0 0 / 0.3), 0 40px 90px rgb(0 0 0 / 0.4); }
-
-/* ---- Water glass (WebGL2): the canvas draws the glass, so the host's own fill, border, shadow and backdrop blur step aside once it has drawn ---- */
-html[data-ui="liquid"][data-glass="water"] [data-glass-host][data-glass-ready] { background: transparent !important; border-color: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-html[data-ui="liquid"][data-glass="water"] [data-glass-host][data-glass-ready]::before, html[data-ui="liquid"][data-glass="water"] [data-glass-host][data-glass-ready]::after { display: none !important; }
-html[data-ui="liquid"][data-glass="water"] [data-glass-host][data-glass-tone="dark"] { color: hsl(var(--fg)); }
