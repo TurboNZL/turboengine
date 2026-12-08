@@ -83,12 +83,10 @@
   -webkit-mask-composite: source-over, source-in;
   animation: ex-wave 1.2s linear infinite;
 }
-[data-ui="expressive"] .bt-range[aria-label="Seek"]:not([data-playing])::-webkit-slider-runnable-track { animation-play-state: paused; }
 [data-ui="expressive"] .bt-range[aria-label="Seek"] { --gap: 0.55rem; background: radial-gradient(circle 0.45rem at var(--p, 0%) 50%, var(--rng-fill) 0 98%, transparent) center / 100% 1.6rem no-repeat; transition: background-size var(--ex-fast-ms) var(--ex-fast); }
 [data-ui="expressive"] .bt-range[aria-label="Seek"]:active { background: radial-gradient(circle 0.62rem at var(--p, 0%) 50%, var(--rng-fill) 0 98%, transparent) center / 100% 1.6rem no-repeat; }
 [data-ui="expressive"] .bt-range[aria-label="Seek"]::-webkit-slider-thumb { width: 0.9rem; height: 1.6rem; margin-top: calc((1.1rem - 1.6rem) / 2); background: transparent; box-shadow: none; border: 0; }
 [data-ui="expressive"] .bt-range[aria-label="Seek"]::-moz-range-track { background: var(--rng-fill); }
-@keyframes ex-wave { to { mask-position: 0 center, 28px 0, 0 0; -webkit-mask-position: 0 center, 28px 0, 0 0; } }
 /* cards, tiles and menu rows move on the default spatial spring */
 [data-ui="expressive"] .bt-tile .bt-cover { transition: border-radius var(--ex-def-ms) var(--ex-def); }
 [data-ui="expressive"] .bt-tile:hover .bt-cover { border-radius: 28px; }
@@ -248,7 +246,6 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 @media (prefers-reduced-motion: reduce) { [data-ui="expressive"] svg.animate-spin { animation-duration: 4s; } }
 
 /* paused: the wave settles into a flat bar (it only waves while playing) */
-[data-ui="expressive"] .bt-range[aria-label="Seek"]:not([data-playing])::-webkit-slider-runnable-track { -webkit-mask-image: linear-gradient(to right, transparent calc(var(--p, 0%) + var(--gap)), #000 calc(var(--p, 0%) + var(--gap))), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='18'%3E%3Cpath d='M-4 9 H32' fill='none' stroke='black' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E"), linear-gradient(to right, #000 calc(var(--p, 0%) - var(--gap)), transparent calc(var(--p, 0%) - var(--gap))); mask-image: linear-gradient(to right, transparent calc(var(--p, 0%) + var(--gap)), #000 calc(var(--p, 0%) + var(--gap))), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='18'%3E%3Cpath d='M-4 9 H32' fill='none' stroke='black' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E"), linear-gradient(to right, #000 calc(var(--p, 0%) - var(--gap)), transparent calc(var(--p, 0%) - var(--gap))); animation: none; }
 
 /* Phones: the player bar gives the title the room (smaller round buttons, tighter gaps). */
 @media (max-width: 767px) {
@@ -266,3 +263,54 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
   [data-ui="expressive"] .bt-play[data-playing] { min-width: 3.1rem; }
   [data-ui="expressive"] .bt-pbar .btn-ghost:not(.bt-play) { width: 2rem; height: 2rem; }
 }
+
+/* ---- the seek wave eases flat on pause (and back to a wave on play) ----
+   The played part is three mask layers: a flat bar whose height grows 0 -> 4px, the wave tile whose height shrinks 100% -> 24%,
+   and the clip to the played part. mask-size transitions, so the wave settles into the line instead of snapping. While it settles the wave still
+   runs one last cycle, then stops (a cycle is a whole period, so the end frame matches the start). */
+[data-ui="expressive"] .bt-range[aria-label="Seek"]::-webkit-slider-runnable-track {
+  --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='18'%3E%3Cpath d='M-14 9 Q-7 2 0 9 T14 9 T28 9 T42 9' fill='none' stroke='black' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E");
+  -webkit-mask-image: linear-gradient(to right, transparent calc(var(--p, 0%) + var(--gap)), #000 calc(var(--p, 0%) + var(--gap))), linear-gradient(#000, #000), var(--wave), linear-gradient(to right, #000 calc(var(--p, 0%) - var(--gap)), transparent calc(var(--p, 0%) - var(--gap)));
+  mask-image: linear-gradient(to right, transparent calc(var(--p, 0%) + var(--gap)), #000 calc(var(--p, 0%) + var(--gap))), linear-gradient(#000, #000), var(--wave), linear-gradient(to right, #000 calc(var(--p, 0%) - var(--gap)), transparent calc(var(--p, 0%) - var(--gap)));
+  mask-size: 100% 4px, calc(var(--p, 0%) - var(--gap)) 0px, 28px 100%, 100% 100%;
+  -webkit-mask-size: 100% 4px, calc(var(--p, 0%) - var(--gap)) 0px, 28px 100%, 100% 100%;
+  mask-repeat: no-repeat, no-repeat, repeat-x, no-repeat;
+  -webkit-mask-repeat: no-repeat, no-repeat, repeat-x, no-repeat;
+  mask-position: 0 center, 0 center, 0 center, 0 0;
+  -webkit-mask-position: 0 center, 0 center, 0 center, 0 0;
+  mask-composite: add, add, intersect;
+  -webkit-mask-composite: source-over, source-over, source-in;
+  transition: mask-size 520ms var(--ex-def), -webkit-mask-size 520ms var(--ex-def);
+  animation: ex-wave 1.2s linear infinite;
+}
+[data-ui="expressive"] .bt-range[aria-label="Seek"]:not([data-playing])::-webkit-slider-runnable-track {
+  mask-size: 100% 4px, calc(var(--p, 0%) - var(--gap)) 4px, 28px 0.5px, 100% 100%;
+  -webkit-mask-size: 100% 4px, calc(var(--p, 0%) - var(--gap)) 4px, 28px 0.5px, 100% 100%;
+  animation: ex-wave 1.2s linear 1;
+}
+@keyframes ex-wave { to { mask-position: 0 center, 0 center, 28px center, 0 0; -webkit-mask-position: 0 center, 0 center, 28px center, 0 0; } }
+@media (prefers-reduced-motion: reduce) { [data-ui="expressive"] .bt-range[aria-label="Seek"]::-webkit-slider-runnable-track { animation: none; transition: none; } }
+
+/* ---- button shapes: not one squircle ----
+   Each kind of button has its own shape at rest, takes a different one on hover and another while pressed, all on the fast spatial spring.
+   tonal pill -> squircle -> small-radius square; key action squircle -> pill -> tight square; round icon button -> squircle -> square;
+   a switched-on toggle sits in between. Connected groups keep their own corners. */
+[data-ui="expressive"] .btn:not(.btn-accent):not(.btn-ghost) { border-radius: 9999px; }
+[data-ui="expressive"] .btn:not(.btn-accent):not(.btn-ghost):hover { border-radius: 16px; }
+[data-ui="expressive"] .btn:not(.btn-accent):not(.btn-ghost):active { border-radius: 8px; }
+[data-ui="expressive"] .btn.btn-accent { border-radius: 20px; }
+[data-ui="expressive"] .btn.btn-accent:hover { border-radius: 9999px; }
+[data-ui="expressive"] .btn.btn-accent:active { border-radius: 10px; }
+[data-ui="expressive"] .btn.btn-ghost { border-radius: 9999px; }
+[data-ui="expressive"] .btn.btn-ghost:hover { border-radius: 30%; }
+[data-ui="expressive"] .btn.btn-ghost:active { border-radius: 12px; }
+[data-ui="expressive"] .btn:is([aria-pressed="true"], .is-on):hover { border-radius: 18px; }
+[data-ui="expressive"] .btn:is([aria-pressed="true"], .is-on):active { border-radius: 6px; }
+[data-ui="expressive"] .bt-nav:hover { border-radius: 22px; }
+[data-ui="expressive"] .bt-play:hover:not([data-playing]) { border-radius: 30% !important; }
+[data-ui="expressive"] .bt-play[data-playing]:hover { border-radius: 9999px !important; }
+/* group members keep their join (the group rules above use !important) */
+[data-ui="expressive"] .bt-btngroup > .btn:hover { border-radius: 14px !important; }
+[data-ui="expressive"] .bt-btngroup > .btn:first-child:hover { border-radius: var(--ex-outer) 14px 14px var(--ex-outer) !important; }
+[data-ui="expressive"] .bt-btngroup > .btn:last-child:hover { border-radius: 14px var(--ex-outer) var(--ex-outer) 14px !important; }
+[data-ui="expressive"] .bt-btngroup > .btn:active, [data-ui="expressive"] .bt-btngroup > .btn:first-child:active, [data-ui="expressive"] .bt-btngroup > .btn:last-child:active { border-radius: 10px !important; }
