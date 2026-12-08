@@ -66,3 +66,7 @@ Slider (`effects/glassSlider.ts`), Switch and Checkbox (`effects/glassControls.t
 
 ## Menu fold-back (Real)
 A closing menu folds back into its trigger: the app keeps the closed menu mounted for 300 ms marked `data-leaving` (`useMenu` in TurboMusic's `Menu.tsx`, only when `data-glass="real"` and `data-ui="liquid"`), and `lg-fold` runs the opening clip-path in reverse. Apps that unmount menus at once simply get no fold-back. Checked in Chromium (clip-path shrinks over ~280 ms, then the menu is gone). The kit's gooey neck is still not ported.
+
+
+### Gooey neck (not ported)
+The kit's neck between a trigger and its popup is a metaball term inside its 161 KB WebGL engine, which needs the page snapshot that made the removed Water glass lag. Menus here unfold and fold back (clip-path) without a neck.

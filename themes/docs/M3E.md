@@ -34,3 +34,7 @@ Tokens read from `@m3e/web/dist/slider.js`: 4 px handle (2 px pressed), 6 px gap
 - **Colour**: tonal families are derived from the accent with relative colour; M3E's own dynamic colour (HCT) is not used.
 
 Each of these ports the same way as the loader: run or read the library's real element, take its geometry, springs and timings, and encode them in the look. Prefer baking the numbers over copying Lit code.
+
+
+### Deliberately not ported yet (2026-12-08)
+Circular wavy progress, the 35-shape library and HCT colour have no consumer in any app today (TurboMusic draws determinate progress as bars; palettes are authored per look). Port each from `@m3e/web` (`progress-indicator`, `shape`, and its colour utilities) when a screen needs it, using the extract-and-bake method above, rather than shipping unused code.
