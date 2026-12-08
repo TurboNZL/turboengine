@@ -231,13 +231,13 @@ export class TurboThemesPicker extends Base {
       sel.addEventListener('change', () => describe(sel.value));
       control = sel;
     }
-    const glass = cur.ui === 'liquid' ? this.glassRow(cur.glass ?? 'real') : null;
+    const glass = cur.ui === 'liquid' ? this.glassRow(cur.glass ?? 'clear') : null;
     return this.section('UI style', control, hint, glass);
   }
 
-  private glassRow(v: 'regular' | 'clear' | 'real') {
+  private glassRow(v: 'clear' | 'real') {
     const row = el('div', { class: 'tt-row' }, el('span', { textContent: 'Glass' }));
-    for (const g of ['real', 'regular', 'clear'] as const) {
+    for (const g of ['clear', 'real'] as const) {
       const b = el('button', { class: 'btn', type: 'button', textContent: g });
       b.setAttribute('aria-pressed', String(v === g));
       b.addEventListener('click', () => this.changed({ glass: g }));

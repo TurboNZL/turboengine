@@ -291,34 +291,37 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 @keyframes ex-wave { to { mask-position: 0 center, 0 center, 28px center, 0 0; -webkit-mask-position: 0 center, 0 center, 28px center, 0 0; } }
 @media (prefers-reduced-motion: reduce) { [data-ui="expressive"] .bt-range[aria-label="Seek"]::-webkit-slider-runnable-track { animation: none; transition: none; } }
 
-/* ---- button shapes: not one squircle ----
-   Each kind of button has its own shape at rest, takes a different one on hover and another while pressed, all on the fast spatial spring.
-   tonal pill -> squircle -> small-radius square; key action squircle -> pill -> tight square; round icon button -> squircle -> square;
-   a switched-on toggle sits in between. Connected groups keep their own corners. */
-[data-ui="expressive"] .btn:not(.btn-accent):not(.btn-ghost) { border-radius: 9999px; }
-[data-ui="expressive"] .btn:not(.btn-accent):not(.btn-ghost):hover { border-radius: 16px; }
-[data-ui="expressive"] .btn:not(.btn-accent):not(.btn-ghost):active { border-radius: 8px; }
-[data-ui="expressive"] .btn.btn-accent { border-radius: 20px; }
-[data-ui="expressive"] .btn.btn-accent:hover { border-radius: 9999px; }
-[data-ui="expressive"] .btn.btn-accent:active { border-radius: 10px; }
-[data-ui="expressive"] .btn.btn-ghost { border-radius: 9999px; }
-[data-ui="expressive"] .btn.btn-ghost:hover { border-radius: 30%; }
-[data-ui="expressive"] .btn.btn-ghost:active { border-radius: 12px; }
-[data-ui="expressive"] .btn:is([aria-pressed="true"], .is-on):hover { border-radius: 18px; }
-[data-ui="expressive"] .btn:is([aria-pressed="true"], .is-on):active { border-radius: 6px; }
-[data-ui="expressive"] .bt-nav:hover { border-radius: 22px; }
-[data-ui="expressive"] .bt-play:hover:not([data-playing]) { border-radius: 30% !important; }
-[data-ui="expressive"] .bt-play[data-playing]:hover { border-radius: 9999px !important; }
-/* group members keep their join (the group rules above use !important) */
-[data-ui="expressive"] .bt-btngroup > .btn:hover { border-radius: 14px !important; }
-[data-ui="expressive"] .bt-btngroup > .btn:first-child:hover { border-radius: var(--ex-outer) 14px 14px var(--ex-outer) !important; }
-[data-ui="expressive"] .bt-btngroup > .btn:last-child:hover { border-radius: 14px var(--ex-outer) var(--ex-outer) 14px !important; }
-[data-ui="expressive"] .bt-btngroup > .btn:active, [data-ui="expressive"] .bt-btngroup > .btn:first-child:active, [data-ui="expressive"] .bt-btngroup > .btn:last-child:active { border-radius: 10px !important; }
+/* ---- button shapes ----
+   Radii are FINITE on purpose. A 9999px corner is clamped to half the height by the browser, so animating from 9999px to 16px spends nearly the whole
+   transition at the clamp and then snaps at the end: that is why the old morph looked like a sudden square. A real half-height radius moves from the first frame.
+   Rest: pill (1.25rem) / round icon (50%). Hover: only a state layer and a 1px lift, the shape relaxes a little. Press: squarer and a touch smaller, then the
+   spring (overshoot) brings it back out on release. */
+[data-ui="expressive"] .btn { --ex-r: 1.25rem; border-radius: var(--ex-r); transition: border-radius var(--ex-fast-ms) var(--ex-fast), transform var(--ex-fast-ms) var(--ex-fast), box-shadow var(--ex-eff-ms) var(--ex-eff), background-color var(--ex-eff-ms) var(--ex-eff), padding var(--ex-fast-ms) var(--ex-fast); }
+[data-ui="expressive"] .btn.btn-accent { --ex-r: 1.25rem; }
+[data-ui="expressive"] .btn.btn-ghost { --ex-r: 50%; }
+[data-ui="expressive"] .btn:hover { border-radius: calc(var(--ex-r) * 0.72); transform: translateY(-1px); box-shadow: 0 2px 6px rgb(0 0 0 / 0.22), inset 0 0 0 99rem hsl(var(--fg) / 0.07); }
+[data-ui="expressive"] .btn:active { border-radius: calc(var(--ex-r) * 0.36); transform: translateY(0) scale(0.95); box-shadow: inset 0 0 0 99rem hsl(var(--fg) / 0.12); }
+[data-ui="expressive"] .btn:is([aria-pressed="true"], .is-on) { border-radius: calc(var(--ex-r) * 0.55); }
+[data-ui="expressive"] .btn:is([aria-pressed="true"], .is-on):hover { border-radius: calc(var(--ex-r) * 0.7); }
+[data-ui="expressive"] .bt-nav { border-radius: 1.5rem; transition: border-radius var(--ex-fast-ms) var(--ex-fast), background-color var(--ex-eff-ms) var(--ex-eff); }
+[data-ui="expressive"] .bt-nav:hover { border-radius: 1.1rem; }
+[data-ui="expressive"] .bt-nav:active { border-radius: 0.6rem; }
+[data-ui="expressive"] .bt-play { transition: border-radius var(--ex-slow-ms) var(--ex-slow), width var(--ex-slow-ms) var(--ex-slow), transform var(--ex-fast-ms) var(--ex-fast), background-color var(--ex-eff-ms) var(--ex-eff); }
+[data-ui="expressive"] .bt-play:not([data-playing]) { border-radius: 1.8rem !important; }
+[data-ui="expressive"] .bt-play:not([data-playing]):hover { border-radius: 1.3rem !important; }
+[data-ui="expressive"] .bt-play[data-playing] { border-radius: 1.1rem !important; }
+[data-ui="expressive"] .bt-play[data-playing]:hover { border-radius: 1.5rem !important; }
+[data-ui="expressive"] .bt-play:active { border-radius: 0.7rem !important; transform: scale(0.94); }
+/* connected groups keep their joins; only the free corners and the inner corner breathe */
+[data-ui="expressive"] .bt-btngroup > .btn:hover { border-radius: 12px !important; }
+[data-ui="expressive"] .bt-btngroup > .btn:first-child:hover { border-radius: var(--ex-outer) 12px 12px var(--ex-outer) !important; }
+[data-ui="expressive"] .bt-btngroup > .btn:last-child:hover { border-radius: 12px var(--ex-outer) var(--ex-outer) 12px !important; }
+[data-ui="expressive"] .bt-btngroup > .btn:active, [data-ui="expressive"] .bt-btngroup > .btn:first-child:active, [data-ui="expressive"] .bt-btngroup > .btn:last-child:active { border-radius: 6px !important; transform: none; }
 
-/* Player + tab bar/dock are ONE connected slab when both are on screen (phones, Bottom dock layout): the player runs the full width with round top corners, the bar sits flush under it with a flat seam, the bar's own top corners are square. */
+/* Player and tab bar/dock are TWO shapes joined at the seam (phones, Bottom dock layout): same width, a 2px gap, the player's top corners round (28px) and its bottom corners tight (8px), the bar's top corners tight (8px) and its bottom corners round (28px). */
 @media (max-width: 767px) {
-  [data-ui="expressive"] .bt-player { margin: 0; border-radius: 28px 28px 0 0; box-shadow: 0 -6px 20px -10px rgb(0 0 0 / 0.5); }
-  [data-ui="expressive"] .bt-tabbar { border-radius: 0; box-shadow: none; background: var(--ex-s2); }
+  [data-ui="expressive"] .bt-player { margin: 0 8px 2px; border-radius: 28px 28px 8px 8px; }
+  [data-ui="expressive"] .bt-tabbar { margin: 0 8px 8px; border-radius: 8px 8px 28px 28px; box-shadow: none; background: var(--ex-s2); }
 }
-[data-ui="expressive"][data-layout="dock"] .bt-player { margin: 0; border-radius: 28px 28px 0 0; box-shadow: 0 -6px 20px -10px rgb(0 0 0 / 0.5); }
-[data-ui="expressive"][data-layout="dock"] .bt-tabbar { border-radius: 0; box-shadow: none; background: var(--ex-s2); }
+[data-ui="expressive"][data-layout="dock"] .bt-player { margin: 0 8px 2px; border-radius: 28px 28px 8px 8px; }
+[data-ui="expressive"][data-layout="dock"] .bt-tabbar { margin: 0 8px 8px; border-radius: 8px 8px 28px 28px; box-shadow: none; background: var(--ex-s2); }

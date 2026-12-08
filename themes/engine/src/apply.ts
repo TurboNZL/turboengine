@@ -13,7 +13,7 @@ export function applyAppearance(a: Appearance) {
   const d = config().defaults;
   const ui = effectiveUi(a.ui);
   root.dataset.ui = isUiStyle(ui) ? ui : d.ui;
-  root.dataset.glass = a.glass === 'clear' || a.glass === 'regular' ? a.glass : 'real';
+  root.dataset.glass = a.glass === 'real' ? 'real' : 'clear';
   ensureFonts(root.dataset.ui);
   syncEffects(root.dataset.ui);
   applyWallpaper(a.theme, { enabled: !!a.wallpaper, darkness: a.wallpaperDarkness ?? 0.3, custom: !!a.wallpaperCustom });
