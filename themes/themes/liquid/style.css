@@ -355,3 +355,10 @@ html[data-glass="real"][data-ui="liquid"] .bt-menu[data-unfold] > :nth-child(n+6
 /* Real: buttons are moved by effects/glassButtons.ts (swell, press grow, gel pull), so the CSS press shrink and open-menu shrink stand down. */
 html[data-ui="liquid"][data-glass="real"] .btn:active,
 html[data-ui="liquid"][data-glass="real"] .btn:is([aria-expanded="true"], [data-open]) { transform: none; }
+
+/* Real: a closing menu folds back into its button (the app keeps it mounted for 300 ms, marked data-leaving). */
+html[data-glass="real"][data-ui="liquid"] .bt-menu[data-leaving] { pointer-events: none; animation: lg-fold 280ms cubic-bezier(0.5, 0, 0.75, 0) both !important; }
+html[data-glass="real"][data-ui="liquid"] .bt-menu[data-leaving] > * { animation: lg-item-out 140ms ease-in both !important; }
+@keyframes lg-fold { from { clip-path: inset(0 round 28px); opacity: 1; } 70% { opacity: 1; } to { clip-path: var(--uf, inset(45% 45% 45% 45% round 20px)); opacity: 0; } }
+@keyframes lg-item-out { to { opacity: 0; filter: blur(4px); } }
+@media (prefers-reduced-motion: reduce) { html[data-glass="real"][data-ui="liquid"] .bt-menu[data-leaving] { display: none; } }

@@ -63,3 +63,6 @@ Slider (`effects/glassSlider.ts`), Switch and Checkbox (`effects/glassControls.t
 
 ## Glass buttons (Real)
 `effects/glassButtons.ts` ports the motion of the kit's glass button: hover swell (1.04, two springs out of phase), press grow (1.08), and the Glass-HQ drag pull (rubber band, stretch along the pull, gel swing-back). Numbers are the kit's (`effects/olt/button/physics.ts`). It moves the real `.btn` with CSS `scale`/`translate`; the kit's WebGL lens over buttons is NOT ported (it needs a page snapshot per button, the cause of the old lag). One rAF loop, only while something moves. Checked in Chromium: hover 1.04, press 1.084, pull stretches 1.08x1.12 and returns to '' at rest.
+
+## Menu fold-back (Real)
+A closing menu folds back into its trigger: the app keeps the closed menu mounted for 300 ms marked `data-leaving` (`useMenu` in TurboMusic's `Menu.tsx`, only when `data-glass="real"` and `data-ui="liquid"`), and `lg-fold` runs the opening clip-path in reverse. Apps that unmount menus at once simply get no fold-back. Checked in Chromium (clip-path shrinks over ~280 ms, then the menu is gone). The kit's gooey neck is still not ported.
