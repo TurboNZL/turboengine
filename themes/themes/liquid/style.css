@@ -317,5 +317,5 @@ html[data-glass="real"][data-ui="liquid"][data-mode="light"] {
   --lg-shadow: 0 1px 2px rgb(40 52 90 / 0.2), 0 8px 18px rgb(40 52 90 / 0.16), 0 24px 54px rgb(40 52 90 / 0.2);
   --lg-thick: inset 0 -2px 4px rgb(40 52 90 / 0.1), inset 0 2px 3px rgb(255 255 255 / 0.6);
 }
-html[data-glass="real"][data-ui="liquid"] :is(.bt-side, .bt-player, .bt-tabbar, .bt-top) { box-shadow: var(--lg-rim), var(--lg-thick), var(--lg-shadow); }
+html[data-glass="real"][data-ui="liquid"] :is(.bt-side, .bt-player, .bt-tabbar) { box-shadow: var(--lg-rim), var(--lg-thick), var(--lg-shadow); }
 html[data-glass="real"][data-ui="liquid"] :is(.bt-menu, .bt-window) { box-shadow: var(--lg-rim), var(--lg-thick), 0 2px 4px rgb(0 0 0 / 0.3), 0 14px 30px rgb(0 0 0 / 0.3), 0 40px 90px rgb(0 0 0 / 0.4); }
