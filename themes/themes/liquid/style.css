@@ -32,7 +32,7 @@
   --dur: 180ms; --ease: cubic-bezier(0.32, 0.72, 0, 1); --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
   /* the material (dark) */
-  --lg-fill: hsl(var(--surface) / 0.34); --lg-fill-strong: hsl(var(--surface) / 0.6);
+  --lg-fill: hsl(var(--surface) / 0.34); --lg-fill-strong: hsl(var(--surface) / 0.6); --lg-window-fill: hsl(var(--surface) / 0.95); /* a dialog holds text and long lists: dense enough to read over anything (glass is for the navigation layer) */
   --lg-sheen: linear-gradient(140deg, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0.015) 44%, rgb(255 255 255 / 0.06));
   --lg-shadow: 0 12px 38px rgb(0 0 0 / 0.36), 0 2px 8px rgb(0 0 0 / 0.24);
   --lg-rim: inset 0 0 0 0.5px rgb(255 255 255 / 0.14);
@@ -58,7 +58,7 @@
 }
 /* the material (light): brighter, whiter glass and softer, bluer shadows */
 [data-ui="liquid"][data-mode="light"] {
-  --lg-fill: hsl(var(--surface) / 0.46); --lg-fill-strong: hsl(var(--surface) / 0.74);
+  --lg-fill: hsl(var(--surface) / 0.46); --lg-fill-strong: hsl(var(--surface) / 0.74); --lg-window-fill: hsl(var(--surface) / 0.95);
   --lg-sheen: linear-gradient(140deg, rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.1) 46%, rgb(255 255 255 / 0.32));
   --lg-shadow: 0 12px 34px rgb(40 52 90 / 0.2), 0 1px 5px rgb(40 52 90 / 0.14);
   --lg-rim: inset 0 0 0 0.5px rgb(255 255 255 / 0.75), inset 0 0 0 1px rgb(40 52 90 / 0.07);
@@ -73,7 +73,7 @@
 }
 /* Clear: far more see-through, no adaptive tint, and a dimming layer under the content so it stays legible */
 html[data-glass="clear"][data-ui="liquid"] {
-  --lg-fill: hsl(var(--surface) / 0.05); --lg-fill-strong: hsl(var(--surface) / 0.2); --lg-blur: 2px; --lg-blur-sm: 1px; --lg-sat: 1.25; --lg-bright: 1; --lg-dim: rgb(0 0 0 / 0.22);
+  --lg-fill: hsl(var(--surface) / 0.05); --lg-fill-strong: hsl(var(--surface) / 0.2); --lg-window-fill: hsl(var(--surface) / 0.62); --lg-blur: 2px; --lg-blur-sm: 1px; --lg-sat: 1.25; --lg-bright: 1; --lg-dim: rgb(0 0 0 / 0.22);
 }
 html[data-glass="clear"][data-ui="liquid"][data-mode="light"] { --lg-dim: rgb(0 0 0 / 0.12); }
 /* the window lost focus: glass recedes (flatter, quieter) to guide attention back */
@@ -102,7 +102,7 @@ html[data-ui="liquid"][data-mode="light"]:not([data-wallpaper="on"]) body {
   backdrop-filter: blur(var(--lg-blur)) var(--lg-filter, saturate(1)) saturate(var(--lg-sat)) brightness(var(--lg-bright));
   border: 0; box-shadow: var(--lg-shadow), var(--lg-rim), inset 0 0 0 999px var(--lg-dim);
 }
-:is(html, div)[data-ui="liquid"] .bt-window { background: var(--lg-spec, none) center / 100% 100% no-repeat, var(--lg-sheen), var(--lg-fill-strong); box-shadow: 0 30px 80px rgb(0 0 0 / 0.45), 0 4px 14px rgb(0 0 0 / 0.25), var(--lg-rim), inset 0 0 0 999px var(--lg-dim); }
+:is(html, div)[data-ui="liquid"] .bt-window { background: var(--lg-spec, none) center / 100% 100% no-repeat, var(--lg-sheen), var(--lg-window-fill, var(--lg-fill-strong)); box-shadow: 0 30px 80px rgb(0 0 0 / 0.45), 0 4px 14px rgb(0 0 0 / 0.25), var(--lg-rim), inset 0 0 0 999px var(--lg-dim); }
 :is(html, div)[data-ui="liquid"] .bt-backdrop { animation: bt-fade 300ms ease-out both; }
 /* just a dim: a screen-sized blur was the costliest part of opening a dialog */
 :is(html, div)[data-ui="liquid"] .bt-menu { padding: 6px; background: var(--lg-spec, none) center / 100% 100% no-repeat, var(--lg-sheen), var(--lg-fill-strong); }
