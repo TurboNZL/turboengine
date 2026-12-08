@@ -207,3 +207,14 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 
 /* a pill corner of 9999px next to a small inner corner makes CSS scale BOTH down (the radii on one edge may not exceed its length), which squared the inner corners: connected groups use a finite outer radius */
 [data-ui="expressive"] .bt-btngroup { --ex-outer: 1.25rem; }
+
+/* Full-screen player: M3 Expressive transport — a wide centre button between two tonal ones, big wide-axis title. */
+[data-ui="expressive"] .bt-now-transport { gap: 2px; }
+[data-ui="expressive"] .bt-now-transport .btn { min-height: 4rem; padding: 0 1.6rem; background: var(--ex-sc); color: var(--ex-on-sc); }
+[data-ui="expressive"] .bt-now-transport .btn:first-child { border-radius: 2rem 0.5rem 0.5rem 2rem !important; }
+[data-ui="expressive"] .bt-now-transport .btn:last-child { border-radius: 0.5rem 2rem 2rem 0.5rem !important; }
+[data-ui="expressive"] .bt-now-transport .bt-now-play { min-width: 8.5rem; background: hsl(var(--accent)); color: hsl(var(--accent-fg)); border-radius: 2rem !important; transition: border-radius var(--ex-fast-ms) var(--ex-fast), min-width var(--ex-def-ms) var(--ex-def); }
+[data-ui="expressive"] .bt-now-transport .bt-now-play[data-playing] { border-radius: 1rem !important; min-width: 10rem; }
+[data-ui="expressive"] .bt-now-transport .bt-now-play:active { border-radius: 0.75rem !important; }
+[data-ui="expressive"] .bt-now .text-2xl, [data-ui="expressive"] .bt-now h2 { font-variation-settings: "wdth" 115; }
+@media (prefers-reduced-motion: reduce) { [data-ui="expressive"] .bt-now-transport .bt-now-play { transition: none; } }
