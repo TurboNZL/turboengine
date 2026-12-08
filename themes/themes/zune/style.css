@@ -1,5 +1,5 @@
 /* ================== Zune HD (Metro) ==================
- * Black, huge light lowercase titles, no boxes: content is set in type and flat tiles, controls are outlined in white, the one accent
+ * Black, huge light titles in normal case (as in Groove Music), no boxes: content is set in type and flat tiles, controls are outlined in white, the one accent
  * colour marks the place you are. Segoe UI Light (Open Sans Light elsewhere). */
 [data-ui="zune"] {
   --radius: 0px; --ctl-r: 0px; --card-r: 0px; --win-r: 0px; --menu-r: 0px; --nav-r: 0px; --chip-r: 0px; --in-r: 0px;
@@ -28,12 +28,12 @@
   --rng-appearance: none; --rng-h: 3px; --rng-r: 0; --rng-track: color-mix(in srgb, hsl(var(--fg)) 28%, transparent); --rng-fill: hsl(var(--accent));
   --rng-tw: 0.5rem; --rng-th: 1.5rem; --rng-tr: 0; --rng-thumb: hsl(var(--fg)); --rng-tb: 0 solid transparent; --rng-ts: none;
 }
-[data-ui="zune"] :is(h1, h2, h3, .bt-brand, .bt-titlebar h2, .bt-panel-title) { font-family: var(--title-font); font-weight: 300; text-transform: lowercase; letter-spacing: -0.01em; }
+[data-ui="zune"] :is(h1, h2, h3, .bt-brand, .bt-titlebar h2, .bt-panel-title) { font-family: var(--title-font); font-weight: 300; letter-spacing: -0.01em; }
 [data-ui="zune"] h1 { font-size: 3rem; line-height: 1; margin-bottom: 0.5rem; }
 [data-ui="zune"] h2 { font-size: 1.6rem; }
-[data-ui="zune"] .bt-nav { font-family: var(--title-font); font-weight: 300; font-size: 1.15rem; text-transform: lowercase; padding-top: 0.3rem; padding-bottom: 0.3rem; color: hsl(var(--muted)); }
+[data-ui="zune"] .bt-nav { font-family: var(--title-font); font-weight: 300; font-size: 1.15rem; padding-top: 0.3rem; padding-bottom: 0.3rem; color: hsl(var(--muted)); }
 [data-ui="zune"] .bt-nav[aria-current="page"] { color: hsl(var(--accent)); }
-[data-ui="zune"] .btn { text-transform: lowercase; }
+[data-ui="zune"] .btn { }
 [data-ui="zune"] .card { background: hsl(var(--raised) / 0.55); }
 [data-ui="zune"] .bt-cover { border-radius: 0; }
 [data-ui="zune"] { --page-in: bt-fade 220ms ease-out backwards; }

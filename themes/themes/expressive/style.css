@@ -68,19 +68,25 @@
 [data-ui="expressive"] .bt-range::-moz-range-track { background: linear-gradient(to right, var(--rng-fill) 0 calc(var(--p, 0%) - 0.5rem), transparent calc(var(--p, 0%) - 0.5rem) calc(var(--p, 0%) + 0.5rem), var(--rng-track) calc(var(--p, 0%) + 0.5rem)); border-radius: 9999px; }
 [data-ui="expressive"] .bt-range::-webkit-slider-thumb { transition: height var(--ex-fast-ms) var(--ex-fast); }
 [data-ui="expressive"] .bt-range:active::-webkit-slider-thumb { height: 2rem; width: 0.2rem; }
-/* the playback bar is the wavy progress indicator: the played part waves, the rest is a flat line */
+/* the playback bar is the wavy progress indicator: the played part waves (and stops waving while paused), a gap, a vertical handle, a gap, the flat rest */
+[data-ui="expressive"] .bt-range[aria-label="Seek"] { --rng-h: 1.1rem; --gap: 0.45rem; }
 [data-ui="expressive"] .bt-range[aria-label="Seek"]::-webkit-slider-runnable-track {
-  background: linear-gradient(to right, var(--rng-fill) var(--p, 0%), var(--rng-track) var(--p, 0%));
-  /* layers, top first: the flat line right of the playhead, then the wave (kept to the played part by the last layer) */
-  -webkit-mask-image: linear-gradient(to right, transparent var(--p, 0%), #000 var(--p, 0%)), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='16'%3E%3Cpath d='M0 8 Q7 1 14 8 T28 8' fill='none' stroke='black' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E"), linear-gradient(to right, #000 max(calc(var(--p, 0%) - 0.4rem), 5px), transparent max(calc(var(--p, 0%) - 0.4rem), 5px));
-  mask-image: linear-gradient(to right, transparent var(--p, 0%), #000 var(--p, 0%)), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='16'%3E%3Cpath d='M0 8 Q7 1 14 8 T28 8' fill='none' stroke='black' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E"), linear-gradient(to right, #000 max(calc(var(--p, 0%) - 0.4rem), 5px), transparent max(calc(var(--p, 0%) - 0.4rem), 5px));
-  mask-size: 100% 5px, 28px 100%, 100% 100%;
+  background: linear-gradient(to right, var(--rng-fill) calc(var(--p, 0%) - var(--gap)), transparent calc(var(--p, 0%) - var(--gap)) calc(var(--p, 0%) + var(--gap)), var(--rng-track) calc(var(--p, 0%) + var(--gap)));
+  border-radius: 0;
+  /* top layer: the flat rest, drawn as a 4px line after the gap; lower layers: the wave tile kept to the played part */
+  -webkit-mask-image: linear-gradient(to right, transparent calc(var(--p, 0%) + var(--gap)), #000 calc(var(--p, 0%) + var(--gap))), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='18'%3E%3Cpath d='M-14 9 Q-7 2 0 9 T14 9 T28 9 T42 9' fill='none' stroke='black' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E"), linear-gradient(to right, #000 calc(var(--p, 0%) - var(--gap)), transparent calc(var(--p, 0%) - var(--gap)));
+  mask-image: linear-gradient(to right, transparent calc(var(--p, 0%) + var(--gap)), #000 calc(var(--p, 0%) + var(--gap))), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='18'%3E%3Cpath d='M-14 9 Q-7 2 0 9 T14 9 T28 9 T42 9' fill='none' stroke='black' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E"), linear-gradient(to right, #000 calc(var(--p, 0%) - var(--gap)), transparent calc(var(--p, 0%) - var(--gap)));
+  mask-size: 100% 4px, 28px 100%, 100% 100%;
   mask-repeat: no-repeat, repeat-x, no-repeat;
   mask-position: 0 center, 0 0, 0 0;
   mask-composite: add, intersect;
   -webkit-mask-composite: source-over, source-in;
-  animation: ex-wave 1.4s linear infinite;
+  animation: ex-wave 1.2s linear infinite;
 }
+[data-ui="expressive"] .bt-range[aria-label="Seek"]:not([data-playing])::-webkit-slider-runnable-track { animation-play-state: paused; }
+[data-ui="expressive"] .bt-range[aria-label="Seek"] { background: linear-gradient(to right, transparent calc(var(--p, 0%) - 2px), var(--rng-fill) calc(var(--p, 0%) - 2px) calc(var(--p, 0%) + 2px), transparent calc(var(--p, 0%) + 2px)) center / 100% 1.6rem no-repeat; transition: background-size var(--ex-fast-ms) var(--ex-fast); }
+[data-ui="expressive"] .bt-range[aria-label="Seek"]:active { background-size: 100% 2rem; }
+[data-ui="expressive"] .bt-range[aria-label="Seek"]::-webkit-slider-thumb { width: 4px; height: 1.6rem; margin-top: calc((1.1rem - 1.6rem) / 2); background: transparent; box-shadow: none; border: 0; }
 [data-ui="expressive"] .bt-range[aria-label="Seek"]::-moz-range-track { background: var(--rng-fill); }
 @keyframes ex-wave { to { mask-position: 0 center, 28px 0, 0 0; -webkit-mask-position: 0 center, 28px 0, 0 0; } }
 /* cards, tiles and menu rows move on the default spatial spring */
@@ -116,8 +122,8 @@
    ====================================================================================================== */
 [data-ui="expressive"] {
   --ex-pc: oklch(from hsl(var(--accent)) 0.40 0.16 h);            --ex-on-pc: oklch(from hsl(var(--accent)) 0.93 0.05 h);
-  --ex-sc: oklch(from hsl(var(--accent)) 0.40 0.10 calc(h - 45));  --ex-on-sc: oklch(from hsl(var(--accent)) 0.93 0.05 calc(h - 45));
-  --ex-tc: oklch(from hsl(var(--accent)) 0.41 0.11 calc(h + 55)); --ex-on-tc: oklch(from hsl(var(--accent)) 0.94 0.05 calc(h + 55));
+  --ex-sc: oklch(from hsl(var(--accent)) 0.40 0.10 calc(h - 25));  --ex-on-sc: oklch(from hsl(var(--accent)) 0.93 0.05 calc(h - 25));
+  --ex-tc: oklch(from hsl(var(--accent)) 0.41 0.11 calc(h + 30)); --ex-on-tc: oklch(from hsl(var(--accent)) 0.94 0.05 calc(h + 30));
   --ex-s0: oklch(from hsl(var(--accent)) 0.18 0.035 h);
   --ex-s1: oklch(from hsl(var(--accent)) 0.225 0.05 h);
   --ex-s2: oklch(from hsl(var(--accent)) 0.27 0.06 h);
@@ -125,8 +131,8 @@
 }
 [data-ui="expressive"][data-mode="light"] {
   --ex-pc: oklch(from hsl(var(--accent)) 0.90 0.09 h);            --ex-on-pc: oklch(from hsl(var(--accent)) 0.26 0.10 h);
-  --ex-sc: oklch(from hsl(var(--accent)) 0.91 0.07 calc(h - 45));  --ex-on-sc: oklch(from hsl(var(--accent)) 0.28 0.08 calc(h - 45));
-  --ex-tc: oklch(from hsl(var(--accent)) 0.92 0.08 calc(h + 55)); --ex-on-tc: oklch(from hsl(var(--accent)) 0.28 0.08 calc(h + 55));
+  --ex-sc: oklch(from hsl(var(--accent)) 0.91 0.07 calc(h - 25));  --ex-on-sc: oklch(from hsl(var(--accent)) 0.28 0.08 calc(h - 25));
+  --ex-tc: oklch(from hsl(var(--accent)) 0.92 0.08 calc(h + 30)); --ex-on-tc: oklch(from hsl(var(--accent)) 0.28 0.08 calc(h + 30));
   --ex-s0: oklch(from hsl(var(--accent)) 0.975 0.012 h);
   --ex-s1: oklch(from hsl(var(--accent)) 0.95 0.025 h);
   --ex-s2: oklch(from hsl(var(--accent)) 0.925 0.035 h);
@@ -166,8 +172,8 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 [data-ui="expressive"] .bt-tile .bt-cap-t { font-weight: 700; }
 /* the player: a floating tonal card; round tertiary transport either side of a wide primary squircle */
 [data-ui="expressive"] .bt-player { border-radius: 36px; margin: 0 0.9rem 0.7rem; background: var(--ex-s2); box-shadow: 0 8px 30px -6px rgb(0 0 0 / 0.5); }
-[data-ui="expressive"] .bt-pbar .btn-ghost:not(.bt-play) { background: var(--ex-tc); color: var(--ex-on-tc); width: 2.9rem; height: 2.9rem; min-height: 0; padding: 0; border-radius: 9999px; }
-[data-ui="expressive"] .bt-pbar .btn-ghost:not(.bt-play):hover { background: color-mix(in oklab, var(--ex-tc) 80%, var(--ex-on-tc)); }
+[data-ui="expressive"] .bt-pbar .btn-ghost:not(.bt-play) { background: var(--ex-sc); color: var(--ex-on-sc); width: 2.9rem; height: 2.9rem; min-height: 0; padding: 0; border-radius: 9999px; }
+[data-ui="expressive"] .bt-pbar .btn-ghost:not(.bt-play):hover { background: color-mix(in oklab, var(--ex-sc) 80%, var(--ex-on-sc)); }
 [data-ui="expressive"] .bt-play { flex: none; width: 3.6rem; height: 3.6rem; min-height: 0; background: hsl(var(--accent)); color: hsl(var(--accent-fg)); transition: width var(--ex-fast-ms) var(--ex-fast), border-radius var(--ex-fast-ms) var(--ex-fast), background-color var(--ex-eff-ms) var(--ex-eff), transform var(--ex-fast-ms) var(--ex-fast); }
 [data-ui="expressive"] .bt-play[data-playing] { width: 5rem; border-radius: 24px !important; }
 [data-ui="expressive"] .bt-play svg { width: 1.6rem; height: 1.6rem; }
