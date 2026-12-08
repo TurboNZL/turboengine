@@ -246,3 +246,15 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 [data-ui="expressive"] svg.animate-spin > * { display: none; }
 @keyframes ex-cookie-spin { 0% { transform: rotate(0) scale(0.92); } 50% { transform: rotate(180deg) scale(1.08); } 100% { transform: rotate(360deg) scale(0.92); } }
 @media (prefers-reduced-motion: reduce) { [data-ui="expressive"] svg.animate-spin { animation-duration: 4s; } }
+
+/* paused: the wave settles into a flat bar (it only waves while playing) */
+[data-ui="expressive"] .bt-range[aria-label="Seek"]:not([data-playing])::-webkit-slider-runnable-track { -webkit-mask-image: linear-gradient(to right, transparent calc(var(--p, 0%) + var(--gap)), #000 calc(var(--p, 0%) + var(--gap))), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='18'%3E%3Cpath d='M-4 9 H32' fill='none' stroke='black' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E"), linear-gradient(to right, #000 calc(var(--p, 0%) - var(--gap)), transparent calc(var(--p, 0%) - var(--gap))); mask-image: linear-gradient(to right, transparent calc(var(--p, 0%) + var(--gap)), #000 calc(var(--p, 0%) + var(--gap))), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='18'%3E%3Cpath d='M-4 9 H32' fill='none' stroke='black' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E"), linear-gradient(to right, #000 calc(var(--p, 0%) - var(--gap)), transparent calc(var(--p, 0%) - var(--gap))); animation: none; }
+
+/* Phones: the player bar gives the title the room (smaller round buttons, tighter gaps). */
+@media (max-width: 767px) {
+  [data-ui="expressive"] .bt-pbar { gap: 0.5rem; padding-inline: 0.6rem; }
+  [data-ui="expressive"] .bt-pbar .btn-ghost:not(.bt-play) { width: 2.2rem; height: 2.2rem; }
+  [data-ui="expressive"] .bt-play { min-width: 2.7rem; min-height: 2.7rem; }
+  [data-ui="expressive"] .bt-play[data-playing] { min-width: 3.6rem; }
+  [data-ui="expressive"] .bt-pbar > div:nth-child(2) { gap: 0.25rem; }
+}
