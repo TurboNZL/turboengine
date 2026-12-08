@@ -60,3 +60,6 @@ m3.material.io has no music-player or now-playing page. Official pieces that app
 
 ## Kit controls ported (Real glass)
 Slider (`effects/glassSlider.ts`), Switch and Checkbox (`effects/glassControls.ts`): the kit's springs, optics, design units and drawing are used as written (`effects/olt/slider/`, MIT), the React/UI SDK part is replaced by a canvas over the real input. A `role="switch"` checkbox is the Switch, any other checkbox the Checkbox. Not yet: buttons, tabs, select, menus (the kit draws them with its `engine.ts` DOM-snapshot path, which was found laggy for big panels).
+
+## Glass buttons (Real)
+`effects/glassButtons.ts` ports the motion of the kit's glass button: hover swell (1.04, two springs out of phase), press grow (1.08), and the Glass-HQ drag pull (rubber band, stretch along the pull, gel swing-back). Numbers are the kit's (`effects/olt/button/physics.ts`). It moves the real `.btn` with CSS `scale`/`translate`; the kit's WebGL lens over buttons is NOT ported (it needs a page snapshot per button, the cause of the old lag). One rAF loop, only while something moves. Checked in Chromium: hover 1.04, press 1.084, pull stretches 1.08x1.12 and returns to '' at rest.

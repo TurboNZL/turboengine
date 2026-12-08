@@ -351,3 +351,7 @@ html[data-glass="real"][data-ui="liquid"] .bt-menu[data-unfold] > :nth-child(n+6
 @keyframes lg-unfold { from { clip-path: var(--uf); opacity: 0.2; } 35% { opacity: 1; } to { clip-path: inset(0 round 28px); opacity: 1; } }
 @keyframes lg-item { from { opacity: 0; filter: blur(6px); transform: translateY(-5px) scale(0.97); } to { opacity: 1; filter: blur(0); transform: none; } }
 @media (prefers-reduced-motion: reduce) { html[data-glass="real"][data-ui="liquid"] .bt-menu[data-unfold], html[data-glass="real"][data-ui="liquid"] .bt-menu[data-unfold] > * { animation: none !important; } }
+
+/* Real: buttons are moved by effects/glassButtons.ts (swell, press grow, gel pull), so the CSS press shrink and open-menu shrink stand down. */
+html[data-ui="liquid"][data-glass="real"] .btn:active,
+html[data-ui="liquid"][data-glass="real"] .btn:is([aria-expanded="true"], [data-open]) { transform: none; }

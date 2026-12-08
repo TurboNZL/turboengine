@@ -3,6 +3,7 @@ import { syncLiquidGlass } from './liquidGlass.ts';
 import { startRipple } from './ripple.ts';
 import { syncGlassSlider } from './glassSlider.ts';
 import { syncGlassControls } from './glassControls.ts';
+import { syncGlassButtons } from './glassButtons.ts';
 import { syncMenuUnfold } from './menuUnfold.ts';
 import { syncM3eSlider } from './m3eSlider.ts';
 
@@ -14,6 +15,7 @@ export function syncEffects(styleId: string) {
   syncGlassSlider(real);
   syncGlassControls(real);
   syncMenuUnfold(real);
+  syncGlassButtons(real);
   startRipple();
   syncM3eSlider(effects.includes('m3e-slider'));
 }
