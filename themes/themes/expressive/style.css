@@ -54,7 +54,7 @@
 /* ---- shape morph, on the fast spatial spring: round when idle, squarer while pressed or switched on ---- */
 [data-ui="expressive"] .btn { transition: border-radius var(--ex-fast-ms) var(--ex-fast), padding var(--ex-fast-ms) var(--ex-fast), background-color var(--ex-eff-ms) var(--ex-eff), transform var(--ex-fast-ms) var(--ex-fast); }
 [data-ui="expressive"] .btn:active { transform: none; }
-[data-ui="expressive"] .btn:is([aria-pressed="true"], .is-on) { border-radius: 12px; background: color-mix(in srgb, hsl(var(--accent)) 30%, hsl(var(--surface))); }
+[data-ui="expressive"] .btn:is([aria-pressed="true"], .is-on) { border-radius: 12px; background: hsl(var(--accent)); color: hsl(var(--accent-fg)) !important; } /* a switched-on toggle is the filled primary, an off one the tonal secondary */
 /* connected button group (Play | Shuffle | more): 2 dp apart, 8 dp inner corners, fully round outer corners; the pressed button widens by about 15% */
 [data-ui="expressive"] .bt-btngroup { gap: var(--ex-gap) !important; }
 [data-ui="expressive"] .bt-btngroup > .btn { border-radius: var(--ex-inner) !important; }
