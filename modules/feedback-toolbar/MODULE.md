@@ -12,3 +12,7 @@ Draw on the running app, drop numbered pins with a note, and send the session to
 - The token lives on the device. Never use a token that can touch other repositories.
 - GitHub's contents API takes one file per request; a long session is many requests. Not run against real GitHub from the sandbox; the pure part (folder names, notes, upload plan) is tested.
 - Drafts survive reloads (localStorage). A failed send keeps the draft.
+
+## Gotchas (2026-12-08)
+- Pen strokes used to live only on the input canvas, so Undo/Discard changed the saved marks but the drawing stayed visible, and strokes vanished when drawing stopped. A persistent `fb-view` canvas now paints saved strokes and element outlines; the input canvas is wiped after each stroke. Use `redraw()` after any change to marks.
+- **Select** mode: hover outlines the element under the pointer, a click saves an `element` mark (rect, a short selector like `h1#t`, and a note) and swallows the click so the app does not react. Esc leaves the mode.

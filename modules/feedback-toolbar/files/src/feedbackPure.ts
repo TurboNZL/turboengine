@@ -1,5 +1,5 @@
 /** Pure parts of the feedback toolbar: session shape, folder names, the notes file, the GitHub upload plan. No DOM. */
-export interface Mark { kind: 'pen' | 'pin'; page: string; points?: [number, number][]; x?: number; y?: number; note?: string; element?: string }
+export interface Mark { kind: 'pen' | 'pin' | 'element'; page: string; points?: [number, number][]; x?: number; y?: number; rect?: [number, number, number, number]; note?: string; element?: string }
 export interface PageShot { page: string; png: string }
 export interface Session { app: string; startedAt: string; marks: Mark[]; pages: PageShot[]; general: string }
 
@@ -21,7 +21,7 @@ export const notesMarkdown = (s: Session): string => {
     const shot = s.pages.find((p) => p.page === page);
     if (shot) out.push(`![${page}](${slug(page)}.png)`, '');
     s.marks.filter((m) => m.page === page).forEach((m, i) => {
-      if (m.kind === 'pin') out.push(`${i + 1}. ${m.note?.trim() || '(pin, no text)'}${m.element ? ` (on ${m.element})` : ''}`);
+      if (m.kind === 'pin' || m.kind === 'element') out.push(`${i + 1}. ${m.note?.trim() || (m.kind === 'element' ? '(element, no text)' : '(pin, no text)')}${m.element ? ` (on ${m.element})` : ''}`);
       else out.push(`${i + 1}. Drawn mark`);
     });
     out.push('');

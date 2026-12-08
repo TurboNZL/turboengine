@@ -28,13 +28,16 @@ const css = `
 .fb-note{position:fixed;z-index:2147483001;width:240px;padding:8px;border-radius:12px;background:#1b1b22;color:#fff;box-shadow:0 8px 28px rgba(0,0,0,.5);font:13px system-ui}
 .fb-note textarea{width:100%;box-sizing:border-box;height:70px;border-radius:8px;border:1px solid #444;background:#111;color:#fff;padding:6px;font:inherit}
 .fb-note button{all:unset;cursor:pointer;padding:5px 10px;border-radius:8px;background:rgba(255,255,255,.15);margin:6px 6px 0 0}
+.fb-view{position:fixed;inset:0;z-index:2147482980;pointer-events:none}
+.fb-hl{position:fixed;z-index:2147482992;pointer-events:none;border:2px solid #4da3ff;background:rgba(77,163,255,.18);border-radius:4px;transition:all .06s}
 .fb-toast{position:fixed;z-index:2147483002;left:50%;bottom:24px;transform:translateX(-50%);padding:8px 14px;border-radius:10px;background:#1b1b22;color:#fff;font:13px system-ui}`;
 
 export function createFeedback(o: FeedbackOptions) {
   const key = o.storageKey ?? 'turbo.feedbackDraft';
   const page = o.page ?? (() => location.pathname + location.search);
   let session: Session = load();
-  let bar: HTMLElement | null = null, overlay: HTMLCanvasElement | null = null, mode: 'pen' | 'pin' | null = null;
+  let bar: HTMLElement | null = null, overlay: HTMLCanvasElement | null = null, view: HTMLCanvasElement | null = null, mode: 'pen' | 'pin' | 'element' | null = null;
+  let stopElement: (() => void) | null = null;
   const pins = new Map<Mark, HTMLElement>();
 
   function load(): Session { try { const s = JSON.parse(localStorage.getItem(key) ?? ''); if (s && s.app === o.app && Array.isArray(s.marks)) return s; } catch { /* none */ } return emptySession(o.app); }
@@ -51,13 +54,31 @@ export function createFeedback(o: FeedbackOptions) {
     return `${target.tagName.toLowerCase()}${id}${cls}`;
   }
 
+  /** The persistent layer: saved pen strokes and element outlines of this page. */
+  function sizeView() { if (!view) return; view.width = innerWidth; view.height = innerHeight; paintView(); }
+  function paintView() {
+    if (!view) return;
+    const ctx = view.getContext('2d')!; ctx.clearRect(0, 0, view.width, view.height);
+    paintMarks(ctx);
+  }
+  function paintMarks(ctx: CanvasRenderingContext2D) {
+    ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#e5484d';
+    for (const m of session.marks) {
+      if (m.page !== page()) continue;
+      if (m.kind === 'pen' && m.points) { ctx.beginPath(); m.points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); }
+      if (m.kind === 'element' && m.rect) { ctx.save(); ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.strokeRect(m.rect[0], m.rect[1], m.rect[2], m.rect[3]); ctx.restore(); }
+    }
+  }
+  /** Everything that shows the marks: pins, strokes, outlines and the bar's count. */
+  function redraw() { drawPins(); paintView(); renderBar(); }
+
   function drawPins() {
     pins.forEach((e) => e.remove()); pins.clear();
     let n = 0;
     for (const m of session.marks) {
       if (m.page !== page()) continue;
       n++;
-      if (m.kind === 'pin') {
+      if (m.kind === 'pin' || m.kind === 'element') {
         const p = el('div', 'fb-pin', String(n)); p.style.left = `${m.x}px`; p.style.top = `${m.y}px`; p.title = m.note ?? '';
         p.onclick = () => editNote(m, p); document.body.append(p); pins.set(m, p);
       }
@@ -69,24 +90,58 @@ export function createFeedback(o: FeedbackOptions) {
     const ok = el('button', '', 'Save'), del = el('button', '', 'Delete');
     box.append(ta, ok, del);
     const r = anchor.getBoundingClientRect(); box.style.left = `${Math.min(r.left, innerWidth - 256)}px`; box.style.top = `${Math.min(r.bottom + 8, innerHeight - 160)}px`;
-    ok.onclick = () => { m.note = ta.value; save(); box.remove(); drawPins(); refresh(); };
-    del.onclick = () => { session.marks = session.marks.filter((x) => x !== m); save(); box.remove(); drawPins(); refresh(); };
+    ok.onclick = () => { m.note = ta.value; save(); box.remove(); redraw(); };
+    del.onclick = () => { session.marks = session.marks.filter((x) => x !== m); save(); box.remove(); redraw(); };
     document.body.append(box); ta.focus();
   }
 
-  function stopOverlay() { overlay?.remove(); overlay = null; mode = null; renderBar(); }
+  function stopOverlay() { overlay?.remove(); overlay = null; stopElement?.(); stopElement = null; mode = null; renderBar(); }
+
+  function startElement() {
+    stopOverlay(); mode = 'element';
+    const hl = el('div', 'fb-hl'); document.body.append(hl);
+    let target: Element | null = null;
+    const isOurs = (t: Element | null) => !t || !!t.closest('.fb-bar, .fb-note, .fb-pin, .fb-hl');
+    const pick = (x: number, y: number) => { const t = document.elementFromPoint(x, y); return isOurs(t) ? null : t; };
+    const move = (e: PointerEvent) => {
+      target = pick(e.clientX, e.clientY);
+      if (!target) { hl.style.display = 'none'; return; }
+      const r = target.getBoundingClientRect(); hl.style.display = 'block';
+      hl.style.left = `${r.left}px`; hl.style.top = `${r.top}px`; hl.style.width = `${r.width}px`; hl.style.height = `${r.height}px`;
+    };
+    const swallow = (e: Event) => { if (!isOurs(e.target as Element)) { e.preventDefault(); e.stopPropagation(); } };
+    const click = (e: MouseEvent) => {
+      if (isOurs(e.target as Element)) return;
+      e.preventDefault(); e.stopPropagation();
+      const t = pick(e.clientX, e.clientY) ?? target; if (!t) return;
+      const r = t.getBoundingClientRect();
+      const mark: Mark = { kind: 'element', page: page(), x: Math.max(11, r.left), y: Math.max(11, r.top), rect: [r.left, r.top, r.width, r.height], note: '', element: describe(t) };
+      session.marks.push(mark); save(); stopOverlay(); redraw();
+      const p = pins.get(mark); if (p) editNote(mark, p);
+    };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') stopOverlay(); };
+    document.addEventListener('pointermove', move, true);
+    for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup']) document.addEventListener(t, swallow, true);
+    document.addEventListener('click', click, true); document.addEventListener('keydown', key, true);
+    stopElement = () => {
+      hl.remove(); document.removeEventListener('pointermove', move, true);
+      for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup']) document.removeEventListener(t, swallow, true);
+      document.removeEventListener('click', click, true); document.removeEventListener('keydown', key, true);
+    };
+    renderBar();
+  }
 
   function startOverlay(m: 'pen' | 'pin') {
     stopOverlay(); mode = m;
     const c = el('canvas', 'fb-ov'); c.width = innerWidth; c.height = innerHeight; document.body.append(c); overlay = c;
-    const ctx = c.getContext('2d')!; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.strokeStyle = '#e5484d';
+    const ctx = c.getContext('2d')!; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#e5484d';
     let cur: [number, number][] | null = null;
     c.onpointerdown = (e) => {
       if (m === 'pin') {
         c.style.pointerEvents = 'none';
         const under = document.elementFromPoint(e.clientX, e.clientY); c.style.pointerEvents = '';
         const mark: Mark = { kind: 'pin', page: page(), x: e.clientX, y: e.clientY, note: '', element: describe(under) };
-        session.marks.push(mark); save(); drawPins(); stopOverlay(); refresh();
+        session.marks.push(mark); save(); stopOverlay(); redraw();
         const p = pins.get(mark); if (p) editNote(mark, p);
         return;
       }
@@ -94,7 +149,8 @@ export function createFeedback(o: FeedbackOptions) {
     };
     c.onpointermove = (e) => { if (!cur) return; cur.push([e.clientX, e.clientY]); ctx.lineTo(e.clientX, e.clientY); ctx.stroke(); };
     c.onpointerup = () => {
-      if (cur && cur.length > 1) { session.marks.push({ kind: 'pen', page: page(), points: cur.filter((_, i) => i % 2 === 0 || i === cur!.length - 1) }); save(); refresh(); }
+      // The stroke joins the saved marks and is drawn by the persistent layer; the input canvas is wiped so Undo/Discard show at once.
+      if (cur && cur.length > 1) { session.marks.push({ kind: 'pen', page: page(), points: cur.filter((_, i) => i % 2 === 0 || i === cur!.length - 1) }); save(); ctx.clearRect(0, 0, c.width, c.height); redraw(); }
       cur = null;
     };
     renderBar();
@@ -102,9 +158,7 @@ export function createFeedback(o: FeedbackOptions) {
 
   /** Draws saved pen strokes of this page onto a canvas; used for the screenshot overlay. */
   function strokesCanvas(): HTMLCanvasElement {
-    const c = el('canvas', ''); c.width = innerWidth; c.height = innerHeight; const ctx = c.getContext('2d')!;
-    ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.strokeStyle = '#e5484d';
-    for (const m of session.marks) if (m.page === page() && m.kind === 'pen' && m.points) { ctx.beginPath(); m.points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); }
+    const c = el('canvas', ''); c.width = innerWidth; c.height = innerHeight; paintMarks(c.getContext('2d')!);
     return c;
   }
 
@@ -118,7 +172,7 @@ export function createFeedback(o: FeedbackOptions) {
       const k = c.width / innerWidth; ctx.scale(k, k);
       ctx.drawImage(strokesCanvas(), 0, 0);
       let n = 0;
-      for (const m of session.marks) if (m.page === page() && m.kind === 'pin') { n++; ctx.fillStyle = '#e5484d'; ctx.beginPath(); ctx.arc(m.x!, m.y!, 11, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'center'; ctx.fillText(String(n), m.x!, m.y! + 4); }
+      for (const m of session.marks) if (m.page === page()) { n++; if (m.kind === 'pen') continue; ctx.fillStyle = '#e5484d'; ctx.beginPath(); ctx.arc(m.x!, m.y!, 11, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'center'; ctx.fillText(String(n), m.x!, m.y! + 4); }
       const png = c.toDataURL('image/png');
       session.pages = session.pages.filter((p) => p.page !== page()); session.pages.push({ page: page(), png }); save();
     } catch { toast('Could not take a screenshot of this page; the notes are still saved.'); }
@@ -137,7 +191,7 @@ export function createFeedback(o: FeedbackOptions) {
         });
         if (!res.ok) throw new Error(`${res.status} ${(await res.text()).slice(0, 120)}`);
       }
-      session = emptySession(o.app); save(); drawPins(); refresh(); toast('Feedback sent.');
+      session = emptySession(o.app); save(); redraw(); toast('Feedback sent.');
     } catch (e) { toast(`Not sent (the draft is kept): ${(e as Error).message}`); }
   }
 
@@ -147,22 +201,23 @@ export function createFeedback(o: FeedbackOptions) {
     const b = (label: string, on: boolean, fn: () => void) => { const x = el('button', '', label); x.dataset.on = String(on); x.onclick = fn; bar!.append(x); };
     b('Draw', mode === 'pen', () => (mode === 'pen' ? stopOverlay() : startOverlay('pen')));
     b('Note', mode === 'pin', () => (mode === 'pin' ? stopOverlay() : startOverlay('pin')));
-    b('Undo', false, () => { session.marks.pop(); save(); drawPins(); refresh(); });
+    b('Select', mode === 'element', () => (mode === 'element' ? stopOverlay() : startElement()));
+    b('Undo', false, () => { const i = session.marks.map((m) => m.page).lastIndexOf(page()); if (i < 0) return; session.marks.splice(i, 1); save(); redraw(); });
     bar.append(el('span', 'fb-count', `${count()} mark${count() === 1 ? '' : 's'}`));
     b('Send', false, () => void send());
-    b('Discard', false, () => { if (confirm('Throw away this feedback draft?')) { session = emptySession(o.app); save(); drawPins(); refresh(); } });
+    b('Discard', false, () => { if (!count() || confirm('Throw away this feedback draft?')) { stopOverlay(); session = emptySession(o.app); save(); redraw(); } });
   }
 
   function refresh() {
     const on = o.settings().enabled;
     if (on && !bar) {
       const st = el('style', ''); st.id = 'fb-style'; st.textContent = css; document.head.append(st);
-      bar = el('div', 'fb-bar'); document.body.append(bar); drawPins();
+      bar = el('div', 'fb-bar'); document.body.append(bar); view = el('canvas', 'fb-view'); document.body.append(view); sizeView(); drawPins();
     }
-    if (!on && bar) { stopOverlay(); bar.remove(); bar = null; pins.forEach((e) => e.remove()); pins.clear(); document.getElementById('fb-style')?.remove(); }
+    if (!on && bar) { stopOverlay(); bar.remove(); bar = null; view?.remove(); view = null; pins.forEach((e) => e.remove()); pins.clear(); document.getElementById('fb-style')?.remove(); }
     renderBar();
   }
-  const onNav = () => { if (bar) drawPins(); };
-  if (typeof window !== 'undefined') { window.addEventListener('popstate', onNav); window.addEventListener('hashchange', onNav); }
+  const onNav = () => { if (bar) { drawPins(); paintView(); } };
+  if (typeof window !== 'undefined') { window.addEventListener('popstate', onNav); window.addEventListener('resize', sizeView); window.addEventListener('hashchange', onNav); }
   return { refresh, send, session: () => session, pageChanged: onNav };
 }
