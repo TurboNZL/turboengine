@@ -328,3 +328,8 @@ html[data-glass="real"][data-ui="liquid"] .bt-range[data-gs]::-webkit-slider-run
 html[data-glass="real"][data-ui="liquid"] .bt-range[data-gs]::-webkit-slider-thumb { opacity: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: none !important; }
 html[data-glass="real"][data-ui="liquid"] .bt-range[data-gs]::-moz-range-thumb, html[data-glass="real"][data-ui="liquid"] .bt-range[data-gs]::-moz-range-track { opacity: 0 !important; background: none !important; }
 html[data-glass="real"][data-ui="liquid"] .bt-range[data-gs]:focus { outline: none !important; }
+
+/* Real glass: the kit's Switch and Checkbox are drawn on a canvas over the input (effects/glassControls.ts); the native box is hidden but stays the control. */
+[data-ui="liquid"] input[type="checkbox"][data-gc] { background: none !important; border-color: transparent !important; box-shadow: none !important; }
+[data-ui="liquid"] input[type="checkbox"][data-gc]::after, [data-ui="liquid"] input[type="checkbox"][data-gc]::before { display: none !important; }
+[data-ui="liquid"] input[type="checkbox"][data-gc="switch"] { width: 2.55rem; height: 1.2rem; border-radius: 9999px; }
