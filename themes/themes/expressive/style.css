@@ -29,7 +29,7 @@
   --close-r: 9999px; --close-hover-bg: color-mix(in srgb, hsl(var(--fg)) 12%, transparent);
   --bar-border: 0 solid transparent;
   --menu-bg: color-mix(in srgb, hsl(var(--accent)) 9%, hsl(var(--surface))); --menu-border: 0 solid transparent;
-  --pop-shadow: 0 6px 16px 2px rgb(0 0 0 / 0.22); --menu-anim: bt-reveal var(--ex-def-ms) var(--ex-def);
+  --pop-shadow: 0 6px 16px 2px rgb(0 0 0 / 0.22); --menu-anim: ex-menu-in var(--ex-def-ms) var(--ex-def) both;
   --menu-hi-bg: color-mix(in srgb, hsl(var(--accent)) 20%, transparent);
   --side-bg: color-mix(in srgb, hsl(var(--accent)) 7%, hsl(var(--surface))); --top-bg: color-mix(in srgb, hsl(var(--accent)) 10%, hsl(var(--bg))); --top-shadow: none;
   --player-bg: color-mix(in srgb, hsl(var(--accent)) 14%, hsl(var(--surface)));
@@ -180,3 +180,20 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 /* the sidebar floats as a rounded tonal slab, inset from the edges */
 [data-ui="expressive"] .bt-side.bt-shell { margin: 0.75rem 0 0.75rem 0.75rem; border-radius: 32px; background: var(--ex-s1); border: 0; padding: 0.75rem; }
 [data-ui="expressive"] .bt-side.bt-shell .bt-nav { margin-block: 1px; }
+
+/* ---- menus: the panel springs open from its anchor edge, the rows follow one after another ---- */
+@keyframes ex-menu-in { from { opacity: 0; transform: scale(0.86, 0.5); } to { opacity: 1; transform: none; } }
+@keyframes ex-item-in { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+[data-ui="expressive"] .bt-menu { transform-origin: var(--origin, 50% 0); }
+[data-ui="expressive"] .bt-menu > * { animation: ex-item-in var(--ex-def-ms) var(--ex-def) backwards; }
+[data-ui="expressive"] .bt-menu > :nth-child(1) { animation-delay: 20ms; }
+[data-ui="expressive"] .bt-menu > :nth-child(2) { animation-delay: 40ms; }
+[data-ui="expressive"] .bt-menu > :nth-child(3) { animation-delay: 60ms; }
+[data-ui="expressive"] .bt-menu > :nth-child(4) { animation-delay: 80ms; }
+[data-ui="expressive"] .bt-menu > :nth-child(5) { animation-delay: 100ms; }
+[data-ui="expressive"] .bt-menu > :nth-child(6) { animation-delay: 120ms; }
+[data-ui="expressive"] .bt-menu > :nth-child(7) { animation-delay: 140ms; }
+[data-ui="expressive"] .bt-menu > :nth-child(8) { animation-delay: 160ms; }
+[data-ui="expressive"] .bt-menu > :nth-child(9) { animation-delay: 180ms; }
+[data-ui="expressive"] .bt-menu > :nth-child(10) { animation-delay: 200ms; }
+@media (prefers-reduced-motion: reduce) { [data-ui="expressive"] .bt-menu, [data-ui="expressive"] .bt-menu > * { animation: none; } }
