@@ -9,12 +9,25 @@ function unfold(menu: HTMLElement) {
   if (menu.hasAttribute('data-unfold')) return;
   const W = menu.offsetWidth, H = menu.offsetHeight;
   if (!W || !H) return;
-  const m = getComputedStyle(menu).transformOrigin.match(/-?[\d.]+/g);
-  if (!m || m.length < 2) return;
-  const ox = Math.min(W, Math.max(0, parseFloat(m[0]))), oy = Math.min(H, Math.max(0, parseFloat(m[1])));
-  const w = Math.min(64, W), h = Math.min(40, H);
-  const l = Math.min(W - w, Math.max(0, ox - w / 2)), t = Math.min(H - h, Math.max(0, oy - h / 2));
-  menu.style.setProperty('--uf', `inset(${t}px ${W - w - l}px ${H - h - t}px ${l}px round ${Math.min(h, 40) / 2}px)`);
+  // like the kit's dropdown, the surface swells out of the whole control (its own width and height, lying where the control is), not out of a point
+  const trig = document.querySelector<HTMLElement>('[data-open], [aria-expanded="true"]');
+  const M = menu.getBoundingClientRect();
+  if (trig && !trig.contains(menu) && !menu.contains(trig) && M.width > 0) {
+    const T = trig.getBoundingClientRect();
+    const sx = W / M.width, sy = H / M.height; // the entrance may already scale the box
+    const w = Math.min(W, Math.max(40, T.width * sx)), h = Math.min(H, Math.max(32, T.height * sy));
+    const cx = (T.left + T.width / 2 - M.left) * sx;
+    const l = Math.min(W - w, Math.max(0, cx - w / 2));
+    const t = (T.top - M.top) * sy; // negative when the control is above the menu: the surface starts outside and slides in
+    menu.style.setProperty('--uf', `inset(${t}px ${W - w - l}px ${H - h - t}px ${l}px round ${Math.min(h, 40) / 2}px)`);
+  } else {
+    const m = getComputedStyle(menu).transformOrigin.match(/-?[\d.]+/g);
+    if (!m || m.length < 2) return;
+    const ox = Math.min(W, Math.max(0, parseFloat(m[0]))), oy = Math.min(H, Math.max(0, parseFloat(m[1])));
+    const w = Math.min(64, W), h = Math.min(40, H);
+    const l = Math.min(W - w, Math.max(0, ox - w / 2)), t = Math.min(H - h, Math.max(0, oy - h / 2));
+    menu.style.setProperty('--uf', `inset(${t}px ${W - w - l}px ${H - h - t}px ${l}px round ${Math.min(h, 40) / 2}px)`);
+  }
   menu.setAttribute('data-unfold', '');
 }
 
