@@ -156,7 +156,7 @@ export interface Appearance {
     theme: string;
     /** style id ("auto" = the default) */
     ui: string;
-    glass?: 'regular' | 'clear';
+    glass?: 'regular' | 'clear' | 'real';
     wallpaper?: boolean;
     wallpaperDarkness?: number;
     wallpaperCustom?: boolean;

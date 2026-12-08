@@ -132,7 +132,7 @@ export function createPicker(engine: TurboThemes, o: PickerOptions = {}): Picker
     checkForUpdates: () => engine.update(),
     version: () => engine.version(),
     resetThemes() { engine.resetToBuiltin(); emit(); },
-    resetLook() { self.set({ ...defaultLook(), glass: 'regular', wallpaper: false }); },
+    resetLook() { self.set({ ...defaultLook(), glass: 'real', wallpaper: false }); },
   };
   return self;
 }

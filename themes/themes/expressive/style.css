@@ -106,3 +106,71 @@
 /* big screen titles, as the expressive library and home headers */
 [data-ui="expressive"] h1 { font-size: clamp(1.9rem, 4vw, 2.6rem); line-height: 1.1; font-weight: 800; }
 @media (prefers-reduced-motion: reduce) { [data-ui="expressive"] .bt-play { transition: none; } }
+
+/* ======================================================================================================
+   Expressive, second pass: real tonal colour, not tinted grey.
+   M3 Expressive builds a screen from FOUR saturated tonal families (primary, secondary, tertiary, and a tinted neutral) and gives
+   the key action a big, loud shape. The palette only supplies one accent, so the other two families are the accent's hue turned
+   (+55 deg, +120 deg) at the container tone Material uses (dark: L 38-40, light: L 90), and the neutrals carry the accent's hue at a
+   visible chroma instead of sitting at the palette's grey. All of it is relative colour, so every palette follows.
+   ====================================================================================================== */
+[data-ui="expressive"] {
+  --ex-pc: oklch(from hsl(var(--accent)) 0.40 0.16 h);            --ex-on-pc: oklch(from hsl(var(--accent)) 0.93 0.05 h);
+  --ex-sc: oklch(from hsl(var(--accent)) 0.40 0.10 calc(h - 45));  --ex-on-sc: oklch(from hsl(var(--accent)) 0.93 0.05 calc(h - 45));
+  --ex-tc: oklch(from hsl(var(--accent)) 0.41 0.11 calc(h + 55)); --ex-on-tc: oklch(from hsl(var(--accent)) 0.94 0.05 calc(h + 55));
+  --ex-s0: oklch(from hsl(var(--accent)) 0.18 0.035 h);
+  --ex-s1: oklch(from hsl(var(--accent)) 0.225 0.05 h);
+  --ex-s2: oklch(from hsl(var(--accent)) 0.27 0.06 h);
+  --ex-s3: oklch(from hsl(var(--accent)) 0.32 0.07 h);
+}
+[data-ui="expressive"][data-mode="light"] {
+  --ex-pc: oklch(from hsl(var(--accent)) 0.90 0.09 h);            --ex-on-pc: oklch(from hsl(var(--accent)) 0.26 0.10 h);
+  --ex-sc: oklch(from hsl(var(--accent)) 0.91 0.07 calc(h - 45));  --ex-on-sc: oklch(from hsl(var(--accent)) 0.28 0.08 calc(h - 45));
+  --ex-tc: oklch(from hsl(var(--accent)) 0.92 0.08 calc(h + 55)); --ex-on-tc: oklch(from hsl(var(--accent)) 0.28 0.08 calc(h + 55));
+  --ex-s0: oklch(from hsl(var(--accent)) 0.975 0.012 h);
+  --ex-s1: oklch(from hsl(var(--accent)) 0.95 0.025 h);
+  --ex-s2: oklch(from hsl(var(--accent)) 0.925 0.035 h);
+  --ex-s3: oklch(from hsl(var(--accent)) 0.90 0.045 h);
+}
+[data-ui="expressive"] {
+  --radius: 24px; --card-r: 32px; --win-r: 36px; --menu-r: 22px; --nav-r: 9999px; --in-r: 28px;
+  --btn-bg: var(--ex-sc); --btn-fg: var(--ex-on-sc); --btn-hover-bg: color-mix(in oklab, var(--ex-sc) 82%, var(--ex-on-sc));
+  --btn-accent-bg: hsl(var(--accent)); --btn-accent-fg: hsl(var(--accent-fg));
+  --in-bg: var(--ex-s2); --card-bg: var(--ex-s1); --win-bg: var(--ex-s1); --menu-bg: var(--ex-s2);
+  --menu-hi-bg: color-mix(in oklab, var(--ex-pc) 70%, transparent);
+  --side-bg: var(--ex-s0); --top-bg: var(--ex-s0); --player-bg: var(--ex-s2);
+  --nav-active-bg: var(--ex-pc); --nav-active-fg: var(--ex-on-pc); --nav-hover-bg: color-mix(in oklab, var(--ex-pc) 40%, transparent);
+  --row-hover: color-mix(in oklab, var(--ex-sc) 55%, transparent);
+  --rng-track: var(--ex-s3); --rng-fill: hsl(var(--accent));
+  --font: "Roboto Flex Variable", "Roboto Flex", Roboto, "Noto Sans", system-ui, sans-serif;
+  --pop-shadow: 0 10px 28px 2px rgb(0 0 0 / 0.28);
+}
+/* the page itself is tinted too, so no surface is the palette's flat grey */
+html[data-ui="expressive"] body { background-color: var(--ex-s0); }
+/* display type: very wide, very heavy (Roboto Flex's width axis), the way the expressive headers ("Your Mix") are set */
+[data-ui="expressive"] :is(h1, h2, h3) { font-stretch: 125%; font-variation-settings: "wdth" 125; font-optical-sizing: auto; }
+[data-ui="expressive"] h1 { font-size: clamp(2.6rem, 7vw, 4.6rem); line-height: 0.98; font-weight: 850; letter-spacing: -0.025em; text-transform: none; }
+[data-ui="expressive"] h2 { font-size: 1.6rem; font-weight: 760; letter-spacing: -0.01em; }
+[data-ui="expressive"] .bt-ptitle, [data-ui="expressive"] .bt-nav { font-stretch: 108%; }
+/* every button is a tonal pill; the key action (accent) is bigger and in the primary colour */
+[data-ui="expressive"] .btn { min-height: 2.9rem; padding-inline: 1.4rem; font-weight: 650; }
+[data-ui="expressive"] .btn.btn-accent { min-height: 3.2rem; padding-inline: 1.9rem; box-shadow: 0 6px 18px -4px hsl(var(--accent) / 0.55); }
+[data-ui="expressive"] .btn-ghost { --btn-bg: transparent; --btn-fg: inherit; background: transparent; }
+[data-ui="expressive"] .btn-ghost:hover { background: color-mix(in oklab, var(--ex-pc) 55%, transparent); }
+/* the sidebar and top bar are floating tonal slabs, the active page a primary-container pill */
+[data-ui="expressive"] .bt-nav { min-height: 3.2rem; padding-inline: 1.1rem; }
+[data-ui="expressive"] .bt-nav[aria-current="page"] { background: var(--ex-pc); color: var(--ex-on-pc); }
+/* covers: a big soft corner at rest that opens up to a squircle on hover (the shape morph) */
+[data-ui="expressive"] .bt-tile .bt-cover { border-radius: 22px; }
+[data-ui="expressive"] .bt-tile:hover .bt-cover { border-radius: 38px; }
+[data-ui="expressive"] .bt-tile .bt-cap-t { font-weight: 700; }
+/* the player: a floating tonal card; round tertiary transport either side of a wide primary squircle */
+[data-ui="expressive"] .bt-player { border-radius: 36px; margin: 0 0.9rem 0.7rem; background: var(--ex-s2); box-shadow: 0 8px 30px -6px rgb(0 0 0 / 0.5); }
+[data-ui="expressive"] .bt-pbar .btn-ghost:not(.bt-play) { background: var(--ex-tc); color: var(--ex-on-tc); width: 2.9rem; height: 2.9rem; min-height: 0; padding: 0; border-radius: 9999px; }
+[data-ui="expressive"] .bt-pbar .btn-ghost:not(.bt-play):hover { background: color-mix(in oklab, var(--ex-tc) 80%, var(--ex-on-tc)); }
+[data-ui="expressive"] .bt-play { flex: none; width: 3.6rem; height: 3.6rem; min-height: 0; background: hsl(var(--accent)); color: hsl(var(--accent-fg)); transition: width var(--ex-fast-ms) var(--ex-fast), border-radius var(--ex-fast-ms) var(--ex-fast), background-color var(--ex-eff-ms) var(--ex-eff), transform var(--ex-fast-ms) var(--ex-fast); }
+[data-ui="expressive"] .bt-play[data-playing] { width: 5rem; border-radius: 24px !important; }
+[data-ui="expressive"] .bt-play svg { width: 1.6rem; height: 1.6rem; }
+/* the sidebar floats as a rounded tonal slab, inset from the edges */
+[data-ui="expressive"] .bt-side.bt-shell { margin: 0.75rem 0 0.75rem 0.75rem; border-radius: 32px; background: var(--ex-s1); border: 0; padding: 0.75rem; }
+[data-ui="expressive"] .bt-side.bt-shell .bt-nav { margin-block: 1px; }

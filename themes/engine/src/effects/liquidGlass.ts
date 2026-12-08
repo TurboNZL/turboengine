@@ -55,7 +55,9 @@ export function roundedRect(px: number, py: number, hw: number, hh: number, r: n
 }
 
 /** Width of the refracting rim for a shape: bigger shapes read as thicker glass, up to a limit (the rim stays a rim: a menu is not a magnifying glass). */
-export const bezelFor = (w: number, h: number) => Math.max(8, Math.min(28, Math.min(w, h) * 0.22));
+export const bezelFor = (w: number, h: number, k = 1) => Math.max(8, Math.min(28, Math.min(w, h) * 0.22)) * k;
+/** The "real" glass setting bends the light harder (a thicker bezel). */
+const boost = () => (typeof document !== 'undefined' && document.documentElement.dataset.glass === 'real' ? 1.5 : 1);
 
 /** Convex squircle surface: height (0 at the rim, 1 on the flat top) and its slope, for t in [0, 1]. */
 export const squircle = (t: number) => {
@@ -107,7 +109,7 @@ export function rimBand(w: number, h: number, band: number, fn: (x: number, y: n
 
 /** Renders both images for one geometry. Pure apart from the canvases; `dpr` only affects the crispness of the rim. */
 export function renderLens({ w, h, r }: LensGeometry, dpr = 1): LensImages {
-  const bezel = bezelFor(w, h);
+  const bezel = bezelFor(w, h, boost());
   const radius = Math.max(0, Math.min(r, w / 2, h / 2));
   const maxD = maxDisplacement(bezel) || 1;
   const scale = maxD * 2;
@@ -261,7 +263,7 @@ function apply(el: HTMLElement, settled = false) {
   // shapes within 4 px of each other share a lens, so the many equal buttons cost one filter
   const unique = el.matches(MATERIALIZE);
   const q = (n: number) => Math.max(4, Math.round(n / 4) * 4);
-  const key = unique ? `${w}x${h}r${Math.round(radius)}` : `${q(w)}x${q(h)}r${Math.round(radius)}@${dpr}`;
+  const key = (unique ? `${w}x${h}r${Math.round(radius)}` : `${q(w)}x${q(h)}r${Math.round(radius)}@${dpr}`) + `b${boost()}`;
   const prev = applied.get(el);
   if (prev?.key === key) { clearTimeout(rebuild.get(el)); rebuild.delete(el); return; }
   // a menu or dialog whose size keeps changing (content loading in) is rebuilt once it has settled, not at every step

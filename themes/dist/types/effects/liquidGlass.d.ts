@@ -35,7 +35,7 @@ export declare function roundedRect(px: number, py: number, hw: number, hh: numb
     ny: number;
 };
 /** Width of the refracting rim for a shape: bigger shapes read as thicker glass, up to a limit (the rim stays a rim: a menu is not a magnifying glass). */
-export declare const bezelFor: (w: number, h: number) => number;
+export declare const bezelFor: (w: number, h: number, k?: number) => number;
 /** Convex squircle surface: height (0 at the rim, 1 on the flat top) and its slope, for t in [0, 1]. */
 export declare const squircle: (t: number) => {
     height: number;
