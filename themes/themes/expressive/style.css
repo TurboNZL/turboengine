@@ -215,3 +215,10 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 [data-ui="expressive"] .bt-now-transport .bt-now-play:active { border-radius: 0.75rem !important; }
 [data-ui="expressive"] .bt-now .text-2xl, [data-ui="expressive"] .bt-now h2 { font-variation-settings: "wdth" 115; }
 @media (prefers-reduced-motion: reduce) { [data-ui="expressive"] .bt-now-transport .bt-now-play { transition: none; } }
+
+/* Lists: segmented tonal rows (M3E "segmented list") — each row its own tile, 2px apart, big corners at the ends of a run. */
+[data-ui="expressive"] .bt-row:not(.bt-row-flat) { border-color: transparent !important; margin-block: 1px; background: var(--ex-s2); border-radius: 8px; }
+[data-ui="expressive"] .bt-row:not(.bt-row-flat):hover { background: color-mix(in oklab, var(--ex-s2) 82%, hsl(var(--accent))); border-radius: 18px; }
+[data-ui="expressive"] .bt-row:not(.bt-row-flat):first-child { border-top-left-radius: 24px; border-top-right-radius: 24px; }
+[data-ui="expressive"] .bt-row:not(.bt-row-flat):last-child { border-bottom-left-radius: 24px; border-bottom-right-radius: 24px; }
+[data-ui="expressive"] .bt-row:not(.bt-row-flat)[data-selected], [data-ui="expressive"] .bt-row:not(.bt-row-flat)-current { background: var(--ex-pc); color: var(--ex-on-pc); }
