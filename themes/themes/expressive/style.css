@@ -160,7 +160,7 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 [data-ui="expressive"] .bt-ptitle, [data-ui="expressive"] .bt-nav { font-stretch: 108%; }
 /* every button is a tonal pill; the key action (accent) is bigger and in the primary colour */
 [data-ui="expressive"] .btn { min-height: 2.9rem; padding-inline: 1.4rem; font-weight: 650; }
-[data-ui="expressive"] .btn.btn-accent { min-height: 3.2rem; padding-inline: 1.9rem; box-shadow: 0 6px 18px -4px hsl(var(--accent) / 0.55); }
+[data-ui="expressive"] .btn.btn-accent { min-height: 3.2rem; padding-inline: 1.9rem; }
 [data-ui="expressive"] .btn-ghost { --btn-bg: transparent; --btn-fg: inherit; background: transparent; }
 [data-ui="expressive"] .btn-ghost:hover { background: color-mix(in oklab, var(--ex-pc) 55%, transparent); }
 /* the sidebar and top bar are floating tonal slabs, the active page a primary-container pill */
