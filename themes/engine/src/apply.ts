@@ -4,6 +4,7 @@ import { effectiveUi } from './device.ts';
 import { applyTheme } from './theme.ts';
 import { applyWallpaper } from './wallpaper.ts';
 import { syncEffects } from './effects/index.ts';
+import { supportsLens } from './effects/liquidGlass.ts';
 import { ensureFonts } from './fonts.ts';
 
 /** Applies the whole look (colour palette, UI style, glass, wallpaper) to the page. Cheap enough to call on every change. */
@@ -13,7 +14,8 @@ export function applyAppearance(a: Appearance) {
   const d = config().defaults;
   const ui = effectiveUi(a.ui);
   root.dataset.ui = isUiStyle(ui) ? ui : d.ui;
-  root.dataset.glass = a.glass === 'clear' || a.glass === 'regular' ? a.glass : 'real';
+  // water glass (WebGL) needs a pointer-driven Chromium with WebGL2: phones and webviews get the real-glass look instead
+  root.dataset.glass = a.glass === 'clear' || a.glass === 'regular' ? a.glass : a.glass === 'water' && supportsLens() && !!document.createElement('canvas').getContext('webgl2') ? 'water' : 'real';
   ensureFonts(root.dataset.ui);
   syncEffects(root.dataset.ui);
   applyWallpaper(a.theme, { enabled: !!a.wallpaper, darkness: a.wallpaperDarkness ?? 0.3, custom: !!a.wallpaperCustom });
