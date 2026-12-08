@@ -222,3 +222,7 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 [data-ui="expressive"] .bt-row:not(.bt-row-flat):first-child { border-top-left-radius: 24px; border-top-right-radius: 24px; }
 [data-ui="expressive"] .bt-row:not(.bt-row-flat):last-child { border-bottom-left-radius: 24px; border-bottom-right-radius: 24px; }
 [data-ui="expressive"] .bt-row:not(.bt-row-flat)[data-selected], [data-ui="expressive"] .bt-row:not(.bt-row-flat)-current { background: var(--ex-pc); color: var(--ex-on-pc); }
+
+/* Grid cards: larger, softer cover corners (M3E album tiles). */
+[data-ui="expressive"] .bt-tile .bt-cover:not([data-kind="artist"]) { border-radius: 28px; transition: border-radius var(--ex-def-ms) var(--ex-def); }
+[data-ui="expressive"] .bt-tile:hover .bt-cover:not([data-kind="artist"]) { border-radius: 20px; }
