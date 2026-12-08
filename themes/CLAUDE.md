@@ -22,8 +22,8 @@ One look for all of the owner's apps (TurboNZL, GitHub). Two halves, on purpose:
 | Drop-downs | **Never a native `<select>`** (the OS draws its list; no look can restyle it). `engine/src/select.ts` (`enhanceSelect`, `enhanceSelects`, exported) hides every `select.input` behind a button and a `.bt-menu` list; CSS in `base.css` (`.themed-select`, `.ts-*`). The picker element uses it. `verify-looks.mjs` fails on a visible native select. Source: TurboKeep `Select.tsx` / TurboCut `themedSelect.ts`, moved here 2026-10-20 after the picker itself shipped native selects. |
 | Engine vs theme | A new scripted effect, a new hook class in `base.css`, or a new theme.json field needs an engine release (and maybe an `API_VERSION` bump). Everything else is a theme change. |
 
-## The open pack
-`../themes-open/` is a generated, stripped-down copy of this package for apps that are sold (no brand names or trade dress; see its README). It is built by this package's scripts with `TURBOTHEMES_SRC=../themes-open`. A new theme here is not in the open pack unless `themes-open/make.py` lists it.
+## The open pack (DELETED 2026-12-08)
+`../themes-open/` was a generated, stripped-down copy of this package for apps that are sold (no brand names or trade dress; see its README). It is built by this package's scripts with `TURBOTHEMES_SRC=../themes-open`. A new theme here is not in the open pack unless `themes-open/make.py` lists it.
 
 ## Layout
 ```
@@ -75,3 +75,5 @@ Commands: `pnpm install`, `pnpm test`, `pnpm typecheck`, `pnpm build`, `pnpm dev
 - **Everything else moved to the pack `../themes-more/`** (54 folders: Windows, macOS, GNOME, KDE, One UI, Fortnite, Minecraft, editors, the other colour palettes...). It is a normal theme pack built by `pnpm build:pack` into `themes-more/dist` (CI commits it). `holo`, `material`, `genius`, `pipboy` in the pack hold only the half the app does not already have (a pack cannot repeat ids). The old open pack (`../themes-open`) is stale and unused (no open/full split any more).
 - **Theme packs** (`engine/src/pack.ts`, `packCss.ts`, `docs/PACKS.md`): `engine.packs.add('owner/repo[/folder]')` downloads a built bundle from a public repo, checks checksum + structure + clashing ids, and for untrusted owners the restricted CSS subset. **`TRUSTED_OWNERS = ['TurboNZL']`**: our packs skip the CSS limits. Packs only add; they never change defaults. Stored under `<prefix>.packs`; re-applied after every theme update. Tested with a faked fetch against the real built pack; never run against real GitHub.
 - Looks are named after the design, not the product or colour.
+
+- **Dark is the default and "Match this device" is gone (2026-12-08, owner)**: no `auto` choice in the pickers. A saved or passed `auto` (old installs) resolves to `config.defaults` (Liquid Glass + TurboMusic dark) in `effectiveTheme/effectiveUi`; `start()` without a look and `picker.resetLook()` use `defaultLook()`. Nothing follows the OS unless the user picks "System". `themes-open/` is deleted.

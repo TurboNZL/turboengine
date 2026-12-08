@@ -45,7 +45,8 @@ describe('start', () => {
     expect(root.dataset.ui).toBe('ytmusic');
     expect(root.dataset.glass).toBe('clear');
     expect(root.style.getPropertyValue('--bg')).toMatch(/^\d+ \d+% [\d.]+%$/);
-    expect(t.listThemes().slice(0, 2).map((x) => x.id)).toEqual(['auto', 'system']);
+    expect(t.listThemes()[0].id).toBe('system');
+    expect(t.listThemes().some((x) => x.id === 'auto')).toBe(false);
   });
 
   it('falls back to the defaults for ids the themes do not have, and clears the colours of an own palette', async () => {
@@ -56,11 +57,12 @@ describe('start', () => {
     expect(document.documentElement.dataset.theme).toBe('turbomusic');
   });
 
-  it('"auto" becomes the look of the device and "system" follows light and dark', async () => {
+  it('an old "auto" becomes the default look and "system" follows light and dark', async () => {
     vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('dark'), addEventListener() {}, removeEventListener() {} }));
     const t = await launch();
     const engine = t.start({ appearance: { theme: 'auto', ui: 'auto' }, autoUpdate: false, fonts: 'none' });
-    expect(['liquid']).toContain(document.documentElement.dataset.ui);
+    expect(document.documentElement.dataset.ui).toBe('liquid');
+    expect(document.documentElement.dataset.theme).toBe('turbomusic');
     engine.apply({ theme: 'system', ui: 'liquid' });
     expect(document.documentElement.dataset.theme).toBe('turbomusic');
     vi.stubGlobal('matchMedia', (q: string) => ({ matches: !q.includes('dark'), addEventListener() {}, removeEventListener() {} }));

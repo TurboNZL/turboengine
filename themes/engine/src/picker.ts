@@ -2,7 +2,7 @@ import type { Appearance, DeviceLook, StyleDef } from './types.ts';
 import type { TurboThemes } from './index.ts';
 import type { UpdateResult } from './updater.ts';
 import { getPalette, getRevision, listStyles, listThemes, subscribe as onCatalog } from './catalog.ts';
-import { deviceLook } from './device.ts';
+import { defaultLook, deviceLook, effectiveUi } from './device.ts';
 import { resolveTheme } from './theme.ts';
 import { tokens } from './palette.ts';
 import { clearCustomWallpaper, getCustomImage, saveCustomWallpaper } from './wallpaper.ts';
@@ -116,7 +116,7 @@ export function createPicker(engine: TurboThemes, o: PickerOptions = {}): Picker
     matchingTheme(styleId) {
       const a = engine.appearance();
       const id = styleId ?? a.ui;
-      const m = listStyles().find((s) => s.id === (id === 'auto' ? deviceLook().ui : id)) as StyleDef | undefined;
+      const m = listStyles().find((s) => s.id === effectiveUi(id)) as StyleDef | undefined;
       const mt = m?.matching;
       if (!mt) return null;
       return resolveTheme(a.theme).dark ? mt.dark ?? mt.light : mt.light;
@@ -132,7 +132,7 @@ export function createPicker(engine: TurboThemes, o: PickerOptions = {}): Picker
     checkForUpdates: () => engine.update(),
     version: () => engine.version(),
     resetThemes() { engine.resetToBuiltin(); emit(); },
-    resetLook() { self.set({ theme: 'auto', ui: 'auto', glass: 'regular', wallpaper: false }); },
+    resetLook() { self.set({ ...defaultLook(), glass: 'regular', wallpaper: false }); },
   };
   return self;
 }

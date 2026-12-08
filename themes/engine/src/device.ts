@@ -39,7 +39,10 @@ export const resetDeviceLook = () => { cached = null; };
 
 export const prefersDark = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches;
 
-/** Resolves "auto" in the style setting to a real style. */
-export const effectiveUi = (ui: string): string => (ui === 'auto' ? deviceLook().ui : ui);
-/** Resolves "auto" in the colour setting to a real palette (light or dark by the device's setting). */
-export const effectiveTheme = (theme: string): string => { if (theme !== 'auto') return theme; const l = deviceLook(); return prefersDark() ? l.dark : l.light; };
+/** Old saved settings may still say "auto" (it was "Match this device"). It now means the default look: Liquid Glass, TurboMusic dark. */
+export const effectiveUi = (ui: string): string => (ui === 'auto' ? config().defaults.ui : ui);
+export const effectiveTheme = (theme: string): string => (theme === 'auto' ? config().defaults.theme : theme);
+/** The look a fresh install starts with and "reset" returns to: Liquid Glass in TurboMusic dark. Never depends on the device. */
+export const defaultLook = (): { theme: string; ui: string } => {
+  try { const d = config().defaults; return { theme: d.theme, ui: d.ui }; } catch { return { theme: 'turbomusic', ui: 'liquid' }; }
+};

@@ -20,9 +20,9 @@ describe('persistence', () => {
     expect(engine.appearance()).toMatchObject({ theme: 'amoled', ui: 'spotify' }); // saved beats the default
     expect(document.documentElement.dataset.ui).toBe('spotify');
   });
-  it('starts on "auto" when nothing is given', async () => {
+  it('starts on the dark default when nothing is given', async () => {
     const { engine } = await launch({ persist: true });
-    expect(engine.appearance()).toMatchObject({ theme: 'auto', ui: 'auto' });
+    expect(engine.appearance()).toMatchObject({ theme: 'turbomusic', ui: 'liquid' });
   });
   it('keeps nothing unless asked (the app may keep the choice itself)', async () => {
     const { engine } = await launch({ appearance: { theme: 'mocha', ui: 'liquid' } });
@@ -36,12 +36,12 @@ describe('the headless picker', () => {
     const { picker } = await launch({ appearance: { theme: 'mocha', ui: 'liquid' } });
     const groups = picker.themes();
     expect(groups.map((g) => g.id)).toEqual(['device', 'own', 'colour', 'inspired', 'platform']);
-    expect(groups[0].items.map((i) => i.id)).toEqual(['auto', 'system']);
+    expect(groups[0].items.map((i) => i.id)).toEqual(['system']);
     expect(groups[1].items.map((i) => i.id)).toEqual(['turbomusic', 'turbopantry', 'turbomusic-light', 'turbopantry-light']);
     const nord = groups.flatMap((g) => g.items).find((i) => i.id === 'mocha')!;
     expect(nord.colors?.bg).toMatch(/^hsl\(/);
     expect(picker.themes('light').flatMap((g) => g.items).every((i) => i.dark !== true)).toBe(true);
-    expect(picker.styles()[0]).toMatchObject({ id: 'auto', isAuto: true });
+    expect(picker.styles().some((s) => s.id === 'auto')).toBe(false);
   });
 
   it('changes and keeps parts of the look, and tells subscribers', async () => {
@@ -91,10 +91,10 @@ describe('the headless picker', () => {
     expect(seen).toHaveBeenCalled();
   });
 
-  it('resets the look to the device', async () => {
+  it('resets the look to the default', async () => {
     const { picker } = await launch({ appearance: { theme: 'mocha', ui: 'ytmusic', wallpaper: true } });
     picker.resetLook();
-    expect(picker.getState().appearance).toMatchObject({ theme: 'auto', ui: 'auto', wallpaper: false });
+    expect(picker.getState().appearance).toMatchObject({ theme: 'turbomusic', ui: 'liquid', wallpaper: false });
   });
 });
 

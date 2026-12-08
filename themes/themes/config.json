@@ -10,24 +10,12 @@
   "choices": {
     "theme": [
       {
-        "id": "auto",
-        "label": "Match this device",
-        "note": "The palette of your device's own look, light or dark by its setting"
-      },
-      {
         "id": "system",
         "label": "System",
         "note": "Follows your device"
       }
     ],
-    "ui": [
-      {
-        "id": "auto",
-        "label": "Match this device",
-        "description": "Picks the look of the device you are on: Windows 11, macOS, Material (Android, Chromebooks), One UI (Samsung), the iOS palette on iPhones and iPads, GNOME/Yaru, or KDE Breeze on Linux. Follows the device's light or dark setting.",
-        "font": "system-ui"
-      }
-    ]
+    "ui": []
   },
   "fallbackDevice": {
     "name": "Liquid Glass",

@@ -5,11 +5,11 @@
  *
  *   import { start } from 'turbothemes';
  *   import 'turbothemes/base.css';
- *   const themes = start({ appearance: { theme: 'auto', ui: 'auto' } });
+ *   const themes = start({ appearance: { theme: 'turbomusic', ui: 'liquid' } });
  */
 import type { Appearance, DeviceInfo } from './types.ts';
 import { setOptions, type Options } from './options.ts';
-import { setHostInfo } from './device.ts';
+import { defaultLook, setHostInfo } from './device.ts';
 import { BUILTIN, bundleSource, currentBundle, forgetStored, installBundle, loadStored, reinstall } from './bundle.ts';
 import { installPack, listPacks, parsePackRef, removePack, type PackInfo, type PackResult } from './pack.ts';
 import { applyAppearance, watchSystemTheme } from './apply.ts';
@@ -92,9 +92,9 @@ export function start(o: StartOptions = {}): TurboThemes {
   if (stored) installBundle(stored, 'downloaded'); else installBundle(BUILTIN, 'builtin');
   persisting = !!o.persist;
   const saved = persisting ? readSaved() : null;
-  const initial = saved ?? o.appearance ?? (persisting ? { theme: 'auto', ui: 'auto' } : undefined);
+  const initial = saved ?? o.appearance ?? (persisting ? defaultLook() : undefined);
   if (initial) { last = initial; applyAppearance(initial); }
-  if (typeof window !== 'undefined') watchSystemTheme(() => last ?? { theme: 'auto', ui: 'auto' });
+  if (typeof window !== 'undefined') watchSystemTheme(() => last ?? defaultLook());
   if (!subscribed) { subscribed = true; subscribe(() => { if (last) applyAppearance(last); }); }
 
   const update = async (): Promise<UpdateResult> => {
@@ -116,7 +116,7 @@ export function start(o: StartOptions = {}): TurboThemes {
       if (persisting) safeSet(storageKey('appearance'), JSON.stringify(a));
       appearanceListeners.forEach((fn) => fn(a));
     },
-    appearance: () => last ?? { theme: 'auto', ui: 'auto' },
+    appearance: () => last ?? defaultLook(),
     preview(a) { const t = a ?? last; if (t) applyAppearance(t); },
     onAppearance(fn) { appearanceListeners.add(fn); return () => { appearanceListeners.delete(fn); }; },
     picker: () => createPicker(engine),

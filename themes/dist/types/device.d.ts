@@ -10,7 +10,11 @@ export declare function setHostInfo(info: Partial<DeviceInfo>): void;
 export declare function deviceLook(): DeviceLook;
 export declare const resetDeviceLook: () => void;
 export declare const prefersDark: () => boolean;
-/** Resolves "auto" in the style setting to a real style. */
+/** Old saved settings may still say "auto" (it was "Match this device"). It now means the default look: Liquid Glass, TurboMusic dark. */
 export declare const effectiveUi: (ui: string) => string;
-/** Resolves "auto" in the colour setting to a real palette (light or dark by the device's setting). */
 export declare const effectiveTheme: (theme: string) => string;
+/** The look a fresh install starts with and "reset" returns to: Liquid Glass in TurboMusic dark. Never depends on the device. */
+export declare const defaultLook: () => {
+    theme: string;
+    ui: string;
+};
