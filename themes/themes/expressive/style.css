@@ -63,19 +63,17 @@
 [data-ui="expressive"] .bt-btngroup > .btn:active { padding-inline: 1.55rem; border-radius: 12px !important; }
 [data-ui="expressive"] .bt-btngroup > .btn:last-child:active { padding-inline: 0.7rem !important; }
 /* sliders: a thick track in two parts with a gap around a narrow vertical handle (the expressive slider) */
-[data-ui="expressive"] .bt-range { --rng-h: 1rem; }
-[data-ui="expressive"] .bt-range::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--rng-fill) 0 calc(var(--p, 0%) - 0.5rem), transparent calc(var(--p, 0%) - 0.5rem) calc(var(--p, 0%) + 0.5rem), var(--rng-track) calc(var(--p, 0%) + 0.5rem)); border-radius: 9999px; }
-[data-ui="expressive"] .bt-range::-moz-range-track { background: linear-gradient(to right, var(--rng-fill) 0 calc(var(--p, 0%) - 0.5rem), transparent calc(var(--p, 0%) - 0.5rem) calc(var(--p, 0%) + 0.5rem), var(--rng-track) calc(var(--p, 0%) + 0.5rem)); border-radius: 9999px; }
-[data-ui="expressive"] .bt-range::-webkit-slider-thumb { transition: height var(--ex-fast-ms) var(--ex-fast); }
-[data-ui="expressive"] .bt-range:active::-webkit-slider-thumb { height: 2rem; width: 0.2rem; }
+[data-ui="expressive"] .bt-range { --rng-h: 1rem; --d: 0.5rem; --x: clamp(var(--d), var(--p, 0%), calc(100% - var(--d))); }
+[data-ui="expressive"] .bt-range::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--rng-fill) 0 calc(var(--x) - var(--d) - 0.3rem), transparent calc(var(--x) - var(--d) - 0.3rem) calc(var(--x) + var(--d) + 0.3rem), var(--rng-track) calc(var(--x) + var(--d) + 0.3rem)); border-radius: 9999px; }
+[data-ui="expressive"] .bt-range::-moz-range-track { background: linear-gradient(to right, var(--rng-fill) 0 calc(var(--x) - var(--d) - 0.3rem), transparent calc(var(--x) - var(--d) - 0.3rem) calc(var(--x) + var(--d) + 0.3rem), var(--rng-track) calc(var(--x) + var(--d) + 0.3rem)); border-radius: 9999px; }
 /* the playback bar is the wavy progress indicator: the played part waves (and stops waving while paused), a gap, a vertical handle, a gap, the flat rest */
 [data-ui="expressive"] .bt-range[aria-label="Seek"] { --rng-h: 1.1rem; --gap: 0.45rem; }
 [data-ui="expressive"] .bt-range[aria-label="Seek"]::-webkit-slider-runnable-track {
-  background: linear-gradient(to right, var(--rng-fill) calc(var(--p, 0%) - var(--gap)), transparent calc(var(--p, 0%) - var(--gap)) calc(var(--p, 0%) + var(--gap)), var(--rng-track) calc(var(--p, 0%) + var(--gap)));
+  background: linear-gradient(to right, var(--rng-fill) calc(var(--x) - var(--gap)), transparent calc(var(--x) - var(--gap)) calc(var(--x) + var(--gap)), var(--rng-track) calc(var(--x) + var(--gap)));
   border-radius: 0;
   /* top layer: the flat rest, drawn as a 4px line after the gap; lower layers: the wave tile kept to the played part */
-  -webkit-mask-image: linear-gradient(to right, transparent calc(var(--p, 0%) + var(--gap)), #000 calc(var(--p, 0%) + var(--gap))), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='18'%3E%3Cpath d='M-14 9 Q-7 2 0 9 T14 9 T28 9 T42 9' fill='none' stroke='black' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E"), linear-gradient(to right, #000 calc(var(--p, 0%) - var(--gap)), transparent calc(var(--p, 0%) - var(--gap)));
-  mask-image: linear-gradient(to right, transparent calc(var(--p, 0%) + var(--gap)), #000 calc(var(--p, 0%) + var(--gap))), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='18'%3E%3Cpath d='M-14 9 Q-7 2 0 9 T14 9 T28 9 T42 9' fill='none' stroke='black' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E"), linear-gradient(to right, #000 calc(var(--p, 0%) - var(--gap)), transparent calc(var(--p, 0%) - var(--gap)));
+  -webkit-mask-image: linear-gradient(to right, transparent calc(var(--x) + var(--gap)), #000 calc(var(--x) + var(--gap))), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='18'%3E%3Cpath d='M-14 9 Q-7 2 0 9 T14 9 T28 9 T42 9' fill='none' stroke='black' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E"), linear-gradient(to right, #000 calc(var(--x) - var(--gap)), transparent calc(var(--x) - var(--gap)));
+  mask-image: linear-gradient(to right, transparent calc(var(--x) + var(--gap)), #000 calc(var(--x) + var(--gap))), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='18'%3E%3Cpath d='M-14 9 Q-7 2 0 9 T14 9 T28 9 T42 9' fill='none' stroke='black' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E"), linear-gradient(to right, #000 calc(var(--x) - var(--gap)), transparent calc(var(--x) - var(--gap)));
   mask-size: 100% 4px, 28px 100%, 100% 100%;
   mask-repeat: no-repeat, repeat-x, no-repeat;
   mask-position: 0 center, 0 0, 0 0;
@@ -83,9 +81,9 @@
   -webkit-mask-composite: source-over, source-in;
   animation: ex-wave 1.2s linear infinite;
 }
-[data-ui="expressive"] .bt-range[aria-label="Seek"] { --gap: 0.55rem; background: radial-gradient(circle 0.45rem at var(--p, 0%) 50%, var(--rng-fill) 0 98%, transparent) center / 100% 1.6rem no-repeat; transition: background-size var(--ex-fast-ms) var(--ex-fast); }
-[data-ui="expressive"] .bt-range[aria-label="Seek"]:active { background: radial-gradient(circle 0.62rem at var(--p, 0%) 50%, var(--rng-fill) 0 98%, transparent) center / 100% 1.6rem no-repeat; }
-[data-ui="expressive"] .bt-range[aria-label="Seek"]::-webkit-slider-thumb { width: 0.9rem; height: 1.6rem; margin-top: calc((1.1rem - 1.6rem) / 2); background: transparent; box-shadow: none; border: 0; }
+[data-ui="expressive"] .bt-range[aria-label="Seek"] { --gap: 0.55rem; --d: 0.45rem; background: radial-gradient(circle var(--d) at var(--x) 50%, var(--rng-fill) 0 98%, transparent) center / 100% 1.6rem no-repeat; }
+[data-ui="expressive"] .bt-range[aria-label="Seek"]:active { --d: 0.62rem; }
+[data-ui="expressive"] .bt-range[aria-label="Seek"]::-webkit-slider-thumb { width: 0; height: 1.6rem; margin-top: calc((1.1rem - 1.6rem) / 2); background: transparent; box-shadow: none; border: 0; }
 [data-ui="expressive"] .bt-range[aria-label="Seek"]::-moz-range-track { background: var(--rng-fill); }
 /* cards, tiles and menu rows move on the default spatial spring */
 [data-ui="expressive"] .bt-tile .bt-cover { transition: border-radius var(--ex-def-ms) var(--ex-def); }
@@ -225,12 +223,12 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 [data-ui="expressive"] .bt-tile .bt-cover:not([data-kind="artist"]) { border-radius: 28px; transition: border-radius var(--ex-def-ms) var(--ex-def); }
 [data-ui="expressive"] .bt-tile:hover .bt-cover:not([data-kind="artist"]) { border-radius: 20px; }
 
-/* Other sliders (volume, EQ...): a round dot handle like the seek bar, not a vertical line. */
-[data-ui="expressive"] .bt-range:not([aria-label="Seek"]):not(.bt-range-v)::-webkit-slider-thumb { width: 1.1rem; height: 1.1rem; border-radius: 9999px; margin-top: calc((var(--rng-h) - 1.1rem) / 2); background: var(--rng-fill); box-shadow: none; }
-[data-ui="expressive"] .bt-range:not([aria-label="Seek"]):not(.bt-range-v):active::-webkit-slider-thumb { width: 1.4rem; height: 1.4rem; margin-top: calc((var(--rng-h) - 1.4rem) / 2); }
-[data-ui="expressive"] .bt-range:not([aria-label="Seek"]):not(.bt-range-v)::-moz-range-thumb { width: 1.1rem; height: 1.1rem; border-radius: 9999px; border: 0; background: var(--rng-fill); }
-
-/* Vertical sliders (equalizer bands): fill grows from the bottom to a round handle, with a gap around it. */
+/* Other sliders (volume, EQ...): a round dot like the seek bar. The dot is a background on the input at the SAME position the fill uses (--x), and the native thumb is zero-width, so
+   the handle can never drift from the value (a real thumb travels half its own width less than the track, which is why it used to lag). */
+[data-ui="expressive"] .bt-range:not([aria-label="Seek"]):not(.bt-range-v) { --d: 0.55rem; background: radial-gradient(circle var(--d) at var(--x) 50%, var(--rng-fill) 0 98%, transparent) center / 100% 1.6rem no-repeat; }
+[data-ui="expressive"] .bt-range:not([aria-label="Seek"]):not(.bt-range-v):active { --d: 0.72rem; }
+[data-ui="expressive"] .bt-range:not(.bt-range-v)::-webkit-slider-thumb { width: 0; height: 1.6rem; margin-top: calc((var(--rng-h) - 1.6rem) / 2); background: transparent; box-shadow: none; border: 0; }
+[data-ui="expressive"] .bt-range:not(.bt-range-v)::-moz-range-thumb { width: 0; height: 1.6rem; background: transparent; border: 0; }
 [data-ui="expressive"] .bt-range-v { --rng-h: 1rem; }
 [data-ui="expressive"] .bt-range-v::-webkit-slider-runnable-track { height: auto; width: var(--rng-h); border-radius: 9999px; background: linear-gradient(to top, var(--rng-fill) 0 calc(var(--p, 50%) - 0.7rem), transparent calc(var(--p, 50%) - 0.7rem) calc(var(--p, 50%) + 0.7rem), var(--rng-track) calc(var(--p, 50%) + 0.7rem) 100%); }
 [data-ui="expressive"] .bt-range-v::-moz-range-track { height: auto; width: var(--rng-h); border-radius: 9999px; background: linear-gradient(to top, var(--rng-fill) 0 calc(var(--p, 50%) - 0.7rem), transparent calc(var(--p, 50%) - 0.7rem) calc(var(--p, 50%) + 0.7rem), var(--rng-track) calc(var(--p, 50%) + 0.7rem) 100%); }
@@ -270,10 +268,10 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
    runs one last cycle, then stops (a cycle is a whole period, so the end frame matches the start). */
 [data-ui="expressive"] .bt-range[aria-label="Seek"]::-webkit-slider-runnable-track {
   --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='18'%3E%3Cpath d='M-14 9 Q-7 2 0 9 T14 9 T28 9 T42 9' fill='none' stroke='black' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E");
-  -webkit-mask-image: linear-gradient(to right, transparent calc(var(--p, 0%) + var(--gap)), #000 calc(var(--p, 0%) + var(--gap))), linear-gradient(#000, #000), var(--wave), linear-gradient(to right, #000 calc(var(--p, 0%) - var(--gap)), transparent calc(var(--p, 0%) - var(--gap)));
-  mask-image: linear-gradient(to right, transparent calc(var(--p, 0%) + var(--gap)), #000 calc(var(--p, 0%) + var(--gap))), linear-gradient(#000, #000), var(--wave), linear-gradient(to right, #000 calc(var(--p, 0%) - var(--gap)), transparent calc(var(--p, 0%) - var(--gap)));
-  mask-size: 100% 4px, calc(var(--p, 0%) - var(--gap)) 0px, 28px 100%, 100% 100%;
-  -webkit-mask-size: 100% 4px, calc(var(--p, 0%) - var(--gap)) 0px, 28px 100%, 100% 100%;
+  -webkit-mask-image: linear-gradient(to right, transparent calc(var(--x) + var(--gap)), #000 calc(var(--x) + var(--gap))), linear-gradient(#000, #000), var(--wave), linear-gradient(to right, #000 calc(var(--x) - var(--gap)), transparent calc(var(--x) - var(--gap)));
+  mask-image: linear-gradient(to right, transparent calc(var(--x) + var(--gap)), #000 calc(var(--x) + var(--gap))), linear-gradient(#000, #000), var(--wave), linear-gradient(to right, #000 calc(var(--x) - var(--gap)), transparent calc(var(--x) - var(--gap)));
+  mask-size: 100% 4px, calc(var(--x) - var(--gap)) 0px, 28px 100%, 100% 100%;
+  -webkit-mask-size: 100% 4px, calc(var(--x) - var(--gap)) 0px, 28px 100%, 100% 100%;
   mask-repeat: no-repeat, no-repeat, repeat-x, no-repeat;
   -webkit-mask-repeat: no-repeat, no-repeat, repeat-x, no-repeat;
   mask-position: 0 center, 0 center, 0 center, 0 0;
@@ -284,8 +282,8 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
   animation: ex-wave 1.2s linear infinite;
 }
 [data-ui="expressive"] .bt-range[aria-label="Seek"]:not([data-playing])::-webkit-slider-runnable-track {
-  mask-size: 100% 4px, calc(var(--p, 0%) - var(--gap)) 4px, 28px 0.5px, 100% 100%;
-  -webkit-mask-size: 100% 4px, calc(var(--p, 0%) - var(--gap)) 4px, 28px 0.5px, 100% 100%;
+  mask-size: 100% 4px, calc(var(--x) - var(--gap)) 4px, 28px 0.5px, 100% 100%;
+  -webkit-mask-size: 100% 4px, calc(var(--x) - var(--gap)) 4px, 28px 0.5px, 100% 100%;
   animation: ex-wave 1.2s linear 1;
 }
 @keyframes ex-wave { to { mask-position: 0 center, 0 center, 28px center, 0 0; -webkit-mask-position: 0 center, 0 center, 28px center, 0 0; } }
@@ -325,3 +323,47 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 }
 [data-ui="expressive"][data-layout="dock"] .bt-player { margin: 0 8px 2px; border-radius: 28px 28px 8px 8px; }
 [data-ui="expressive"][data-layout="dock"] .bt-tabbar { margin: 0 8px 8px; border-radius: 8px 8px 28px 28px; box-shadow: none; background: var(--ex-s2); }
+
+/* ======================================================================================================
+   Material Web version (Version > "Material Web", stored as data-glass="real", the testing channel).
+   Buttons, state layers, elevation and shape follow github.com/material-components/material-web (baseline Material 3 tokens: md-filled-button,
+   md-filled-tonal-button, md-outlined-button, md-text-button, md-elevation, md-focus-ring). Those components are Lit custom elements, so what is ported is their
+   tokens and states as CSS on our hook classes: 40px high, full-round corners that DO NOT morph, label-large type, a state layer of 8% on hover, 10% on focus
+   and press drawn over the container, elevation level 1 on hover for filled buttons, and the standard easing (cubic-bezier(0.2, 0, 0, 1)).
+   ====================================================================================================== */
+[data-ui="expressive"][data-glass="real"] {
+  --mw-ease: cubic-bezier(0.2, 0, 0, 1);
+  --mw-e1: 0 1px 2px rgb(0 0 0 / 0.3), 0 1px 3px 1px rgb(0 0 0 / 0.15);
+  --mw-e2: 0 1px 2px rgb(0 0 0 / 0.3), 0 2px 6px 2px rgb(0 0 0 / 0.15);
+}
+[data-ui="expressive"][data-glass="real"] .btn {
+  --ex-r: 20px; border-radius: 20px; min-height: 40px; height: 40px; padding: 0 24px; font-size: 14px; font-weight: 500; letter-spacing: 0.1px; line-height: 20px;
+  background: var(--ex-sc); color: var(--ex-on-sc); border: 0; box-shadow: none; transform: none;
+  transition: box-shadow 280ms var(--mw-ease), background-color 280ms var(--mw-ease), color 280ms var(--mw-ease), border-radius 0ms;
+}
+[data-ui="expressive"][data-glass="real"] .btn.btn-accent { background: hsl(var(--accent)); color: hsl(var(--accent-fg)); }
+[data-ui="expressive"][data-glass="real"] .btn.btn-ghost { background: transparent; color: hsl(var(--accent)); padding: 0 12px; }
+[data-ui="expressive"][data-glass="real"] .btn.btn-ghost:is(.btn-icon, [aria-label]):not(:has(span)) { padding: 0; width: 40px; border-radius: 20px; }
+/* state layers: the content colour at 8% (hover), 10% (focus, pressed), drawn as an overlay inside the container */
+[data-ui="expressive"][data-glass="real"] .btn:hover { border-radius: 20px; transform: none; box-shadow: inset 0 0 0 99rem color-mix(in srgb, currentColor 8%, transparent); }
+[data-ui="expressive"][data-glass="real"] .btn:focus-visible { box-shadow: inset 0 0 0 99rem color-mix(in srgb, currentColor 10%, transparent); outline: 3px solid hsl(var(--accent)); outline-offset: 2px; }
+[data-ui="expressive"][data-glass="real"] .btn:active { border-radius: 20px; transform: none; box-shadow: inset 0 0 0 99rem color-mix(in srgb, currentColor 10%, transparent); }
+[data-ui="expressive"][data-glass="real"] .btn.btn-accent:hover { box-shadow: var(--mw-e1), inset 0 0 0 99rem color-mix(in srgb, currentColor 8%, transparent); }
+[data-ui="expressive"][data-glass="real"] .btn.btn-accent:active { box-shadow: inset 0 0 0 99rem color-mix(in srgb, currentColor 10%, transparent); }
+[data-ui="expressive"][data-glass="real"] .btn:is([aria-pressed="true"], .is-on) { border-radius: 20px; background: hsl(var(--accent)); color: hsl(var(--accent-fg)) !important; }
+[data-ui="expressive"][data-glass="real"] .btn:disabled { opacity: 1; background: color-mix(in srgb, hsl(var(--fg)) 12%, transparent); color: color-mix(in srgb, hsl(var(--fg)) 38%, transparent); box-shadow: none; }
+/* groups stay connected but use material-web's flat 12px inner corners */
+[data-ui="expressive"][data-glass="real"] .bt-btngroup > .btn { border-radius: 4px !important; }
+[data-ui="expressive"][data-glass="real"] .bt-btngroup > .btn:first-child { border-radius: 20px 4px 4px 20px !important; }
+[data-ui="expressive"][data-glass="real"] .bt-btngroup > .btn:last-child { border-radius: 4px 20px 20px 4px !important; }
+[data-ui="expressive"][data-glass="real"] .bt-btngroup > .btn:hover, [data-ui="expressive"][data-glass="real"] .bt-btngroup > .btn:active { border-radius: 4px !important; }
+[data-ui="expressive"][data-glass="real"] .bt-btngroup > .btn:first-child:hover, [data-ui="expressive"][data-glass="real"] .bt-btngroup > .btn:first-child:active { border-radius: 20px 4px 4px 20px !important; }
+[data-ui="expressive"][data-glass="real"] .bt-btngroup > .btn:last-child:hover, [data-ui="expressive"][data-glass="real"] .bt-btngroup > .btn:last-child:active { border-radius: 4px 20px 20px 4px !important; }
+/* nav: material-web's navigation item has a 56x32 pill indicator (corner 16) that fills on hover with the same state layer */
+[data-ui="expressive"][data-glass="real"] .bt-nav { border-radius: 28px; transition: background-color 280ms var(--mw-ease); }
+[data-ui="expressive"][data-glass="real"] .bt-nav:hover { border-radius: 28px; }
+[data-ui="expressive"][data-glass="real"] .bt-nav:active { border-radius: 28px; }
+/* the play button keeps one shape: a 56px FAB-like circle with elevation, no circle<->squircle morph */
+[data-ui="expressive"][data-glass="real"] .bt-play, [data-ui="expressive"][data-glass="real"] .bt-play:hover, [data-ui="expressive"][data-glass="real"] .bt-play:active, [data-ui="expressive"][data-glass="real"] .bt-play[data-playing] { border-radius: 16px !important; transform: none; box-shadow: var(--mw-e1); transition: box-shadow 280ms var(--mw-ease); }
+[data-ui="expressive"][data-glass="real"] .bt-play:hover { box-shadow: var(--mw-e2); }
+[data-ui="expressive"][data-glass="real"] .card { transition: box-shadow 280ms var(--mw-ease); }

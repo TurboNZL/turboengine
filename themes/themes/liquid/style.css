@@ -249,7 +249,10 @@ html[data-ui="liquid"] ::selection { background: hsl(var(--accent) / 0.4); }
 }
 :is(html, div)[data-ui="liquid"] .bt-range:active::-webkit-slider-thumb {
   transform: scale(1.2);
-  box-shadow: 0 6px 16px rgb(0 0 0 / 0.32), inset 0 1.5px 0 rgb(255 255 255 / 0.95), inset 0 -2px 5px rgb(120 130 160 / 0.2);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.34), rgb(255 255 255 / 0.1));
+  -webkit-backdrop-filter: blur(0.5px) saturate(2.2) brightness(1.25); backdrop-filter: blur(0.5px) saturate(2.2) brightness(1.25);
+  border-color: rgb(255 255 255 / 0.55);
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.28), inset 0 1.5px 0 rgb(255 255 255 / 0.9), inset 0 -2px 6px rgb(255 255 255 / 0.3), inset 0 0 0 1px rgb(255 255 255 / 0.4);
 }
 :is(html, div)[data-ui="liquid"] .bt-range::-moz-range-thumb { background: linear-gradient(180deg, #fff, #e9ecf4); border: 1px solid rgb(255 255 255 / 0.7); }
 /* a panel or popover that was focused by script (tabindex -1) must not draw the browser's white ring when the window comes back into focus */

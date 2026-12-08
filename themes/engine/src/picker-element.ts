@@ -231,7 +231,7 @@ export class TurboThemesPicker extends Base {
       sel.addEventListener('change', () => describe(sel.value));
       control = sel;
     }
-    const glass = cur.ui === 'liquid' ? this.glassRow(cur.glass ?? 'clear') : null;
+    const glass = cur.ui === 'liquid' || cur.ui === 'expressive' ? this.glassRow(cur.glass ?? 'clear') : null;
     return this.section('UI style', control, hint, glass);
   }
 
