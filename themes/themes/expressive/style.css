@@ -95,8 +95,8 @@
 [data-ui="expressive"] .bt-row:hover { border-radius: 16px; }
 [data-ui="expressive"] .bt-nav[aria-current="page"] { font-weight: 600; }
 [data-ui="expressive"] .bt-nav { font-weight: 500; transition: border-radius var(--ex-fast-ms) var(--ex-fast), background-color var(--ex-eff-ms) var(--ex-eff); }
-[data-ui="expressive"] .bt-menu > * { transition: border-radius var(--ex-fast-ms) var(--ex-fast), background-color var(--ex-eff-ms) var(--ex-eff); }
-[data-ui="expressive"] .bt-menu > *:hover { border-radius: 12px; }
+[data-ui="expressive"] .bt-menu:not(.bt-popover) > * { transition: border-radius var(--ex-fast-ms) var(--ex-fast), background-color var(--ex-eff-ms) var(--ex-eff); }
+[data-ui="expressive"] .bt-menu:not(.bt-popover) > *:hover { border-radius: 12px; }
 @media (prefers-reduced-motion: reduce) { [data-ui="expressive"] .bt-range[aria-label="Seek"]::-webkit-slider-runnable-track { animation: none; } }
 
 /* ---- the music player (shapes after the look of Android's expressive music players: a tonal rounded card, round tonal transport, a play button that is a circle while paused and a squircle while playing) ---- */
@@ -183,18 +183,18 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 @keyframes ex-menu-in { from { opacity: 0; transform: scale(0.86, 0.5); } to { opacity: 1; transform: none; } }
 @keyframes ex-item-in { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
 [data-ui="expressive"] .bt-menu { transform-origin: var(--origin, 50% 0); }
-[data-ui="expressive"] .bt-menu > * { animation: ex-item-in var(--ex-def-ms) var(--ex-def) backwards; }
-[data-ui="expressive"] .bt-menu > :nth-child(1) { animation-delay: 20ms; }
-[data-ui="expressive"] .bt-menu > :nth-child(2) { animation-delay: 40ms; }
-[data-ui="expressive"] .bt-menu > :nth-child(3) { animation-delay: 60ms; }
-[data-ui="expressive"] .bt-menu > :nth-child(4) { animation-delay: 80ms; }
-[data-ui="expressive"] .bt-menu > :nth-child(5) { animation-delay: 100ms; }
-[data-ui="expressive"] .bt-menu > :nth-child(6) { animation-delay: 120ms; }
-[data-ui="expressive"] .bt-menu > :nth-child(7) { animation-delay: 140ms; }
-[data-ui="expressive"] .bt-menu > :nth-child(8) { animation-delay: 160ms; }
-[data-ui="expressive"] .bt-menu > :nth-child(9) { animation-delay: 180ms; }
-[data-ui="expressive"] .bt-menu > :nth-child(10) { animation-delay: 200ms; }
-@media (prefers-reduced-motion: reduce) { [data-ui="expressive"] .bt-menu, [data-ui="expressive"] .bt-menu > * { animation: none; } }
+[data-ui="expressive"] .bt-menu:not(.bt-popover) > * { animation: ex-item-in var(--ex-def-ms) var(--ex-def) backwards; }
+[data-ui="expressive"] .bt-menu:not(.bt-popover) > :nth-child(1) { animation-delay: 20ms; }
+[data-ui="expressive"] .bt-menu:not(.bt-popover) > :nth-child(2) { animation-delay: 40ms; }
+[data-ui="expressive"] .bt-menu:not(.bt-popover) > :nth-child(3) { animation-delay: 60ms; }
+[data-ui="expressive"] .bt-menu:not(.bt-popover) > :nth-child(4) { animation-delay: 80ms; }
+[data-ui="expressive"] .bt-menu:not(.bt-popover) > :nth-child(5) { animation-delay: 100ms; }
+[data-ui="expressive"] .bt-menu:not(.bt-popover) > :nth-child(6) { animation-delay: 120ms; }
+[data-ui="expressive"] .bt-menu:not(.bt-popover) > :nth-child(7) { animation-delay: 140ms; }
+[data-ui="expressive"] .bt-menu:not(.bt-popover) > :nth-child(8) { animation-delay: 160ms; }
+[data-ui="expressive"] .bt-menu:not(.bt-popover) > :nth-child(9) { animation-delay: 180ms; }
+[data-ui="expressive"] .bt-menu:not(.bt-popover) > :nth-child(10) { animation-delay: 200ms; }
+@media (prefers-reduced-motion: reduce) { [data-ui="expressive"] .bt-menu, [data-ui="expressive"] .bt-menu:not(.bt-popover) > * { animation: none; } }
 
 /* ---- cover art: plain large rounded corners (the cookie mask looked odd on album art) ---- */
 [data-ui="expressive"] .bt-player .bt-cover:not([data-kind="artist"]), [data-ui="expressive"] .bt-now-cover { border-radius: 20px; }
@@ -263,27 +263,32 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
    The played part is three mask layers: a flat bar whose height grows 0 -> 4px, the wave tile whose height shrinks 100% -> 24%,
    and the clip to the played part. mask-size transitions, so the wave settles into the line instead of snapping. While it settles the wave still
    runs one last cycle, then stops (a cycle is a whole period, so the end frame matches the start). */
+/* The wavy played part ends in a ROUND cap that sits on the wave's own height (the wave is anchored to its end, so only the phase decides where the end is),
+   and the gap round the handle follows the handle's real size: --ge is the radius of the dot, or of the whole cookie on hover. */
+@property --ph { syntax: "<number>"; inherits: true; initial-value: 0; }
+[data-ui="expressive"] .bt-range[aria-label="Seek"] { --ge: max(var(--cr), calc(var(--L) + var(--lr))); --rg: 0.3rem; --cap: 2.3px; --xc: calc(var(--x) - var(--ge) - var(--rg) - var(--cap)); --xi: calc(var(--x) + var(--ge) + var(--rg) + var(--bar) / 2); }
+[data-ui="expressive"] .bt-range[aria-label="Seek"]:not([data-playing]) { --cap: calc(var(--bar) / 2); }
 [data-ui="expressive"] .bt-range[aria-label="Seek"]::-webkit-slider-runnable-track {
   --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='10'%3E%3Cpath d='M-20 5 Q-10 2 0 5 Q10 8 20 5 Q30 2 40 5 Q50 8 60 5' fill='none' stroke='black' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E");
-  -webkit-mask-image: linear-gradient(to right, transparent var(--x), #000 var(--x)), linear-gradient(#000, #000), var(--wave), linear-gradient(to right, #000 var(--x), transparent var(--x)), radial-gradient(circle at var(--x) 50%, #000 calc(var(--gap) - 0.6px), transparent var(--gap));
-  mask-image: linear-gradient(to right, transparent var(--x), #000 var(--x)), linear-gradient(#000, #000), var(--wave), linear-gradient(to right, #000 var(--x), transparent var(--x)), radial-gradient(circle at var(--x) 50%, #000 calc(var(--gap) - 0.6px), transparent var(--gap));
-  mask-size: 100% var(--bar), calc(var(--x) - var(--gap)) 0px, 40px 10px, 100% 100%, 100% 100%;
-  -webkit-mask-size: 100% var(--bar), calc(var(--x) - var(--gap)) 0px, 40px 10px, 100% 100%, 100% 100%;
-  mask-repeat: no-repeat, no-repeat, repeat-x, no-repeat, no-repeat;
-  -webkit-mask-repeat: no-repeat, no-repeat, repeat-x, no-repeat, no-repeat;
-  mask-position: 0 center, 0 center, 0 center, 0 0, 0 0;
-  -webkit-mask-position: 0 center, 0 center, 0 center, 0 0, 0 0;
-  mask-composite: add, add, intersect, subtract;
-  -webkit-mask-composite: source-over, source-over, source-in, source-out;
+  -webkit-mask-image: radial-gradient(circle var(--cap) at var(--xc) calc(50% + 1px * sin(calc(var(--ph) / 40 * 1turn))), #000 calc(var(--cap) - 0.6px), transparent var(--cap)), radial-gradient(circle calc(var(--bar) / 2) at var(--xi) 50%, #000 calc(var(--bar) / 2 - 0.6px), transparent calc(var(--bar) / 2)), linear-gradient(to right, transparent var(--xi), #000 var(--xi)), linear-gradient(#000, #000), var(--wave), linear-gradient(to right, #000 calc(var(--xc) - 0.4px), transparent calc(var(--xc) - 0.4px));
+  mask-image: radial-gradient(circle var(--cap) at var(--xc) calc(50% + 1px * sin(calc(var(--ph) / 40 * 1turn))), #000 calc(var(--cap) - 0.6px), transparent var(--cap)), radial-gradient(circle calc(var(--bar) / 2) at var(--xi) 50%, #000 calc(var(--bar) / 2 - 0.6px), transparent calc(var(--bar) / 2)), linear-gradient(to right, transparent var(--xi), #000 var(--xi)), linear-gradient(#000, #000), var(--wave), linear-gradient(to right, #000 calc(var(--xc) - 0.4px), transparent calc(var(--xc) - 0.4px));
+  mask-size: auto, auto, 100% var(--bar), var(--xc) 0px, 40px 10px, 100% 100%;
+  -webkit-mask-size: auto, auto, 100% var(--bar), var(--xc) 0px, 40px 10px, 100% 100%;
+  mask-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat-x, no-repeat;
+  -webkit-mask-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat-x, no-repeat;
+  mask-position: 0 0, 0 0, 0 center, 0 center, calc(var(--xc) + var(--ph) * 1px) center, 0 0;
+  -webkit-mask-position: 0 0, 0 0, 0 center, 0 center, calc(var(--xc) + var(--ph) * 1px) center, 0 0;
+  mask-composite: add, add, add, add, intersect, add;
+  -webkit-mask-composite: source-over, source-over, source-over, source-over, source-in, source-over;
   transition: mask-size 520ms var(--ex-def), -webkit-mask-size 520ms var(--ex-def);
   animation: ex-wave 1s linear infinite;
 }
 [data-ui="expressive"] .bt-range[aria-label="Seek"]:not([data-playing])::-webkit-slider-runnable-track {
-  mask-size: 100% var(--bar), calc(var(--x) - var(--gap)) var(--bar), 40px 0.5px, 100% 100%, 100% 100%;
-  -webkit-mask-size: 100% var(--bar), calc(var(--x) - var(--gap)) var(--bar), 40px 0.5px, 100% 100%, 100% 100%;
+  mask-size: auto, auto, 100% var(--bar), var(--xc) var(--bar), 40px 0.5px, 100% 100%;
+  -webkit-mask-size: auto, auto, 100% var(--bar), var(--xc) var(--bar), 40px 0.5px, 100% 100%;
   animation: ex-wave 1s linear 1;
 }
-@keyframes ex-wave { to { mask-position: 0 center, 0 center, 40px center, 0 0, 0 0; -webkit-mask-position: 0 center, 0 center, 40px center, 0 0, 0 0; } }
+@keyframes ex-wave { to { --ph: 40; } }
 @media (prefers-reduced-motion: reduce) { [data-ui="expressive"] .bt-range[aria-label="Seek"]::-webkit-slider-runnable-track { animation: none; transition: none; } }
 
 /* ---- button shapes ----
@@ -351,30 +356,29 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
    cards, a dark pill container holding a connected three-button group, a stadium Previous / Next around a squircle Play, tab
    chips whose chosen one is a filled pill, and a bottom slab with a pill indicator behind the active icon.
    ====================================================================================================== */
-[data-ui="expressive"][data-glass="real"] { --ex-cont: color-mix(in oklab, var(--ex-s3) 70%, black); }
+[data-ui="expressive"]:not([data-glass="real"]) { --ex-cont: color-mix(in oklab, var(--ex-s3) 70%, black); }
 /* the mini player is a floating pill */
-[data-ui="expressive"][data-glass="real"] .bt-player { background: var(--ex-pc); color: var(--ex-on-pc); }
-[data-ui="expressive"][data-glass="real"] .bt-player .btn { background: transparent; color: inherit; }
-[data-ui="expressive"][data-glass="real"] .bt-player .bt-play { background: hsl(var(--accent)); color: hsl(var(--accent-fg)); }
+[data-ui="expressive"]:not([data-glass="real"]) .bt-player .btn { background: transparent; color: inherit; }
+[data-ui="expressive"]:not([data-glass="real"]) .bt-player .bt-play { background: hsl(var(--accent)); color: hsl(var(--accent-fg)); }
 /* song cards: each one a tonal tile with generous corners */
-[data-ui="expressive"][data-glass="real"] .bt-row:not(.bt-row-flat) { background: var(--ex-s2); border-radius: 22px !important; margin-block: 3px; }
-[data-ui="expressive"][data-glass="real"] .bt-row:not(.bt-row-flat):hover { border-radius: 26px !important; }
+[data-ui="expressive"]:not([data-glass="real"]) .bt-row:not(.bt-row-flat) { background: var(--ex-s2); border-radius: 22px !important; margin-block: 3px; }
+[data-ui="expressive"]:not([data-glass="real"]) .bt-row:not(.bt-row-flat):hover { border-radius: 26px !important; }
 /* connected groups live in a dark pill container */
-[data-ui="expressive"][data-glass="real"] .bt-btngroup { background: var(--ex-cont); padding: 4px; border-radius: 9999px; gap: 4px !important; --ex-inner: 1rem; --ex-outer: 9999px; }
-[data-ui="expressive"][data-glass="real"] .bt-btngroup > .btn { background: var(--ex-s3); color: var(--ex-on-sc); min-height: 3rem; }
-[data-ui="expressive"][data-glass="real"] .bt-btngroup > .btn:is([aria-pressed="true"], .is-on), [data-ui="expressive"][data-glass="real"] .bt-btngroup > .bt-play { background: hsl(var(--accent)); color: hsl(var(--accent-fg)) !important; }
+[data-ui="expressive"]:not([data-glass="real"]) .bt-btngroup { background: var(--ex-cont); padding: 4px; border-radius: 9999px; gap: 4px !important; --ex-inner: 1rem; --ex-outer: 9999px; }
+[data-ui="expressive"]:not([data-glass="real"]) .bt-btngroup > .btn { background: var(--ex-s3); color: var(--ex-on-sc); min-height: 3rem; }
+[data-ui="expressive"]:not([data-glass="real"]) .bt-btngroup > .btn:is([aria-pressed="true"], .is-on), [data-ui="expressive"]:not([data-glass="real"]) .bt-btngroup > .bt-play { background: hsl(var(--accent)); color: hsl(var(--accent-fg)) !important; }
 /* the full-screen transport: stadium buttons around a squircle play */
-[data-ui="expressive"][data-glass="real"] .bt-now-transport { gap: 6px; align-items: center; }
-[data-ui="expressive"][data-glass="real"] .bt-now-transport .btn:not(.bt-now-play) { min-width: 5.5rem; min-height: 4.25rem; border-radius: 9999px !important; background: var(--ex-s3); }
-[data-ui="expressive"][data-glass="real"] .bt-now-transport .bt-now-play, [data-ui="expressive"][data-glass="real"] .bt-now-transport .bt-now-play[data-playing] { min-width: 7rem; min-height: 4.25rem; border-radius: 1.6rem !important; }
-[data-ui="expressive"][data-glass="real"] .bt-now-transport .bt-now-play:active { border-radius: 1rem !important; }
+[data-ui="expressive"]:not([data-glass="real"]) .bt-now-transport { gap: 6px; align-items: center; }
+[data-ui="expressive"]:not([data-glass="real"]) .bt-now-transport .btn:not(.bt-now-play) { min-width: 5.5rem; min-height: 4.25rem; border-radius: 9999px !important; background: var(--ex-s3); }
+[data-ui="expressive"]:not([data-glass="real"]) .bt-now-transport .bt-now-play, [data-ui="expressive"]:not([data-glass="real"]) .bt-now-transport .bt-now-play[data-playing] { min-width: 7rem; min-height: 4.25rem; border-radius: 1.6rem !important; }
+[data-ui="expressive"]:not([data-glass="real"]) .bt-now-transport .bt-now-play:active { border-radius: 1rem !important; }
 /* tab chips: the chosen one is a filled pill */
-[data-ui="expressive"][data-glass="real"] .chip { padding: 0.45rem 1rem; background: transparent; box-shadow: inset 0 0 0 1px hsl(var(--fg) / 0.28); }
-[data-ui="expressive"][data-glass="real"] .chip:is([aria-selected="true"], [aria-pressed="true"], .is-on, [data-selected]) { background: var(--ex-sc); box-shadow: none; }
+[data-ui="expressive"]:not([data-glass="real"]) .chip { padding: 0.45rem 1rem; background: transparent; box-shadow: inset 0 0 0 1px hsl(var(--fg) / 0.28); }
+[data-ui="expressive"]:not([data-glass="real"]) .chip:is([aria-selected="true"], [aria-pressed="true"], .is-on, [data-selected]) { background: var(--ex-sc); box-shadow: none; }
 /* the bottom slab: a pill behind the active icon */
-[data-ui="expressive"][data-glass="real"] .bt-tab[aria-current="page"], [data-ui="expressive"][data-glass="real"] .bt-nav[aria-current="page"] { background: var(--ex-sc); color: var(--ex-on-sc); border-radius: 9999px; }
+[data-ui="expressive"]:not([data-glass="real"]) .bt-tab[aria-current="page"], [data-ui="expressive"]:not([data-glass="real"]) .bt-nav[aria-current="page"] { background: var(--ex-sc); color: var(--ex-on-sc); border-radius: 9999px; }
 /* Other pages' headings: big and bold like the reference's "Library" and "Now Playing" */
-[data-ui="expressive"][data-glass="real"] h1 { font-weight: 800; letter-spacing: -0.01em; }
+[data-ui="expressive"]:not([data-glass="real"]) h1 { font-weight: 800; letter-spacing: -0.01em; }
 
 /* ===================== round 2: Triplay joins, cookie thumb, thick bars, M3 selection sliders, morphing loader ===================== */
 @property --bar { syntax: "<length>"; inherits: true; initial-value: 4px; }
@@ -421,7 +425,6 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 [data-ui="expressive"] .bt-range[aria-label="Seek"]:active { --bar: 8px; }
 
 /* the Reference player is a darker tonal pill that matches the dock instead of the bright primary container */
-[data-ui="expressive"][data-glass="real"] .bt-player { background: color-mix(in oklab, var(--ex-pc) 42%, var(--ex-s2)); color: var(--ex-on-pc); }
 
 /* ===== Loading indicator: @m3e/web 2.14.1 (MIT, github.com/matraic/m3e), the real thing =====
    The seven Material shapes (soft burst, 9-sided cookie, pentagon, pill, sunny, 4-sided cookie, oval) as the 300-point polygons the library derives from its SVG paths (see scripts/m3e/ and docs/M3E.md),
@@ -449,7 +452,6 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 [data-ui="expressive"] .bt-m3s > i { position: absolute; top: calc(var(--th) / -2); height: var(--th); transition: width 0s, left 0s; }
 [data-ui="expressive"] .bt-m3s > .a { left: 0; width: max(0px, calc(var(--x) - var(--hw) / 2 - var(--g))); background: var(--rng-fill); border-radius: 9999px 2px 2px 9999px; }
 [data-ui="expressive"] .bt-m3s > .i { left: calc(var(--x) + var(--hw) / 2 + var(--g)); right: 0; background: color-mix(in oklab, hsl(var(--accent)) 22%, hsl(var(--bg))); border-radius: 2px 9999px 9999px 2px; }
-[data-ui="expressive"] .bt-m3s > .i::after { content: ""; position: absolute; right: 12px; top: 50%; width: 4px; height: 4px; margin-top: -2px; border-radius: 50%; background: var(--rng-fill); }
 [data-ui="expressive"] .bt-m3s > .h { left: calc(var(--x) - var(--hw) / 2); width: var(--hw); top: -14px; height: 28px; border-radius: 9999px; background: var(--rng-fill); transition: width 240ms var(--ex-def), left 0s; }
 [data-ui="expressive"] .bt-m3s-v { position: fixed; z-index: 99999; pointer-events: none; min-width: 48px; height: 44px; padding: 0 12px; box-sizing: border-box; display: grid; place-items: center; border-radius: 9999px; background: hsl(var(--fg)); color: hsl(var(--bg)); font: 500 0.95rem/1 inherit; font-variant-numeric: tabular-nums; transform: translateX(-50%) scale(0.4); transform-origin: 50% 100%; opacity: 0; transition: transform 240ms var(--ex-def), opacity 120ms linear; }
 [data-ui="expressive"] .bt-m3s-v.on { transform: translateX(-50%) scale(1); opacity: 1; }
@@ -459,14 +461,14 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
    The first and last row of a group have large outer corners and small inner ones; hover and focus round a row into a pill with a state layer,
    the current choice is the primary container. One rule set for context menus, flyouts and the themed drop-downs (they share .bt-menu). */
 [data-ui="expressive"] .bt-menu { background: var(--ex-s3, var(--menu-bg)); border-radius: 24px; padding: 8px; box-shadow: 0 8px 24px -4px rgb(0 0 0 / 0.35), 0 2px 6px rgb(0 0 0 / 0.2); }
-[data-ui="expressive"] .bt-menu > *:not(hr, [role="separator"]) { min-height: 44px; border-radius: 6px; margin-block: 1px; padding-inline: 12px; font-size: 0.9rem; font-weight: 500; letter-spacing: 0.01em; background: var(--ex-s2); }
-[data-ui="expressive"] .bt-menu > :first-child { border-top-left-radius: 16px; border-top-right-radius: 16px; }
-[data-ui="expressive"] .bt-menu > :last-child { border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; }
-[data-ui="expressive"] .bt-menu > *:is(:hover, :focus-visible) { border-radius: 24px !important; background: color-mix(in oklab, var(--ex-s2) 80%, hsl(var(--accent))); }
-[data-ui="expressive"] .bt-menu > *:is([aria-selected="true"], [aria-checked="true"], [data-selected]) { background: var(--ex-pc); color: var(--ex-on-pc); }
-[data-ui="expressive"] .bt-menu > *:active { border-radius: 10px !important; }
+[data-ui="expressive"] .bt-menu:not(.bt-popover) > *:not(hr, [role="separator"]) { min-height: 44px; border-radius: 6px; margin-block: 1px; padding-inline: 12px; font-size: 0.9rem; font-weight: 500; letter-spacing: 0.01em; background: var(--ex-s2); }
+[data-ui="expressive"] .bt-menu:not(.bt-popover) > :first-child { border-top-left-radius: 16px; border-top-right-radius: 16px; }
+[data-ui="expressive"] .bt-menu:not(.bt-popover) > :last-child { border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; }
+[data-ui="expressive"] .bt-menu:not(.bt-popover) > *:is(:hover, :focus-visible) { border-radius: 24px !important; background: color-mix(in oklab, var(--ex-s2) 80%, hsl(var(--accent))); }
+[data-ui="expressive"] .bt-menu:not(.bt-popover) > *:is([aria-selected="true"], [aria-checked="true"], [data-selected]) { background: var(--ex-pc); color: var(--ex-on-pc); }
+[data-ui="expressive"] .bt-menu:not(.bt-popover) > *:active { border-radius: 10px !important; }
 [data-ui="expressive"] .bt-menu hr, [data-ui="expressive"] .bt-menu [role="separator"] { min-height: 0; height: 2px; margin: 4px 14px; padding: 0; border: 0; border-radius: 2px; background: hsl(var(--fg) / 0.14); opacity: 1; }
-[data-ui="expressive"] .bt-menu > :is(hr, [role="separator"]) { animation: none; }
+[data-ui="expressive"] .bt-menu:not(.bt-popover) > :is(hr, [role="separator"]) { animation: none; }
 
 /* Previous, Play and Next are one connected group in the player bar (like the full-screen player): outer corners round, the joins small, 2 px apart. */
 [data-ui="expressive"] .bt-ptransport { gap: 2px; }
@@ -484,3 +486,19 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 [data-ui="expressive"] { --ex-round: "Google Sans Flex Variable", "Google Sans Flex", "Nunito", var(--font); }
 [data-ui="expressive"] :is(.bt-ptitle, .bt-partist, .bt-times, .bt-now, .bt-now *:not(svg *)) { font-family: var(--ex-round); font-variation-settings: "ROND" 100; }
 [data-ui="expressive"] .bt-ptitle { font-weight: 650; }
+
+/* phones: the play button was still 3.6 rem tall (the min-width rules above never lowered width/height) */
+@media (max-width: 767px) {
+  [data-ui="expressive"] .bt-pbar .bt-play { width: 2.6rem; height: 2.6rem; min-width: 0; min-height: 0; }
+  [data-ui="expressive"] .bt-pbar .bt-play[data-playing] { width: 3.2rem; }
+  [data-ui="expressive"] .bt-pbar .bt-play svg { width: 1.2rem; height: 1.2rem; }
+}
+
+/* drop-down lists (Sort, Select): their rows sit inside a scroller, so the menu's direct-child tile rules never reached them; same tiles as the Add menu */
+[data-ui="expressive"] .bt-menu > .overflow-y-auto { display: flex; flex-direction: column; gap: 2px; }
+[data-ui="expressive"] .bt-menu [role="option"] { min-height: 44px; border-radius: 6px; padding-inline: 12px; font-size: 0.9rem; font-weight: 500; letter-spacing: 0.01em; background: var(--ex-s2); transition: border-radius var(--ex-fast-ms) var(--ex-fast), background-color var(--ex-eff-ms) var(--ex-eff); }
+[data-ui="expressive"] .bt-menu .overflow-y-auto > [role="option"]:first-child { border-top-left-radius: 16px; border-top-right-radius: 16px; }
+[data-ui="expressive"] .bt-menu .overflow-y-auto > [role="option"]:last-child { border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; }
+[data-ui="expressive"] .bt-menu [role="option"]:is(:hover, :focus-visible, .bt-select-hi) { border-radius: 24px; background: color-mix(in oklab, var(--ex-s2) 80%, hsl(var(--accent))); }
+[data-ui="expressive"] .bt-menu [role="option"][aria-selected="true"] { background: var(--ex-pc); color: var(--ex-on-pc); }
+[data-ui="expressive"] .bt-menu [role="option"]:active { border-radius: 10px; }
