@@ -25,8 +25,11 @@ The polygons and the easing are **baked into `themes/expressive/style.css`** (th
 ### Wavy seek bar geometry (done, from `linearWavyPath` in `@m3e/web/progress-indicator`)
 The seek bar's wave tile is the library's wave: wavelength **40 px**, quadratic segments of half a wavelength whose control points sit 3 px off the centre line (so the visible amplitude is 1.5 px), a **4 px round stroke**, sliding one wavelength per second. It is still drawn as a CSS mask on the input's track (our own gap, cookie handle and flatten-on-pause around it). The library's *circular* wavy indicator and its amplitude morph (500 ms, zero near either end) are not used.
 
+## Slider (done)
+Tokens read from `@m3e/web/dist/slider.js`: 4 px handle (2 px pressed), 6 px gaps, 2 px inside corners, 4 px stop dot, value label 48 x 44 in the inverse surface colour. `effects/m3eSlider.ts` (effect id `m3e-slider`) overlays each non-seek `.bt-range` with three spans and a label; the CSS is the last block of `themes/expressive/style.css`. The seek bar keeps its wave.
+
 ## Not yet ported (still our own approximation)
-- **Slider**: `@m3e/web/slider` (value indicator, handle that narrows when pressed, stop indicator, tick marks). Ours follows the M3 selection page by eye, plus the `slider-bubble` effect.
+- **Slider ticks and icons** (the discrete variant of `@m3e/web/slider`).
 - **Buttons and button groups** (shape morph on press, connected groups), **shape library** (`@m3e/web/shape`: 35 Material shapes), **FAB menu / split button** (the Triplay pill).
 - **Colour**: tonal families are derived from the accent with relative colour; M3E's own dynamic colour (HCT) is not used.
 

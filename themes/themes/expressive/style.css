@@ -227,8 +227,6 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 
 /* Other sliders (volume, EQ...): a round dot like the seek bar. The dot is a background on the input at the SAME position the fill uses (--x), and the native thumb is zero-width, so
    the handle can never drift from the value (a real thumb travels half its own width less than the track, which is why it used to lag). */
-[data-ui="expressive"] .bt-range:not([aria-label="Seek"]):not(.bt-range-v) { --d: 0.55rem; background: radial-gradient(circle var(--d) at var(--x) 50%, var(--rng-fill) calc(var(--d) - 1.1px), transparent var(--d)) center / 100% 1.6rem no-repeat; transition: --d 320ms cubic-bezier(.34,1.3,.64,1); }
-[data-ui="expressive"] .bt-range:not([aria-label="Seek"]):not(.bt-range-v):active { --d: 0.72rem; }
 [data-ui="expressive"] .bt-range:not(.bt-range-v)::-webkit-slider-thumb { width: 0; height: 1.6rem; margin-top: calc((var(--rng-h) - 1.6rem) / 2); background: transparent; box-shadow: none; border: 0; }
 [data-ui="expressive"] .bt-range:not(.bt-range-v)::-moz-range-thumb { width: 0; height: 1.6rem; background: transparent; border: 0; }
 [data-ui="expressive"] .bt-range-v { --rng-h: 1rem; }
@@ -422,18 +420,6 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 [data-ui="expressive"] .bt-range[aria-label="Seek"]:hover:not(:active) { --bar: 8px; --cr: calc(var(--d) * 0.74); --L: calc(var(--d) * 0.56); --lr: calc(var(--d) * 0.4); }
 [data-ui="expressive"] .bt-range[aria-label="Seek"]:active { --bar: 8px; }
 
-/* Other sliders after M3's selection slider: a thick rounded bar, a gap, a vertical handle that narrows when held, a value bubble (script) while held. */
-[data-ui="expressive"] .bt-range:not([aria-label="Seek"]):not(.bt-range-v) {
-  --rng-h: 1.5rem; --hw: 4px; --d: calc(var(--hw) / 2);
-  background: linear-gradient(to right, transparent calc(var(--x) - var(--hw) / 2), var(--rng-fill) calc(var(--x) - var(--hw) / 2) calc(var(--x) + var(--hw) / 2), transparent calc(var(--x) + var(--hw) / 2)) center / 100% 2.2rem no-repeat;
-  transition: --hw 240ms var(--ex-def);
-}
-[data-ui="expressive"] .bt-range:not([aria-label="Seek"]):not(.bt-range-v):active { --hw: 2px; }
-[data-ui="expressive"] .bt-bubble { position: fixed; z-index: 99999; pointer-events: none; transform: translate(-50%, calc(-100% - 10px)); min-width: 2.6rem; height: 2.6rem; padding: 0 0.7rem; display: grid; place-items: center; border-radius: 9999px; background: hsl(var(--fg)); color: hsl(var(--bg)); font: 500 0.95rem/1 inherit; font-variant-numeric: tabular-nums; animation: ex-bubble 220ms cubic-bezier(.34,1.5,.64,1) both; }
-@keyframes ex-bubble { from { opacity: 0; transform: translate(-50%, calc(-100% + 4px)) scale(0.6); } to { opacity: 1; } }
-
-@media (prefers-reduced-motion: reduce) { [data-ui="expressive"] .bt-bubble { animation: none; } }
-
 /* the Reference player is a darker tonal pill that matches the dock instead of the bright primary container */
 [data-ui="expressive"][data-glass="real"] .bt-player { background: color-mix(in oklab, var(--ex-pc) 42%, var(--ex-s2)); color: var(--ex-on-pc); }
 
@@ -447,3 +433,21 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 @keyframes ex-l-in { 0% { transform: rotate(0); } 25% { transform: rotate(90deg); } 50% { transform: rotate(180deg); } 75% { transform: rotate(270deg); } 100% { transform: rotate(360deg); } }
 @keyframes ex-l-out { to { rotate: 360deg; } }
 @media (prefers-reduced-motion: reduce) { [data-ui="expressive"] svg.animate-spin { animation-timing-function: cubic-bezier(0.34, 0.88, 0.34, 1), cubic-bezier(0.34, 0.88, 0.34, 1), linear; } }
+
+/* Other sliders: Material 3 Expressive selection slider, geometry from @m3e/web (docs/M3E.md). The input stays the control; effects/m3eSlider.ts adds the overlay below
+   (active track, inactive track, handle, value label) and the native parts are hidden. 4 px handle that narrows to 2 px held, 6 px gaps, 2 px inside corners. */
+[data-ui="expressive"] .bt-range[data-m3s] { background: none; --rng-h: 1.75rem; }
+[data-ui="expressive"] .bt-range[data-m3s]::-webkit-slider-runnable-track { background: transparent; }
+[data-ui="expressive"] .bt-range[data-m3s]::-moz-range-track { background: transparent; }
+[data-ui="expressive"] .bt-range[data-m3s]::-webkit-slider-thumb { opacity: 0; }
+[data-ui="expressive"] .bt-range[data-m3s]::-moz-range-thumb { opacity: 0; }
+[data-ui="expressive"] .bt-m3s { --th: 28px; --hw: 4px; --g: 6px; --x: calc(var(--f) * var(--W)); position: absolute; height: 0; pointer-events: none; z-index: 1; }
+[data-ui="expressive"] .bt-m3s[data-pressed] { --hw: 2px; }
+[data-ui="expressive"] .bt-m3s > i { position: absolute; top: calc(var(--th) / -2); height: var(--th); transition: width 0s, left 0s; }
+[data-ui="expressive"] .bt-m3s > .a { left: 0; width: max(0px, calc(var(--x) - var(--hw) / 2 - var(--g))); background: var(--rng-fill); border-radius: 9999px 2px 2px 9999px; }
+[data-ui="expressive"] .bt-m3s > .i { left: calc(var(--x) + var(--hw) / 2 + var(--g)); right: 0; background: color-mix(in oklab, hsl(var(--accent)) 22%, hsl(var(--bg))); border-radius: 2px 9999px 9999px 2px; }
+[data-ui="expressive"] .bt-m3s > .i::after { content: ""; position: absolute; right: 12px; top: 50%; width: 4px; height: 4px; margin-top: -2px; border-radius: 50%; background: var(--rng-fill); }
+[data-ui="expressive"] .bt-m3s > .h { left: calc(var(--x) - var(--hw) / 2); width: var(--hw); top: -22px; height: 44px; border-radius: 9999px; background: var(--rng-fill); transition: width 240ms var(--ex-def), left 0s; }
+[data-ui="expressive"] .bt-m3s > .v { position: absolute; left: var(--x); bottom: 32px; min-width: 48px; height: 44px; padding: 0 12px; box-sizing: border-box; display: grid; place-items: center; border-radius: 9999px; background: hsl(var(--fg)); color: hsl(var(--bg)); font: 500 0.95rem/1 inherit; font-variant-numeric: tabular-nums; transform: translateX(-50%) scale(0.4); transform-origin: 50% 100%; opacity: 0; transition: transform 240ms var(--ex-def), opacity 120ms linear; }
+[data-ui="expressive"] .bt-m3s[data-pressed] > .v { transform: translateX(-50%) scale(1); opacity: 1; }
+@media (prefers-reduced-motion: reduce) { [data-ui="expressive"] .bt-m3s > .h, [data-ui="expressive"] .bt-m3s > .v { transition: none; } }

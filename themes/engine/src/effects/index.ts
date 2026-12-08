@@ -2,7 +2,7 @@ import { getStyle } from '../catalog.ts';
 import { syncLiquidGlass } from './liquidGlass.ts';
 import { startRipple } from './ripple.ts';
 import { syncGlassSlider } from './glassSlider.ts';
-import { startSliderBubble } from './sliderBubble.ts';
+import { syncM3eSlider } from './m3eSlider.ts';
 
 /** Turns on the scripted extras the active style asks for (its `effects` list in theme.json) and off the ones it does not. */
 export function syncEffects(styleId: string) {
@@ -10,5 +10,5 @@ export function syncEffects(styleId: string) {
   syncLiquidGlass(effects.includes('liquid-glass'));
   syncGlassSlider(effects.includes('liquid-glass') && document.documentElement.getAttribute('data-glass') === 'real');
   startRipple();
-  startSliderBubble();
+  syncM3eSlider(effects.includes('m3e-slider'));
 }

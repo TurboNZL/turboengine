@@ -9,7 +9,7 @@ import { API_VERSION } from '../../engine/src/types.ts';
 export const root = path.resolve(import.meta.dirname, '..', '..');
 /** where themes/, dist/ and docs/ are: this package, or another one that reuses this engine (TURBOTHEMES_SRC, see themes-open/) */
 export const src = process.env.TURBOTHEMES_SRC ? path.resolve(process.env.TURBOTHEMES_SRC) : root;
-const KNOWN_EFFECTS = new Set(['liquid-glass', 'ripple', 'slider-bubble']);
+const KNOWN_EFFECTS = new Set(['liquid-glass', 'ripple', 'm3e-slider']);
 const MIME = { '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.otf': 'font/otf', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.gif': 'image/gif' };
 
 const readJson = (p) => { try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch (e) { throw new Error(`${path.relative(root, p)}: ${e.message}`); } };
