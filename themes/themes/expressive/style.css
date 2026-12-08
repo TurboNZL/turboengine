@@ -477,3 +477,9 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 
 /* the chosen button of a switch group (Covers / List) grows wider; other looks keep both the same size */
 [data-ui="expressive"] .bt-btngroup > .btn[aria-pressed="true"] { padding-inline: 1.25rem !important; transition: padding var(--ex-def-ms) var(--ex-def), border-radius var(--ex-fast-ms) var(--ex-fast), background-color var(--ex-eff-ms) var(--ex-eff); }
+
+/* the soft, rounded face of Android's Expressive players (Google Sans Flex with its ROND axis at 100) for the places that carry a song: the player bar, the full-screen player and card titles.
+   Page headings keep the wide Roboto Flex. The app has to bundle the font (TurboMusic: @fontsource-variable/google-sans-flex/rond.css); without it these fall back to the normal face. */
+[data-ui="expressive"] { --ex-round: "Google Sans Flex Variable", "Google Sans Flex", "Nunito", var(--font); }
+[data-ui="expressive"] :is(.bt-ptitle, .bt-partist, .bt-times, .bt-now, .bt-now *:not(svg *)) { font-family: var(--ex-round); font-variation-settings: "ROND" 100; }
+[data-ui="expressive"] .bt-ptitle { font-weight: 650; }
