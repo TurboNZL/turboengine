@@ -505,3 +505,6 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 
 /* a heading inside a card, panel or dialog is a section title, not a page title: the big wide face is for the page's own h1 */
 [data-ui="expressive"] :is(.card, .bt-window, .bt-menu, section, aside) h1 { font-size: clamp(1.4rem, 2.4vw, 1.9rem); line-height: 1.15; font-weight: 800; letter-spacing: -0.01em; font-stretch: 100%; font-variation-settings: "wdth" 100; }
+
+/* a title inside a card or a dialog is a title, not a page heading */
+[data-ui="expressive"] :is(.card, .bt-window, .bt-menu) h2 { font-size: 1.15rem; line-height: 1.25; font-weight: 700; font-stretch: 100%; font-variation-settings: "wdth" 100; }
