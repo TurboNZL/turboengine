@@ -64,3 +64,6 @@ New apps without pull requests use the direct-push variant (see "Pull requests")
 
 ## Not here
 App domain code (a music library, a budget) belongs in the app.
+
+## Feedback toolbar (2026-12-08)
+`modules/feedback-toolbar` is a small draw-and-note overlay (switch in Settings) that uploads a session to a private repo (`TurboNZL/turbofeedback`, folder per app and per session). Optional; see its `MODULE.md`.

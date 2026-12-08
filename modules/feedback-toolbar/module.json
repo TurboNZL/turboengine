@@ -1,0 +1,8 @@
+{
+  "name": "feedback-toolbar",
+  "title": "Feedback toolbar: draw and write notes on the running app, upload the session to a private repo",
+  "optional": true,
+  "summary": "A switch in Settings turns on a small toolbar: pen, pin with a note, eraser, next page. Marks are kept per page, the session is a draft in localStorage until sent. Send uploads notes.md, annotations.json and one screenshot per annotated page to a private GitHub repo (default TurboNZL/turbofeedback, folder <app>/<YYYY-MM-DD-HHMM>/) with the owner's fine-grained token. Vanilla TypeScript, no framework.",
+  "source": { "repo": "TurboNZL/turboengine", "ref": "new 2026-12-08" },
+  "files": ["src/feedback.ts", "src/feedbackPure.ts", "test/feedbackPure.test.ts"]
+}
