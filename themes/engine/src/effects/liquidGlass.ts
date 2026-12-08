@@ -240,6 +240,16 @@ function buildFilter(key: string, g: LensGeometry, dpr: number, unique: boolean)
   return lens;
 }
 
+/** The held slider handle is a fixed shape (a pill of the slider's size), so one lens serves every slider. */
+const THUMB = { w: 50, h: 26, r: 13 };
+function thumbLens() {
+  if (!supportsLens()) { document.documentElement.style.removeProperty('--lg-thumb-filter'); document.documentElement.style.removeProperty('--lg-thumb-spec'); return; }
+  const key = `thumb${boost()}`;
+  const lens = cache.get(key) ?? buildFilter(key, THUMB, window.devicePixelRatio || 1, false);
+  document.documentElement.style.setProperty('--lg-thumb-spec', `url("${lens.spec}")`);
+  void lens.ready.then(() => document.documentElement.style.setProperty('--lg-thumb-filter', `url(#${lens.id})`));
+}
+
 const isLiquidScope = (el: Element) => (el.closest('[data-ui]') as HTMLElement | null)?.dataset.ui === 'liquid';
 
 /**
@@ -341,7 +351,7 @@ const restore = () => document.documentElement.classList.remove('lg-inactive');
 /** Turn the runtime on or off with the UI style. Safe to call on every settings change. */
 export function syncLiquidGlass(on: boolean) {
   if (typeof document === 'undefined') return;
-  if (on === active) { if (on) queueScan(); return; }
+  if (on === active) { if (on) { queueScan(); thumbLens(); } return; }
   active = on;
   if (on) {
     root = document.createElementNS(NS, 'svg');
@@ -356,14 +366,14 @@ export function syncLiquidGlass(on: boolean) {
     document.addEventListener('pointerdown', onPointer, { passive: true });
     window.addEventListener('blur', recede); window.addEventListener('focus', restore);
     if (!document.hasFocus()) recede();
-    queueScan();
+    queueScan(); thumbLens();
   } else {
     mo?.disconnect(); ro?.disconnect(); mo = ro = null;
     document.removeEventListener('pointermove', onPointer); document.removeEventListener('pointerdown', onPointer);
     window.removeEventListener('blur', recede); window.removeEventListener('focus', restore);
     restore();
     for (const el of tracked) { (el as HTMLElement).style.removeProperty('--lg-filter'); (el as HTMLElement).style.removeProperty('--lg-spec'); applied.delete(el); }
-    tracked.clear(); cache.clear();
+    tracked.clear(); cache.clear(); document.documentElement.style.removeProperty('--lg-thumb-filter'); document.documentElement.style.removeProperty('--lg-thumb-spec');
     root?.remove(); root = null;
   }
 }

@@ -72,10 +72,10 @@
   --chk-border: 0.5px solid rgb(0 0 0 / 0.25); --chk-bg: linear-gradient(140deg, #fff, rgb(255 255 255 / 0.5));
 }
 /* Clear: far more see-through, no adaptive tint, and a dimming layer under the content so it stays legible */
-html:is([data-glass="clear"], [data-glass="real"])[data-ui="liquid"] {
+html[data-glass="clear"][data-ui="liquid"] {
   --lg-fill: hsl(var(--surface) / 0.05); --lg-fill-strong: hsl(var(--surface) / 0.2); --lg-window-fill: hsl(var(--surface) / 0.62); --lg-blur: 2px; --lg-blur-sm: 1px; --lg-sat: 1.25; --lg-bright: 1; --lg-dim: rgb(0 0 0 / 0.22);
 }
-html:is([data-glass="clear"], [data-glass="real"])[data-ui="liquid"][data-mode="light"] { --lg-dim: rgb(0 0 0 / 0.12); }
+html[data-glass="clear"][data-ui="liquid"][data-mode="light"] { --lg-dim: rgb(0 0 0 / 0.12); }
 /* the window lost focus: glass recedes (flatter, quieter) to guide attention back */
 html.lg-inactive[data-ui="liquid"] { --lg-sat: 1.05; --lg-blur: 12px; --lg-shadow: 0 6px 18px rgb(0 0 0 / 0.18); }
 html.lg-inactive[data-ui="liquid"] .bt-shell { opacity: 0.86; }
@@ -259,3 +259,65 @@ html[data-ui="liquid"] ::selection { background: hsl(var(--accent) / 0.4); }
 :is(html, div)[data-ui="liquid"] :is([tabindex="-1"], .bt-popover, .bt-menu, .bt-window, .bt-shell):focus { outline: none; }
 :is(html, div)[data-ui="liquid"] :focus-visible { outline: 2px solid hsl(var(--accent) / 0.75); outline-offset: 2px; }
 
+
+
+/* ================== Real ==================
+ * A close copy of liquidglass.onemorethink.dev (the docs and its GlassDropdownMenu): a plain page, quiet near-black
+ * (or near-white) bodies of glass with a 0.5 px grey rim and a very large soft shadow, 28 px corners, 40 px menu rows
+ * in 15 px medium type, a hairline separator, red for what destroys, a white pill handle that swells into a clear
+ * lens (the track and its rounded fill bend inside it) while held. Clear stays as it was. */
+html[data-glass="real"][data-ui="liquid"] {
+  --lg-fill: rgb(14 14 16 / 0.62); --lg-fill-strong: rgb(10 10 12 / 0.88); --lg-window-fill: rgb(12 12 14 / 0.94);
+  --lg-sheen: none; --lg-blur: 18px; --lg-blur-sm: 8px; --lg-sat: 1.2; --lg-bright: 1; --lg-dim: transparent;
+  --lg-rim: inset 0 0 0 0.5px rgb(255 255 255 / 0.36);
+  --lg-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
+  --lg-hover: rgb(255 255 255 / 0.08); --lg-press: rgb(255 255 255 / 0.14);
+  --menu-r: 28px; --win-r: 28px; --card-r: 24px;
+  --font: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+}
+html[data-glass="real"][data-ui="liquid"][data-mode="light"] {
+  --lg-fill: rgb(255 255 255 / 0.6); --lg-fill-strong: rgb(250 250 250 / 0.92); --lg-window-fill: rgb(250 250 250 / 0.96);
+  --lg-rim: inset 0 0 0 0.5px rgb(255 255 255 / 0.9);
+  --lg-shadow: 0 24px 60px rgb(0 0 0 / 0.14), 0 2px 8px rgb(0 0 0 / 0.06);
+  --lg-hover: rgb(0 0 0 / 0.05); --lg-press: rgb(0 0 0 / 0.1);
+}
+html[data-glass="real"][data-ui="liquid"]:not([data-wallpaper="on"]) body { background-image: none; }
+html[data-glass="real"][data-ui="liquid"] .bt-menu { padding: 10px 12px; }
+html[data-glass="real"][data-ui="liquid"] .bt-menu :is([role="menuitem"], [role="option"]) { min-height: 40px; padding-inline: 10px; gap: 14px; font-size: 15px; font-weight: 500; border-radius: 14px; }
+html[data-glass="real"][data-ui="liquid"] .bt-menu :is([role="menuitem"]:hover:not(:disabled), [role="menuitem"]:focus-visible, [role="option"]:hover:not(:disabled), [role="option"].bt-select-hi) { background: var(--lg-hover); box-shadow: none; }
+html[data-glass="real"][data-ui="liquid"] .bt-menu hr, html[data-glass="real"][data-ui="liquid"] .bt-menu [role="separator"] { margin: 6px 10px; border: 0; height: 1px; background: rgb(255 255 255 / 0.12); }
+html[data-glass="real"][data-ui="liquid"][data-mode="light"] .bt-menu hr, html[data-glass="real"][data-ui="liquid"][data-mode="light"] .bt-menu [role="separator"] { background: rgb(0 0 0 / 0.1); }
+html[data-glass="real"][data-ui="liquid"] .bt-menu [data-destructive], html[data-glass="real"][data-ui="liquid"] .bt-menu .text-bad { color: #ff6b6b; }
+html[data-glass="real"][data-ui="liquid"][data-mode="light"] .bt-menu [data-destructive], html[data-glass="real"][data-ui="liquid"][data-mode="light"] .bt-menu .text-bad { color: #f00; }
+/* buttons: the docs' trigger is a dark pill with a thin rim, no glow */
+html[data-glass="real"][data-ui="liquid"] .btn, html[data-glass="real"][data-ui="liquid"] .btn:hover, html[data-glass="real"][data-ui="liquid"] .btn:active {
+  --lg-btn-fill: rgb(8 8 10 / 0.88); box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.22), 0 1px 2px rgb(0 0 0 / 0.4);
+}
+html[data-glass="real"][data-ui="liquid"][data-mode="light"] .btn, html[data-glass="real"][data-ui="liquid"][data-mode="light"] .btn:hover, html[data-glass="real"][data-ui="liquid"][data-mode="light"] .btn:active {
+  --lg-btn-fill: rgb(255 255 255 / 0.9); box-shadow: 0 1px 2px rgb(0 0 0 / 0.1), 0 6px 18px rgb(0 0 0 / 0.08), inset 0 0 0 0.5px rgb(0 0 0 / 0.06);
+}
+html[data-glass="real"][data-ui="liquid"] .btn.btn-ghost:not(:hover):not(:focus-visible):not(:active) { --lg-btn-fill: transparent; background: none; box-shadow: none; }
+/* menu triggers keep the pressed shape while their menu is open */
+html[data-ui="liquid"] .btn:is([aria-expanded="true"], [data-open]) { transform: scale(0.95); }
+/* slider: a 12 px track with a fully rounded fill; the handle is a white pill that becomes a lens */
+html[data-glass="real"][data-ui="liquid"] .bt-range { --rng-h: 12px; --rng-tw: 3.1rem; --rng-th: 1.65rem; --rng-track: rgb(255 255 255 / 0.2); }
+html[data-glass="real"][data-ui="liquid"][data-mode="light"] .bt-range { --rng-track: rgb(0 0 0 / 0.12); }
+html[data-glass="real"][data-ui="liquid"] .bt-range:not(.bt-range-v)::-webkit-slider-runnable-track {
+  box-shadow: none;
+  background:
+    radial-gradient(circle calc(var(--rng-h) / 2) at var(--p, 0%) 50%, var(--rng-fill) 98%, transparent 100%) no-repeat,
+    linear-gradient(to right, var(--rng-fill) var(--p, 0%), transparent var(--p, 0%)),
+    var(--rng-track);
+}
+html[data-glass="real"][data-ui="liquid"] .bt-range::-webkit-slider-thumb { background: #fff; border: 0; box-shadow: 0 2px 8px rgb(0 0 0 / 0.3), inset 0 0 0 0.5px rgb(0 0 0 / 0.1); }
+html[data-glass="real"][data-ui="liquid"] .bt-range:active::-webkit-slider-thumb {
+  transform: scale(1.7);
+  background: var(--lg-thumb-spec, none) center / 100% 100% no-repeat, linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(0 0 0 / 0.28) 50%, rgb(255 255 255 / 0.1));
+  -webkit-backdrop-filter: blur(0.4px) saturate(1.5); backdrop-filter: var(--lg-thumb-filter, none) blur(0.4px) saturate(1.5) brightness(1.05);
+  box-shadow: 0 14px 28px rgb(0 0 0 / 0.3), inset 0 0 0 0.5px rgb(255 255 255 / 0.5);
+}
+html[data-glass="real"][data-ui="liquid"] .btn.btn-accent, html[data-glass="real"][data-ui="liquid"] .btn.btn-accent:hover, html[data-glass="real"][data-ui="liquid"] .btn.btn-accent:active,
+html[data-glass="real"][data-ui="liquid"][data-mode="light"] .btn.btn-accent, html[data-glass="real"][data-ui="liquid"][data-mode="light"] .btn.btn-accent:hover {
+  --lg-btn-fill: linear-gradient(160deg, hsl(var(--accent) / 0.95), hsl(var(--accent) / 0.75)); color: hsl(var(--accent-fg));
+  box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.3), 0 4px 14px hsl(var(--accent) / 0.3);
+}
