@@ -5,7 +5,7 @@ Everything that left the default set when TurboNZL's apps went down to five look
 It is an ordinary **theme pack**: the same folder-per-look layout as `themes/themes/`, built by `pnpm build:pack` (in `themes/`) into `dist/` (`manifest.json`, `themes.json`, `themes.css`). Any app that uses turbothemes can add it:
 
 ```ts
-await themes.packs.add('TurboNZL/turboengine/themes-more/dist'); // or pick it from OFFICIAL_PACKS
+await themes.packs.add('TurboNZL/turboengine-extras/themes-more/dist'); // or pick it from OFFICIAL_PACKS
 ```
 
 It is a **trusted** pack (the owner is TurboNZL), so its CSS may use everything the built-in themes do. Other people's packs are held to the restricted CSS in `themes/docs/PACKS.md`. A pack can only add looks: ids that exist in the app already (the built-in five looks and ten swatches) are not repeated here, which is why `holo`, `material`, `genius` and `pipboy` hold only the half the app does not already have.

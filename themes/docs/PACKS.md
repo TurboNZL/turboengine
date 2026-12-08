@@ -5,7 +5,7 @@ A theme pack adds looks to an app from any public GitHub repository, without an 
 ```ts
 const themes = start({ ... });
 await themes.packs.add('someone/their-looks');        // reads <repo>@main /dist
-await themes.packs.add('TurboNZL/turboengine/themes-more/dist'); // our own pack (OFFICIAL_PACKS lists it)
+await themes.packs.add('TurboNZL/turboengine-extras/themes-more/dist'); // our own pack (OFFICIAL_PACKS lists it)
 themes.packs.list(); themes.packs.remove('someone/their-looks'); await themes.packs.refresh();
 ```
 

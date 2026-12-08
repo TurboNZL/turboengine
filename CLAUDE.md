@@ -60,10 +60,12 @@ New apps without pull requests use the direct-push variant (see "Pull requests")
 `docs/SERVER_APPS.md` is the standard for building and hosting a server app (native service the TurboMusic way, or Docker the TurboKeep way). `docs/PORTS.md` is the **port registry**: port numbers must be unique on a machine, never default to 8080 or another common port, take the next free number from 47800-47999 when creating a server app and add its row in the same commit, and make the port a setting (`<APP>_PORT`).
 
 ## Themes: six looks, ten swatches, one trusted pack (2026-12-08)
-`themes/` is now the small default set: six looks (Liquid Glass is the default, Play, Jam, Groove, Wired, Expressive) and ten colour swatches shown without text. Everything else lives in the trusted pack `themes-more/` (built by `pnpm build:pack` in `themes/`, committed as `themes-more/dist`), which any app adds with `engine.packs.add('TurboNZL/turboengine/themes-more/dist')`. Anyone's public repo can be a pack too; only TurboNZL's skips the restricted-CSS check (`themes/docs/PACKS.md`). The old open/full split is gone (`themes-open/` is stale, do not use it).
+`themes/` is now the small default set: six looks (Liquid Glass is the default, Play, Jam, Groove, Wired, Expressive) and ten colour swatches shown without text. Everything else lives in the trusted pack `themes-more/` (built by `pnpm build:pack` in `themes/`, committed as `themes-more/dist`), which any app adds with `engine.packs.add('TurboNZL/turboengine-extras/themes-more/dist')`. Anyone's public repo can be a pack too; only TurboNZL's skips the restricted-CSS check (`themes/docs/PACKS.md`). The old open/full split is gone (`themes-open/` is stale, do not use it).
 
 ## Not here
 App domain code (a music library, a budget) belongs in the app.
 
 ## Feedback toolbar (2026-12-08)
 `modules/feedback-toolbar` is a small draw-and-note overlay (switch in Settings) that uploads a session to a private repo (`TurboNZL/turbofeedback`, folder per app and per session). Optional; see its `MODULE.md`.
+
+**Pack moved (2026-12-08):** the "More looks" pack now lives in `TurboNZL/turboengine-extras` (`themes-more/dist`, rebuilt by CI there with this repo's `build-pack.mjs`; the repo must be public for apps to download it). The copy in this repo is kept only so installed apps that baked in the old path keep working; do not edit it.
