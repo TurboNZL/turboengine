@@ -84,9 +84,9 @@
   animation: ex-wave 1.2s linear infinite;
 }
 [data-ui="expressive"] .bt-range[aria-label="Seek"]:not([data-playing])::-webkit-slider-runnable-track { animation-play-state: paused; }
-[data-ui="expressive"] .bt-range[aria-label="Seek"] { background: linear-gradient(to right, transparent calc(var(--p, 0%) - 2px), var(--rng-fill) calc(var(--p, 0%) - 2px) calc(var(--p, 0%) + 2px), transparent calc(var(--p, 0%) + 2px)) center / 100% 1.6rem no-repeat; transition: background-size var(--ex-fast-ms) var(--ex-fast); }
-[data-ui="expressive"] .bt-range[aria-label="Seek"]:active { background-size: 100% 2rem; }
-[data-ui="expressive"] .bt-range[aria-label="Seek"]::-webkit-slider-thumb { width: 4px; height: 1.6rem; margin-top: calc((1.1rem - 1.6rem) / 2); background: transparent; box-shadow: none; border: 0; }
+[data-ui="expressive"] .bt-range[aria-label="Seek"] { --gap: 0.55rem; background: radial-gradient(circle 0.45rem at var(--p, 0%) 50%, var(--rng-fill) 0 98%, transparent) center / 100% 1.6rem no-repeat; transition: background-size var(--ex-fast-ms) var(--ex-fast); }
+[data-ui="expressive"] .bt-range[aria-label="Seek"]:active { background: radial-gradient(circle 0.62rem at var(--p, 0%) 50%, var(--rng-fill) 0 98%, transparent) center / 100% 1.6rem no-repeat; }
+[data-ui="expressive"] .bt-range[aria-label="Seek"]::-webkit-slider-thumb { width: 0.9rem; height: 1.6rem; margin-top: calc((1.1rem - 1.6rem) / 2); background: transparent; box-shadow: none; border: 0; }
 [data-ui="expressive"] .bt-range[aria-label="Seek"]::-moz-range-track { background: var(--rng-fill); }
 @keyframes ex-wave { to { mask-position: 0 center, 28px 0, 0 0; -webkit-mask-position: 0 center, 28px 0, 0 0; } }
 /* cards, tiles and menu rows move on the default spatial spring */
@@ -203,3 +203,4 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 [data-ui="expressive"] .bt-player .bt-cover:not([data-kind="artist"]), [data-ui="expressive"] .bt-now-cover {
   border-radius: 0; box-shadow: none; -webkit-mask: var(--ex-cookie) center / 100% 100% no-repeat; mask: var(--ex-cookie) center / 100% 100% no-repeat;
 }
+[data-ui="expressive"] .bt-btngroup { gap: 2px !important; } /* connected button groups keep a 2 dp gap */
