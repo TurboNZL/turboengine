@@ -2681,7 +2681,7 @@ void main() {
   var reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   var get = (el3) => {
     let s = states.get(el3);
-    if (!s) states.set(el3, s = { el: el3, press: { x: 0, v: 0 }, gx: { x: 0, v: 0 }, gy: { x: 0, v: 0 }, scale: { x: 1, v: 0 }, px: { x: 0, v: 0 }, py: { x: 0, v: 0 }, hover: false, down: false, by: null, dx: 0, dy: 0, own: null, moved: "", scaled: "" });
+    if (!s) states.set(el3, s = { el: el3, press: { x: 0, v: 0 }, gx: { x: 0, v: 0 }, gy: { x: 0, v: 0 }, scale: { x: 1, v: 0 }, px: { x: 0, v: 0 }, py: { x: 0, v: 0 }, hover: false, down: false, by: null, dx: 0, dy: 0, own: null, moved: "", scaled: "", turned: "" });
     return s;
   };
   var btn = (t) => t instanceof Element ? t.closest(SEL) : null;
@@ -2723,13 +2723,16 @@ void main() {
     moving = stepSpring(s.px, tx, sp, dt) || moving;
     moving = stepSpring(s.py, ty, sp, dt) || moving;
     const most = small ? PULL.smallStretchMax : PULL.stretchMax;
-    const along = (p, len, drift) => Math.min(most, PULL.stretch * Math.abs(p.x) / len + PULL.stretchPerSpeed * Math.abs(p.v) + PULL.stretchPerDrift * Math.abs(drift));
-    const kx = along(s.px, w, s.dx), ky = along(s.py, h, s.dy);
-    const sx = (1 + kx) / Math.sqrt(1 + ky), sy = (1 + ky) / Math.sqrt(1 + kx);
+    const pm = Math.hypot(s.px.x, s.py.x), vm = Math.hypot(s.px.v, s.py.v), dm = Math.hypot(s.dx, s.dy);
+    const k = Math.min(most, PULL.stretch * pm / size + PULL.stretchPerSpeed * vm + PULL.stretchPerDrift * dm);
+    const ang = pm > 0.2 ? Math.atan2(s.py.x, s.px.x) : vm > 1 ? Math.atan2(s.py.v, s.px.v) : dm > 1 ? Math.atan2(s.dy, s.dx) : 0;
+    const along = 1 + k, across = 1 / Math.sqrt(1 + k);
     const pulled = Math.abs(s.px.x) > 0.01 || Math.abs(s.py.x) > 0.01;
     const mv = !pulled ? "" : s.own ? `calc(${s.own[0]} + ${s.px.x.toFixed(3)}px) calc(${s.own[1] ?? "0px"} + ${s.py.x.toFixed(3)}px)` : `${s.px.x.toFixed(3)}px ${s.py.x.toFixed(3)}px`;
-    const g = s.scale.x, even = Math.abs(sx - 1) < 1e-4 && Math.abs(sy - 1) < 1e-4;
-    const sc = even ? Math.abs(g - 1) < 1e-4 ? "" : g.toFixed(4) : `${(g * sx).toFixed(5)} ${(g * sy).toFixed(5)}`;
+    const g = s.scale.x;
+    const sc = Math.abs(g - 1) < 1e-4 ? "" : g.toFixed(4);
+    const tf = k < 1e-4 ? "" : `rotate(${ang.toFixed(4)}rad) scale(${along.toFixed(5)}, ${across.toFixed(5)}) rotate(${(-ang).toFixed(4)}rad)`;
+    if (tf !== s.turned) el3.style.transform = s.turned = tf;
     if (mv !== s.moved) el3.style.translate = s.moved = mv;
     if (sc !== s.scaled) el3.style.scale = s.scaled = sc;
     return moving || !!s.by || s.dx !== 0 || s.dy !== 0;
@@ -2816,6 +2819,7 @@ void main() {
       for (const s of states.values()) {
         s.el.style.translate = "";
         s.el.style.scale = "";
+        s.el.style.transform = "";
       }
       states.clear();
     }

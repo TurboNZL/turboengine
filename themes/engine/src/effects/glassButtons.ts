@@ -10,7 +10,7 @@ import { SPRINGS, PRESS_SCALE, HOVER_SCALE, MAX_GROW_PX, PULL, clamp, rubberBand
 type S = {
   el: HTMLElement; press: Spring; gx: Spring; gy: Spring; scale: Spring; px: Spring; py: Spring;
   hover: boolean; down: boolean; by: { id: number; x: number; y: number; nx: number; ny: number; cx: number; cy: number; lx: number; ly: number; size: number } | null;
-  dx: number; dy: number; own: string[] | null; moved: string; scaled: string;
+  dx: number; dy: number; own: string[] | null; moved: string; scaled: string; turned: string;
 };
 const SEL = '.btn';
 const states = new Map<HTMLElement, S>();
@@ -18,7 +18,7 @@ let on = false, raf = 0, last = 0;
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const get = (el: HTMLElement) => {
   let s = states.get(el);
-  if (!s) states.set(el, s = { el, press: { x: 0, v: 0 }, gx: { x: 0, v: 0 }, gy: { x: 0, v: 0 }, scale: { x: 1, v: 0 }, px: { x: 0, v: 0 }, py: { x: 0, v: 0 }, hover: false, down: false, by: null, dx: 0, dy: 0, own: null, moved: '', scaled: '' });
+  if (!s) states.set(el, s = { el, press: { x: 0, v: 0 }, gx: { x: 0, v: 0 }, gy: { x: 0, v: 0 }, scale: { x: 1, v: 0 }, px: { x: 0, v: 0 }, py: { x: 0, v: 0 }, hover: false, down: false, by: null, dx: 0, dy: 0, own: null, moved: '', scaled: '', turned: '' });
   return s;
 };
 const btn = (t: EventTarget | null) => (t instanceof Element ? (t.closest(SEL) as HTMLElement | null) : null);
@@ -54,13 +54,17 @@ function step(s: S, dt: number): boolean {
   moving = stepSpring(s.px, tx, sp, dt) || moving;
   moving = stepSpring(s.py, ty, sp, dt) || moving;
   const most = small ? PULL.smallStretchMax : PULL.stretchMax;
-  const along = (p: Spring, len: number, drift: number) => Math.min(most, (PULL.stretch * Math.abs(p.x)) / len + PULL.stretchPerSpeed * Math.abs(p.v) + PULL.stretchPerDrift * Math.abs(drift));
-  const kx = along(s.px, w, s.dx), ky = along(s.py, h, s.dy);
-  const sx = (1 + kx) / Math.sqrt(1 + ky), sy = (1 + ky) / Math.sqrt(1 + kx);
+  // the stretch follows the real direction of the pull (any angle, not only along x or y): along it the button lengthens, across it it thins
+  const pm = Math.hypot(s.px.x, s.py.x), vm = Math.hypot(s.px.v, s.py.v), dm = Math.hypot(s.dx, s.dy);
+  const k = Math.min(most, (PULL.stretch * pm) / size + PULL.stretchPerSpeed * vm + PULL.stretchPerDrift * dm);
+  const ang = pm > 0.2 ? Math.atan2(s.py.x, s.px.x) : vm > 1 ? Math.atan2(s.py.v, s.px.v) : dm > 1 ? Math.atan2(s.dy, s.dx) : 0;
+  const along = 1 + k, across = 1 / Math.sqrt(1 + k);
   const pulled = Math.abs(s.px.x) > 0.01 || Math.abs(s.py.x) > 0.01;
   const mv = !pulled ? '' : s.own ? `calc(${s.own[0]} + ${s.px.x.toFixed(3)}px) calc(${s.own[1] ?? '0px'} + ${s.py.x.toFixed(3)}px)` : `${s.px.x.toFixed(3)}px ${s.py.x.toFixed(3)}px`;
-  const g = s.scale.x, even = Math.abs(sx - 1) < 1e-4 && Math.abs(sy - 1) < 1e-4;
-  const sc = even ? (Math.abs(g - 1) < 1e-4 ? '' : g.toFixed(4)) : `${(g * sx).toFixed(5)} ${(g * sy).toFixed(5)}`;
+  const g = s.scale.x;
+  const sc = Math.abs(g - 1) < 1e-4 ? '' : g.toFixed(4);
+  const tf = k < 1e-4 ? '' : `rotate(${ang.toFixed(4)}rad) scale(${along.toFixed(5)}, ${across.toFixed(5)}) rotate(${(-ang).toFixed(4)}rad)`;
+  if (tf !== s.turned) el.style.transform = s.turned = tf;
   if (mv !== s.moved) el.style.translate = s.moved = mv;
   if (sc !== s.scaled) el.style.scale = s.scaled = sc;
   return moving || !!s.by || s.dx !== 0 || s.dy !== 0;
@@ -102,5 +106,5 @@ export function syncGlassButtons(enabled: boolean) {
   window[m]('pointermove', move as EventListener, { capture: true, passive: true } as AddEventListenerOptions);
   window[m]('pointerup', up as EventListener, true);
   window[m]('pointercancel', up as EventListener, true);
-  if (!enabled) { cancelAnimationFrame(raf); raf = 0; for (const s of states.values()) { s.el.style.translate = ''; s.el.style.scale = ''; } states.clear(); }
+  if (!enabled) { cancelAnimationFrame(raf); raf = 0; for (const s of states.values()) { s.el.style.translate = ''; s.el.style.scale = ''; s.el.style.transform = ''; } states.clear(); }
 }
