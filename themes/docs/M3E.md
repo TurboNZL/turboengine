@@ -1,0 +1,31 @@
+# Material 3 Expressive: where the Expressive look comes from
+
+The Expressive look (`themes/themes/expressive/`) is being moved from "drawn by eye" to "ported from a real toolkit". This file records what is ported, from where, how to redo it, and what is still our own approximation.
+
+## Sources, and why these
+
+| Source | Licence | Used for |
+| --- | --- | --- |
+| **`@m3e/web`** 2.14.1 (github.com/matraic/m3e, npm `@m3e/web`) | MIT, copyright (c) 2025-2026 matraic (`docs/M3E-LICENSE.txt`) | The most developed web implementation of Material 3 Expressive: 1,400+ files, Lit custom elements (framework-free, so it fits this engine), with the loading indicator, the shape library, wavy progress indicators, the slider, button groups. We port from it. |
+| Jetpack Compose Material3 (`androidx.compose.material3`, Apache-2.0) | Apache-2.0 | The reference `@m3e/web` itself cites for timings and springs (`LoadingIndicator`: a morph every 650 ms on `spring(dampingRatio 0.6, stiffness 200)`). Read as a specification; no Kotlin copied. |
+| Material Web (`@material/web`) | Apache-2.0 | Baseline Material 3 only, no Expressive components. Not used. |
+| PixelPlayer (the screenshots the owner supplied) | personal-study licence | Looked at only; no code copied. |
+
+`@m3e/web` is not affiliated with Google; "Material Design" is a Google trademark.
+
+## What is ported
+
+### Loading indicator (done, from `@m3e/web/loading-indicator`)
+`svg.animate-spin` (every spinner in the app) is the real M3E loading indicator in the Expressive look:
+- the **seven Material shapes** in the library's order (soft burst, 9-sided cookie, pentagon, pill, sunny, 4-sided cookie, oval), as the **300-point polygons** the library derives from its SVG paths (`generateClipPaths`), inset 10% to leave room for overshoot;
+- a morph every **650 ms** (`ex-l-morph`, 4550 ms loop) on the library's **spring `linear()` easing** (damping 0.6, stiffness 200; overshoots about 9.5%), a quarter turn per step (`ex-l-in`, 2600 ms) and a slow outer turn (`ex-l-out`, 4666 ms); reduced motion keeps the pace without the overshoot.
+
+The polygons and the easing are **baked into `themes/expressive/style.css`** (the block starting "Loading indicator: @m3e/web"). They were produced by running the library's own element in headless Chromium and reading its computed values: `scripts/m3e/extract-loader.mjs` (bundle `scripts/m3e/entry.js` with esbuild, run the script with Playwright; it writes `loader.json`). To refresh after a library update: install `@m3e/web lit tslib` in a scratch folder, bundle, run, paste the new polygons.
+
+## Not yet ported (still our own approximation)
+- **Wavy progress / seek bar**: the library has `LinearWavyGeometry` and `CircularWavyGeometry`/`CircularWavyMotion` (`@m3e/web/progress-indicator`). Ours is a masked wave tile.
+- **Slider**: `@m3e/web/slider` (value indicator, handle that narrows when pressed, stop indicator, tick marks). Ours follows the M3 selection page by eye, plus the `slider-bubble` effect.
+- **Buttons and button groups** (shape morph on press, connected groups), **shape library** (`@m3e/web/shape`: 35 Material shapes), **FAB menu / split button** (the Triplay pill).
+- **Colour**: tonal families are derived from the accent with relative colour; M3E's own dynamic colour (HCT) is not used.
+
+Each of these ports the same way as the loader: run or read the library's real element, take its geometry, springs and timings, and encode them in the look. Prefer baking the numbers over copying Lit code.

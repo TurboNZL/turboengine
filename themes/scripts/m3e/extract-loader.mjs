@@ -1,0 +1,15 @@
+import { createRequire } from 'node:module';
+import fs from 'node:fs';
+const { chromium } = createRequire('/opt/node-tools/node_modules/')('playwright');
+const b = await chromium.launch(); const p = await b.newPage();
+await p.setContent('<body><m3e-loading-indicator id=l></m3e-loading-indicator></body>');
+await p.addScriptTag({content: fs.readFileSync('out.js','utf8')});
+await p.waitForTimeout(500);
+const r = await p.evaluate(()=>{ const el=document.getElementById('l'); const ai=el.shadowRoot.querySelector('.active-indicator'); const cs=getComputedStyle(ai);
+ const names=['soft-burst','9-sided-cookie','pentagon','pill','sunny','4-sided-cookie','oval']; const out={};
+ for (const n of names) out[n]=cs.getPropertyValue('--_polygon-'+n).trim();
+ const anims=ai.getAnimations().map(a=>({name:a.animationName, t:a.effect.getTiming()}));
+ return {out, anims, ease:cs.animationTimingFunction, dur:cs.animationDuration, size:cs.width}; });
+fs.writeFileSync('loader.json', JSON.stringify(r,null,1));
+console.log(Object.entries(r.out).map(([k,v])=>k+': '+v.length+' '+v.slice(0,80)).join('\n')); console.log(r.ease.slice(0,200)); console.log(r.dur, JSON.stringify(r.anims).slice(0,400));
+await b.close();
