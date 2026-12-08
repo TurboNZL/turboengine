@@ -258,3 +258,11 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
   [data-ui="expressive"] .bt-play[data-playing] { min-width: 3.6rem; }
   [data-ui="expressive"] .bt-pbar > div:nth-child(2) { gap: 0.25rem; }
 }
+
+/* dock: the tab bar is a rounded slab under the floating player, no hairline between them */
+[data-ui="expressive"] .bt-tabbar { border-top: 0; border-radius: 28px 28px 0 0; background: var(--ex-s1); box-shadow: 0 -6px 20px -10px rgb(0 0 0 / 0.5); }
+@media (max-width: 767px) {
+  [data-ui="expressive"] .bt-player .bt-cover { width: 2.8rem; height: 2.8rem; }
+  [data-ui="expressive"] .bt-play[data-playing] { min-width: 3.1rem; }
+  [data-ui="expressive"] .bt-pbar .btn-ghost:not(.bt-play) { width: 2rem; height: 2rem; }
+}
