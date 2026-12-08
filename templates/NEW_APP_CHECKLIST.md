@@ -8,7 +8,7 @@ A new program is not set up until all of this is done. The AI must do the first 
 
 ## The AI creates
 1. **A default `main` branch.** A new repository has no branch until something is pushed: create it with the first commit (`git checkout -b main`, commit, `git push -u origin main`) and make it the default branch. Releases and `check.yml` key off `main`. **New apps push straight to `main` (no pull requests, no `auto-pr.yml`; `prebuilt-release` in its direct-push variant); this is the owner's standing preference.** If a cloud session is restricted to a feature branch, the user must say in the session that pushing to `main` is allowed.
-2. **`LICENSE`: MIT** (copy `templates/LICENSE`; copyright holder "TurboNZL" unless the owner says otherwise) and `"license": "MIT"` in every `package.json`.
+2. **`LICENSE`: PolyForm Noncommercial 1.0.0** (copy `templates/LICENSE`; copyright holder "TurboNZL" unless the owner says otherwise) and `"license": "PolyForm-Noncommercial-1.0.0"` in every `package.json`.
 3. **`README.md`** (from `templates/README.md`): what it is, how to run it, how releases work, the license.
 4. **If it runs a server: a port.** Take the next free number in `docs/PORTS.md` (never 8080), add its row, make it a setting, and read `docs/SERVER_APPS.md` to choose the hosting way (native service or Docker).
 5. `CLAUDE.md`, `PROJECT_BRIEF.md` and `.turboengine.json` from the templates, and the engine modules the app needs (always `release-pipeline` without `auto-pr.yml`, `prebuilt-release` (direct-push variant), `updaters`, `appearance`, `guides-and-docs`, `logos`; plus `self-hosted-server` if it runs its own server).

@@ -2,7 +2,7 @@
   "name": "turbothemes",
   "version": "1.0.0",
   "description": "A theming engine that rarely changes, and a folder of themes that can be updated without touching the app that uses them.",
-  "license": "MIT",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "type": "module",
   "sideEffects": false,
   "main": "./dist/engine.js",

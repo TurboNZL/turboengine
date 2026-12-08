@@ -18,4 +18,4 @@ Every merge to `main` becomes a release (`vYYYY.M.N`); installed apps update the
 Built on [TurboNZL/turboengine](https://github.com/TurboNZL/turboengine) (`.turboengine.json` says which commit and modules).
 
 ## License
-MIT, see `LICENSE`.
+PolyForm Noncommercial 1.0.0, see `LICENSE`.
