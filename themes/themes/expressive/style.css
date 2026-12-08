@@ -502,3 +502,6 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 [data-ui="expressive"] .bt-menu [role="option"]:is(:hover, :focus-visible, .bt-select-hi) { border-radius: 24px; background: color-mix(in oklab, var(--ex-s2) 80%, hsl(var(--accent))); }
 [data-ui="expressive"] .bt-menu [role="option"][aria-selected="true"] { background: var(--ex-pc); color: var(--ex-on-pc); }
 [data-ui="expressive"] .bt-menu [role="option"]:active { border-radius: 10px; }
+
+/* a heading inside a card, panel or dialog is a section title, not a page title: the big wide face is for the page's own h1 */
+[data-ui="expressive"] :is(.card, .bt-window, .bt-menu, section, aside) h1 { font-size: clamp(1.4rem, 2.4vw, 1.9rem); line-height: 1.15; font-weight: 800; letter-spacing: -0.01em; font-stretch: 100%; font-variation-settings: "wdth" 100; }

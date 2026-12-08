@@ -267,7 +267,7 @@ html[data-ui="liquid"] ::selection { background: hsl(var(--accent) / 0.4); }
  * in 15 px medium type, a hairline separator, red for what destroys, a white pill handle that swells into a clear
  * lens (the track and its rounded fill bend inside it) while held. Clear stays as it was. */
 html[data-glass="real"][data-ui="liquid"] {
-  --lg-fill: rgb(255 255 255 / 0.1); --lg-fill-strong: rgb(34 30 44 / 0.78); --lg-window-fill: rgb(12 12 14 / 0.94);
+  --lg-fill: rgb(255 255 255 / 0.1); --lg-fill-strong: rgb(34 30 44 / 0.78); --lg-window-fill: rgb(30 26 42 / 0.95);
   --lg-sheen: none; --lg-blur: 18px; --lg-blur-sm: 8px; --lg-sat: 1.2; --lg-bright: 1; --lg-dim: transparent;
   --lg-rim: inset 0 0 0 0.5px rgb(255 255 255 / 0.36);
   --lg-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
@@ -362,3 +362,8 @@ html[data-glass="real"][data-ui="liquid"] .bt-menu[data-leaving] > * { animation
 @keyframes lg-fold { from { clip-path: inset(0 round 28px); opacity: 1; } 70% { opacity: 1; } to { clip-path: var(--uf, inset(45% 45% 45% 45% round 20px)); opacity: 0; } }
 @keyframes lg-item-out { to { opacity: 0; filter: blur(4px); } }
 @media (prefers-reduced-motion: reduce) { html[data-glass="real"][data-ui="liquid"] .bt-menu[data-leaving] { display: none; } }
+
+/* Real: the vertical (equaliser) sliders keep the plain CSS handle, so it is a small white capsule rather than the large grey default */
+html[data-glass="real"][data-ui="liquid"] .bt-range-v { --rng-tw: 1.6rem; --rng-th: 0.85rem; }
+html[data-glass="real"][data-ui="liquid"] .bt-range-v::-webkit-slider-thumb { background: #fff; border: 0; box-shadow: 0 1px 4px rgb(0 0 0 / 0.35), inset 0 0 0 0.5px rgb(0 0 0 / 0.08); }
+html[data-glass="real"][data-ui="liquid"] .bt-range-v::-moz-range-thumb { background: #fff; border: 0; box-shadow: 0 1px 4px rgb(0 0 0 / 0.35); }
