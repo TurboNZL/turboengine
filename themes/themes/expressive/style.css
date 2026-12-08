@@ -314,3 +314,11 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 [data-ui="expressive"] .bt-btngroup > .btn:first-child:hover { border-radius: var(--ex-outer) 14px 14px var(--ex-outer) !important; }
 [data-ui="expressive"] .bt-btngroup > .btn:last-child:hover { border-radius: 14px var(--ex-outer) var(--ex-outer) 14px !important; }
 [data-ui="expressive"] .bt-btngroup > .btn:active, [data-ui="expressive"] .bt-btngroup > .btn:first-child:active, [data-ui="expressive"] .bt-btngroup > .btn:last-child:active { border-radius: 10px !important; }
+
+/* Player + tab bar/dock are ONE connected slab when both are on screen (phones, Bottom dock layout): the player runs the full width with round top corners, the bar sits flush under it with a flat seam, the bar's own top corners are square. */
+@media (max-width: 767px) {
+  [data-ui="expressive"] .bt-player { margin: 0; border-radius: 28px 28px 0 0; box-shadow: 0 -6px 20px -10px rgb(0 0 0 / 0.5); }
+  [data-ui="expressive"] .bt-tabbar { border-radius: 0; box-shadow: none; background: var(--ex-s2); }
+}
+[data-ui="expressive"][data-layout="dock"] .bt-player { margin: 0; border-radius: 28px 28px 0 0; box-shadow: 0 -6px 20px -10px rgb(0 0 0 / 0.5); }
+[data-ui="expressive"][data-layout="dock"] .bt-tabbar { border-radius: 0; box-shadow: none; background: var(--ex-s2); }
