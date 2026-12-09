@@ -25,7 +25,7 @@ export interface FeedbackOptions {
 const css = `
 .fb-bar{position:fixed;z-index:2147483000;right:12px;bottom:84px;display:flex;gap:4px;padding:6px;border-radius:14px;background:rgba(20,20,26,.92);color:#fff;font:13px system-ui;box-shadow:0 6px 24px rgba(0,0,0,.45);align-items:center}
 .fb-bar button{all:unset;cursor:pointer;padding:6px 10px;border-radius:9px}.fb-bar button:hover,.fb-bar button[data-on=true]{background:rgba(255,255,255,.18)}
-.fb-bar .fb-count{opacity:.7;padding:0 6px}.fb-ov{position:fixed;inset:0;z-index:2147482990;cursor:crosshair;touch-action:none}
+.fb-bar{user-select:none}.fb-bar .fb-grip{cursor:grab;padding:6px 4px;opacity:.6;touch-action:none;user-select:none}.fb-bar .fb-grip:active{cursor:grabbing}.fb-bar .fb-count{opacity:.7;padding:0 6px}.fb-ov{position:fixed;inset:0;z-index:2147482990;cursor:crosshair;touch-action:none}
 .fb-pin{position:fixed;z-index:2147482995;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#e5484d;color:#fff;font:700 12px/22px system-ui;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.5);cursor:pointer}
 .fb-note{position:fixed;z-index:2147483001;width:240px;padding:8px;border-radius:12px;background:#1b1b22;color:#fff;box-shadow:0 8px 28px rgba(0,0,0,.5);font:13px system-ui}
 .fb-note textarea{width:100%;box-sizing:border-box;height:70px;border-radius:8px;border:1px solid #444;background:#111;color:#fff;padding:6px;font:inherit}
@@ -209,9 +209,20 @@ export function createFeedback(o: FeedbackOptions) {
     } catch (e) { toast(`Not sent (the draft is kept): ${(e as Error).message}`); }
   }
 
+  /** Moves the bar to a left/top position kept inside the window. */
+  function place(x: number, y: number) {
+    if (!bar) return;
+    const nx = Math.max(0, Math.min(innerWidth - bar.offsetWidth, x)), ny = Math.max(0, Math.min(innerHeight - bar.offsetHeight, y));
+    Object.assign(bar.style, { left: `${nx}px`, top: `${ny}px`, right: 'auto', bottom: 'auto' });
+  }
+  function restoreBarPlace() {
+    try { const v = JSON.parse(localStorage.getItem('feedback.bar') || 'null'); if (v && typeof v.x === 'number' && typeof v.y === 'number') place(v.x, v.y); } catch { /* default place */ }
+  }
+
   function renderBar() {
     if (!bar) return;
     bar.textContent = '';
+    const grip = el('span', 'fb-grip', '⠿'); grip.title = 'Drag to move the toolbar'; bar.append(grip);
     const b = (label: string, on: boolean, fn: () => void) => { const x = el('button', '', label); x.dataset.on = String(on); x.onclick = fn; bar!.append(x); };
     b('Draw', mode === 'pen', () => (mode === 'pen' ? stopOverlay() : startOverlay('pen')));
     b('Note', mode === 'pin', () => (mode === 'pin' ? stopOverlay() : startOverlay('pin')));
@@ -226,12 +237,20 @@ export function createFeedback(o: FeedbackOptions) {
     const on = o.settings().enabled;
     if (on && !bar) {
       const st = el('style', ''); st.id = 'fb-style'; st.textContent = css; document.head.append(st);
-      bar = el('div', 'fb-bar'); document.body.append(bar); view = el('canvas', 'fb-view'); document.body.append(view); sizeView(); drawPins();
+      bar = el('div', 'fb-bar'); document.body.append(bar); restoreBarPlace();
+      // the grip is redrawn with the buttons, so the drag lives on the bar itself
+      bar.onpointerdown = (e) => {
+        if (!(e.target as Element).closest(".fb-grip")) return; e.preventDefault();
+        const r = bar!.getBoundingClientRect(); const dx = e.clientX - r.left, dy = e.clientY - r.top; bar!.setPointerCapture(e.pointerId);
+        bar!.onpointermove = (m) => place(m.clientX - dx, m.clientY - dy);
+        bar!.onpointerup = () => { bar!.onpointermove = null; bar!.onpointerup = null; try { localStorage.setItem('feedback.bar', JSON.stringify({ x: bar!.offsetLeft, y: bar!.offsetTop })); } catch { /* not saved */ } };
+      };
+      view = el('canvas', 'fb-view'); document.body.append(view); sizeView(); drawPins();
     }
     if (!on && bar) { stopOverlay(); bar.remove(); bar = null; view?.remove(); view = null; pins.forEach((e) => e.remove()); pins.clear(); document.getElementById('fb-style')?.remove(); }
     renderBar();
   }
   const onNav = () => { if (bar) { drawPins(); paintView(); } };
-  if (typeof window !== 'undefined') { window.addEventListener('popstate', onNav); window.addEventListener('resize', sizeView); window.addEventListener('hashchange', onNav); }
+  if (typeof window !== 'undefined') { window.addEventListener('popstate', onNav); window.addEventListener('resize', () => { sizeView(); if (bar && bar.style.left) place(bar.offsetLeft, bar.offsetTop); }); window.addEventListener('hashchange', onNav); }
   return { refresh, send, session: () => session, pageChanged: onNav };
 }

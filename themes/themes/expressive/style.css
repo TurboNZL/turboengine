@@ -266,12 +266,12 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 /* The wavy played part ends in a ROUND cap that sits on the wave's own height (the wave is anchored to its end, so only the phase decides where the end is),
    and the gap round the handle follows the handle's real size: --ge is the radius of the dot, or of the whole cookie on hover. */
 @property --ph { syntax: "<number>"; inherits: true; initial-value: 0; }
-[data-ui="expressive"] .bt-range[aria-label="Seek"] { --ge: max(var(--cr), calc(var(--L) + var(--lr))); --rg: 0.3rem; --cap: 2.3px; --xc: calc(var(--x) - var(--ge) - var(--rg) - var(--cap)); --xi: calc(var(--x) + var(--ge) + var(--rg) + var(--bar) / 2); }
+[data-ui="expressive"] .bt-range[aria-label="Seek"] { --ge: max(var(--cr), calc(var(--L) + var(--lr))); --rg: 0.3rem; --cap: 2px; --xc: calc(var(--x) - var(--ge) - var(--rg) - var(--cap)); --xi: calc(var(--x) + var(--ge) + var(--rg) + var(--bar) / 2); }
 [data-ui="expressive"] .bt-range[aria-label="Seek"]:not([data-playing]) { --cap: calc(var(--bar) / 2); }
 [data-ui="expressive"] .bt-range[aria-label="Seek"]::-webkit-slider-runnable-track {
   --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='10'%3E%3Cpath d='M-20 5 Q-10 2 0 5 Q10 8 20 5 Q30 2 40 5 Q50 8 60 5' fill='none' stroke='black' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E");
-  -webkit-mask-image: radial-gradient(circle var(--cap) at var(--xc) calc(50% + 1px * sin(calc(var(--ph) / 40 * 1turn))), #000 calc(var(--cap) - 0.6px), transparent var(--cap)), radial-gradient(circle calc(var(--bar) / 2) at var(--xi) 50%, #000 calc(var(--bar) / 2 - 0.6px), transparent calc(var(--bar) / 2)), linear-gradient(to right, transparent var(--xi), #000 var(--xi)), linear-gradient(#000, #000), var(--wave), linear-gradient(to right, #000 calc(var(--xc) - 0.4px), transparent calc(var(--xc) - 0.4px));
-  mask-image: radial-gradient(circle var(--cap) at var(--xc) calc(50% + 1px * sin(calc(var(--ph) / 40 * 1turn))), #000 calc(var(--cap) - 0.6px), transparent var(--cap)), radial-gradient(circle calc(var(--bar) / 2) at var(--xi) 50%, #000 calc(var(--bar) / 2 - 0.6px), transparent calc(var(--bar) / 2)), linear-gradient(to right, transparent var(--xi), #000 var(--xi)), linear-gradient(#000, #000), var(--wave), linear-gradient(to right, #000 calc(var(--xc) - 0.4px), transparent calc(var(--xc) - 0.4px));
+  -webkit-mask-image: radial-gradient(circle var(--cap) at var(--xc) calc(50% + 1.5px * sin(calc(var(--ph) / 40 * 1turn))), #000 calc(var(--cap) - 0.6px), transparent var(--cap)), radial-gradient(circle calc(var(--bar) / 2) at var(--xi) 50%, #000 calc(var(--bar) / 2 - 0.6px), transparent calc(var(--bar) / 2)), linear-gradient(to right, transparent var(--xi), #000 var(--xi)), linear-gradient(#000, #000), var(--wave), linear-gradient(to right, #000 calc(var(--xc) - 0.4px), transparent calc(var(--xc) - 0.4px));
+  mask-image: radial-gradient(circle var(--cap) at var(--xc) calc(50% + 1.5px * sin(calc(var(--ph) / 40 * 1turn))), #000 calc(var(--cap) - 0.6px), transparent var(--cap)), radial-gradient(circle calc(var(--bar) / 2) at var(--xi) 50%, #000 calc(var(--bar) / 2 - 0.6px), transparent calc(var(--bar) / 2)), linear-gradient(to right, transparent var(--xi), #000 var(--xi)), linear-gradient(#000, #000), var(--wave), linear-gradient(to right, #000 calc(var(--xc) - 0.4px), transparent calc(var(--xc) - 0.4px));
   mask-size: auto, auto, 100% var(--bar), var(--xc) 0px, 40px 10px, 100% 100%;
   -webkit-mask-size: auto, auto, 100% var(--bar), var(--xc) 0px, 40px 10px, 100% 100%;
   mask-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat-x, no-repeat;
@@ -393,13 +393,11 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
   border-radius: var(--rl) var(--rr) var(--rr) var(--rl) !important; transform: none;
 }
 [data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:hover { --tp-r: 1.1rem; }
-/* shuffle off (square): Play's right edge, shuffle's both edges and the dropdown's left edge are sharp */
-[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:first-child:has(+ [aria-pressed="false"]) { --rr: var(--tp-s); }
-[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn[aria-pressed="false"] { --rl: var(--tp-s); --rr: var(--tp-s); }
-[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn[aria-pressed="false"] + .btn.btn { --rl: var(--tp-s); }
-/* shuffle on (pill): round all round, until the menu opens and squares shuffle's right edge and the dropdown's left edge */
-[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:has(+ .btn:is([data-open], [aria-expanded="true"])) { --rr: var(--tp-s); }
-[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:last-child:is([data-open], [aria-expanded="true"]) { --rl: var(--tp-s); padding-inline: 1.25rem !important; }
+/* joins between the three buttons are always sharp (shuffle on or off); only the outer ends are round */
+[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:first-child { --rr: var(--tp-s); }
+[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:not(:first-child):not(:last-child) { --rl: var(--tp-s); --rr: var(--tp-s); }
+[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:last-child { --rl: var(--tp-s); }
+[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:last-child:is([data-open], [aria-expanded="true"]) { padding-inline: 1.25rem !important; }
 [data-ui="expressive"] .bt-triplay > .btn:last-child svg { transition: transform var(--ex-def-ms) var(--ex-def); }
 [data-ui="expressive"] .bt-triplay > .btn:last-child:is([data-open], [aria-expanded="true"]) svg { transform: rotate(180deg); }
 
@@ -508,3 +506,9 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 
 /* a title inside a card or a dialog is a title, not a page heading */
 [data-ui="expressive"] :is(.card, .bt-window, .bt-menu) h2 { font-size: 1.15rem; line-height: 1.25; font-weight: 700; font-stretch: 100%; font-variation-settings: "wdth" 100; }
+
+/* Seek: the bar thickness eases, and while the handle is held it keeps changing between circle and cookie */
+[data-ui="expressive"] .bt-range[aria-label="Seek"] { transition: --bar 260ms var(--ex-def), --gap 320ms cubic-bezier(.34,1.3,.64,1), --d 320ms cubic-bezier(.34,1.3,.64,1), --cr 360ms var(--ex-def), --L 360ms var(--ex-def), --lr 360ms var(--ex-def); }
+@keyframes ex-playful { 0%, 100% { --cr: calc(var(--d) * 0.8); --L: calc(var(--d) * 0.7); --lr: calc(var(--d) * 0.46); } 50% { --cr: var(--d); --L: 0px; --lr: 0.1px; } }
+[data-ui="expressive"] .bt-range[aria-label="Seek"]:active { animation: ex-playful 1.1s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { [data-ui="expressive"] .bt-range[aria-label="Seek"]:active { animation: none; } }
