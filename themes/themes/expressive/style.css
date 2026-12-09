@@ -472,7 +472,8 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 [data-ui="expressive"] .bt-ptransport { gap: 2px; }
 [data-ui="expressive"] .bt-ptransport > .btn { border-radius: 8px !important; }
 [data-ui="expressive"] .bt-ptransport > .btn:first-child { border-radius: 1.5rem 8px 8px 1.5rem !important; }
-[data-ui="expressive"] .bt-ptransport > .btn:last-child { border-radius: 8px 1.5rem 1.5rem 8px !important; }
+[data-ui="expressive"] .bt-ptransport > .btn[title="Next"] { border-radius: 8px 1.5rem 1.5rem 8px !important; }
+[data-ui="expressive"] .bt-ptransport > .btn[title="Queue"] { margin-left: 6px; border-radius: 1.5rem !important; }
 [data-ui="expressive"] .bt-ptransport > .bt-play { border-radius: 1.5rem !important; }
 [data-ui="expressive"] .bt-ptransport > .bt-play[data-playing] { border-radius: 12px !important; }
 
