@@ -233,6 +233,9 @@ export function createFeedback(o: FeedbackOptions) {
     b('Discard', false, () => { if (!count() || confirm('Throw away this feedback draft?')) { stopOverlay(); session = emptySession(o.app); save(); redraw(); } });
   }
 
+  // pressing the toolbar must not count as a press outside the page's own menus and popovers (they listen on the window and would close before you can pick them): by then the toolbar's own handlers have run, so the press stops at the document
+  document.addEventListener('mousedown', (e) => { if ((e.target as Element | null)?.closest?.('.fb-bar, .fb-note, .fb-pin')) e.stopPropagation(); });
+
   function refresh() {
     const on = o.settings().enabled;
     if (on && !bar) {
