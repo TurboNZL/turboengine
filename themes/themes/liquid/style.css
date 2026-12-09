@@ -289,6 +289,7 @@ html[data-glass="real"][data-ui="liquid"]:not([data-wallpaper="on"]) body {
   background-color: color-mix(in oklab, hsl(var(--bg)) 74%, hsl(var(--accent)) 26%);
   background-image: radial-gradient(70rem 46rem at 12% -10%, hsl(var(--accent) / 0.34), transparent 64%), radial-gradient(60rem 44rem at 92% 108%, hsl(var(--accent) / 0.26), transparent 62%);
 }
+@media (max-width: 767px) { html[data-glass="real"][data-ui="liquid"]:not([data-wallpaper="on"]) body, html[data-glass="real"][data-ui="liquid"][data-mode="light"]:not([data-wallpaper="on"]) body { background-color: hsl(var(--bg)); background-image: none; } }
 html[data-glass="real"][data-ui="liquid"][data-mode="light"]:not([data-wallpaper="on"]) body { background-color: color-mix(in oklab, hsl(var(--bg)) 80%, hsl(var(--accent)) 20%); }
 html[data-glass="real"][data-ui="liquid"] .bt-menu { padding: 10px 12px; --lg-blur: 1px; } /* a menu under a glass bar (the More menu) never blurred the page, since a backdrop filter inside another one sees only its parent; every menu now looks like that one */
 html[data-glass="real"][data-ui="liquid"] .bt-menu :is([role="menuitem"], [role="option"]) { min-height: 36px; padding-inline: 10px; gap: 12px; font-size: 13.5px; font-weight: 450; border-radius: 12px; }
@@ -353,7 +354,7 @@ html[data-glass="real"][data-ui="liquid"] .bt-range[data-gs]:focus { outline: no
 @property --uy { syntax: '<length>'; inherits: false; initial-value: 0px; }
 @property --ua { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 @property --uo { syntax: '<number>'; inherits: false; initial-value: 0; }
-html[data-glass="real"][data-ui="liquid"] [data-held] { opacity: 0 !important; transition: opacity 70ms linear !important; }
+/* the opening button stays visible while its menu grows */
 html[data-glass="real"][data-ui="liquid"] .bt-menu[data-unfold]:not([data-unfold="melt"]) {
   clip-path: inset(var(--ut) var(--ur) var(--ub) var(--ul) round var(--urd)); translate: 0 var(--uy);
   animation: lg-u-down-a 600ms linear(0, .22 5%, .55 12%, .84 20%, 1.03 31%, 1.05 39%, 1.012 53%, .997 68%, 1) both,
@@ -440,3 +441,6 @@ html[data-ui="liquid"][data-mode="light"] .bt-select, html[data-ui="liquid"][dat
 
 /* a menu holds text over a busy page: Clear's texture, but dense enough to read through the rows behind it */
 html[data-ui="liquid"] .bt-menu { --lg-fill: hsl(var(--surface) / 0.5); --lg-fill-strong: hsl(var(--surface) / 0.5); --lg-blur: 6px; }
+
+/* the highlighted row is concentric with the menu: the menu's corner minus its padding */
+html[data-glass="real"][data-ui="liquid"] .bt-menu :is([role="menuitem"], [role="option"]) { border-radius: calc(var(--menu-r, 28px) - 10px); }
