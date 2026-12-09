@@ -267,30 +267,15 @@ html[data-ui="liquid"] ::selection { background: hsl(var(--accent) / 0.4); }
  * in 15 px medium type, a hairline separator, red for what destroys, a white pill handle that swells into a clear
  * lens (the track and its rounded fill bend inside it) while held. Clear stays as it was. */
 html[data-glass="real"][data-ui="liquid"] {
-  --lg-glass: color-mix(in oklab, hsl(var(--bg)) 78%, hsl(var(--fg)) 22%); /* ONE glass colour for the bars, menus and dialogs: the palette's own background, only the density differs */
-  --lg-sheen: none; --lg-bright: 1;
+  --lg-bright: 1;
   /* the glass is Clear's (see-through, barely blurred, a dim layer under the content) on every bar, menu and dialog; the rest of the look is Real's */
   --lg-fill: hsl(var(--surface) / 0.05); --lg-fill-strong: hsl(var(--surface) / 0.2); --lg-window-fill: hsl(var(--surface) / 0.62); --lg-blur: 2px; --lg-blur-sm: 1px; --lg-sat: 1.25; --lg-dim: rgb(0 0 0 / 0.22);
-  --lg-rim: inset 0 0 0 0.5px rgb(255 255 255 / 0.36);
-  --lg-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
-  --lg-hover: rgb(255 255 255 / 0.08); --lg-press: rgb(255 255 255 / 0.14);
   --menu-r: 28px; --win-r: 28px; --card-r: 24px;
   --font: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
 }
 html[data-glass="real"][data-ui="liquid"][data-mode="light"] {
-  --lg-glass: color-mix(in oklab, hsl(var(--bg)) 94%, hsl(var(--fg)) 6%);
   --lg-dim: rgb(0 0 0 / 0.12);
-  --lg-rim: inset 0 0 0 0.5px rgb(255 255 255 / 0.9);
-  --lg-shadow: 0 24px 60px rgb(0 0 0 / 0.14), 0 2px 8px rgb(0 0 0 / 0.06);
-  --lg-hover: rgb(0 0 0 / 0.05); --lg-press: rgb(0 0 0 / 0.1);
 }
-/* Real: a lighter page than the palette's near-black (glass bends what is behind it, and on black there is nothing to bend): the background is mixed with the accent and two soft glows */
-html[data-glass="real"][data-ui="liquid"]:not([data-wallpaper="on"]) body {
-  background-color: color-mix(in oklab, hsl(var(--bg)) 74%, hsl(var(--accent)) 26%);
-  background-image: radial-gradient(70rem 46rem at 12% -10%, hsl(var(--accent) / 0.34), transparent 64%), radial-gradient(60rem 44rem at 92% 108%, hsl(var(--accent) / 0.26), transparent 62%);
-}
-@media (max-width: 767px) { html[data-glass="real"][data-ui="liquid"]:not([data-wallpaper="on"]) body, html[data-glass="real"][data-ui="liquid"][data-mode="light"]:not([data-wallpaper="on"]) body { background-color: hsl(var(--bg)); background-image: none; } }
-html[data-glass="real"][data-ui="liquid"][data-mode="light"]:not([data-wallpaper="on"]) body { background-color: color-mix(in oklab, hsl(var(--bg)) 80%, hsl(var(--accent)) 20%); }
 html[data-glass="real"][data-ui="liquid"] .bt-menu { padding: 10px 12px; --lg-blur: 1px; } /* a menu under a glass bar (the More menu) never blurred the page, since a backdrop filter inside another one sees only its parent; every menu now looks like that one */
 html[data-glass="real"][data-ui="liquid"] .bt-menu :is([role="menuitem"], [role="option"]) { min-height: 36px; padding-inline: 10px; gap: 12px; font-size: 13.5px; font-weight: 450; border-radius: 12px; }
 html[data-glass="real"][data-ui="liquid"] .bt-menu :is([role="menuitem"]:hover:not(:disabled), [role="menuitem"]:focus-visible, [role="option"]:hover:not(:disabled), [role="option"].bt-select-hi) { background: var(--lg-hover); box-shadow: none; }
@@ -444,3 +429,16 @@ html[data-ui="liquid"] .bt-menu { --lg-fill: hsl(var(--surface) / 0.5); --lg-fil
 
 /* the highlighted row is concentric with the menu: the menu's corner minus its padding */
 html[data-glass="real"][data-ui="liquid"] .bt-menu :is([role="menuitem"], [role="option"]) { border-radius: calc(var(--menu-r, 28px) - 10px); }
+
+/* a slow highlight travels round the rim of the docks and bars, so they are never quite still */
+@property --rl { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+html[data-ui="liquid"] :is(.bt-side, .bt-player, .bt-tabbar).bt-shell::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; padding: 1px;
+  background: conic-gradient(from var(--rl), transparent 0deg, rgb(255 255 255 / 0.55) 40deg, transparent 90deg, transparent 200deg, rgb(255 255 255 / 0.22) 250deg, transparent 300deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: lg-rimlight 9s linear infinite;
+}
+html[data-ui="liquid"][data-mode="light"] :is(.bt-side, .bt-player, .bt-tabbar).bt-shell::after { background: conic-gradient(from var(--rl), transparent 0deg, rgb(255 255 255 / 0.95) 40deg, transparent 90deg, transparent 200deg, rgb(255 255 255 / 0.5) 250deg, transparent 300deg); }
+@keyframes lg-rimlight { to { --rl: 360deg; } }
+@media (prefers-reduced-motion: reduce) { html[data-ui="liquid"] :is(.bt-side, .bt-player, .bt-tabbar).bt-shell::after { animation: none; } }

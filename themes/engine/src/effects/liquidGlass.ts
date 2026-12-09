@@ -184,7 +184,7 @@ export function supportsLens(): boolean {
   const chromium = brands.includes('Chromium') || (/Chrome\//.test(navigator.userAgent) && !/Edg\/.*Firefox/.test(navigator.userAgent));
   // Phones (touch screens, the Android app) get frosted glass without the refraction: re-running an SVG filter behind scrolling content
   // is what made it lag there. Pointer-driven Chromium (browser, Electron) keeps the lens.
-  if (window.matchMedia?.('(pointer: coarse)').matches || !lensAllowed()) return false;
+  if (!lensAllowed()) return false;
   return chromium && CSS.supports('backdrop-filter', 'url(#x) blur(1px)');
 }
 
