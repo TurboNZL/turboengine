@@ -1,0 +1,46 @@
+{
+  "id": "turboconfig",
+  "label": "TurboConfig",
+  "palettes": [
+    {
+      "id": "turboconfig",
+      "label": "TurboConfig Dark",
+      "mode": "dark",
+      "bg": [
+        232,
+        16,
+        8
+      ],
+      "primary": [
+        221,
+        83,
+        62
+      ],
+      "motif": "dots",
+      "group": "own",
+      "pair": "turboconfig-light",
+      "note": "TurboConfig Loader's own look, dark: control-room graphite with a studio-blue accent, calm enough to leave open next to OBS",
+      "order": 5
+    },
+    {
+      "id": "turboconfig-light",
+      "label": "TurboConfig Light",
+      "mode": "light",
+      "bg": [
+        220,
+        25,
+        97
+      ],
+      "primary": [
+        222,
+        75,
+        42
+      ],
+      "motif": "dots",
+      "group": "own",
+      "pair": "turboconfig",
+      "note": "TurboConfig Loader's own look, light: cool paper with a deeper studio blue",
+      "order": 23
+    }
+  ]
+}
