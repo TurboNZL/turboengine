@@ -17,6 +17,8 @@ export interface FeedbackOptions {
   capture?: (el: HTMLElement) => Promise<string>;
   /** The page key for a mark (default: the path and query). */
   page?: () => string;
+  /** Extra facts about how the app looks right now (look, colours, size); stored with the notes of each page. */
+  context?: () => Record<string, string>;
   storageKey?: string;
 }
 
@@ -116,7 +118,7 @@ export function createFeedback(o: FeedbackOptions) {
       const t = pick(e.clientX, e.clientY) ?? target; if (!t) return;
       const r = t.getBoundingClientRect();
       const mark: Mark = { kind: 'element', page: page(), x: Math.max(11, r.left), y: Math.max(11, r.top), rect: [r.left, r.top, r.width, r.height], note: '', element: describe(t) };
-      session.marks.push(mark); save(); stopOverlay(); redraw();
+      session.marks.push(mark); save(); stopOverlay(); redraw(); marked();
       const p = pins.get(mark); if (p) editNote(mark, p);
     };
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') stopOverlay(); };
@@ -141,7 +143,7 @@ export function createFeedback(o: FeedbackOptions) {
         c.style.pointerEvents = 'none';
         const under = document.elementFromPoint(e.clientX, e.clientY); c.style.pointerEvents = '';
         const mark: Mark = { kind: 'pin', page: page(), x: e.clientX, y: e.clientY, note: '', element: describe(under) };
-        session.marks.push(mark); save(); stopOverlay(); redraw();
+        session.marks.push(mark); save(); stopOverlay(); redraw(); marked();
         const p = pins.get(mark); if (p) editNote(mark, p);
         return;
       }
@@ -150,7 +152,7 @@ export function createFeedback(o: FeedbackOptions) {
     c.onpointermove = (e) => { if (!cur) return; cur.push([e.clientX, e.clientY]); ctx.lineTo(e.clientX, e.clientY); ctx.stroke(); };
     c.onpointerup = () => {
       // The stroke joins the saved marks and is drawn by the persistent layer; the input canvas is wiped so Undo/Discard show at once.
-      if (cur && cur.length > 1) { session.marks.push({ kind: 'pen', page: page(), points: cur.filter((_, i) => i % 2 === 0 || i === cur!.length - 1) }); save(); ctx.clearRect(0, 0, c.width, c.height); redraw(); }
+      if (cur && cur.length > 1) { session.marks.push({ kind: 'pen', page: page(), points: cur.filter((_, i) => i % 2 === 0 || i === cur!.length - 1) }); save(); ctx.clearRect(0, 0, c.width, c.height); redraw(); marked(); }
       cur = null;
     };
     renderBar();
@@ -162,8 +164,17 @@ export function createFeedback(o: FeedbackOptions) {
     return c;
   }
 
-  async function shootPage() {
-    if (!o.capture || !session.marks.some((m) => m.page === page())) return;
+  /** Remembers how the app looked when a mark was made on this page, and refreshes its screenshot a moment later (once any note box has closed). */
+  let shotTimer: ReturnType<typeof setTimeout> | undefined;
+  function marked() {
+    const root = document.documentElement.dataset;
+    (session.context ??= {})[page()] = { ...Object.fromEntries(Object.entries({ look: root.ui, glass: root.glass, layout: root.layout, theme: root.theme }).filter(([, v]) => v) as [string, string][]), ...(o.context?.() ?? {}), window: `${innerWidth}x${innerHeight} @${devicePixelRatio}x` };
+    save();
+    const pg = page(); clearTimeout(shotTimer); shotTimer = setTimeout(() => void shootPage(pg), 450);
+  }
+
+  async function shootPage(pg: string = page()) {
+    if (!o.capture || pg !== page() || !session.marks.some((m) => m.page === pg)) return;
     try {
       const base = await o.capture(document.body);
       const img = new Image(); await new Promise<void>((res, rej) => { img.onload = () => res(); img.onerror = () => rej(new Error('image')); img.src = base; });
@@ -174,7 +185,7 @@ export function createFeedback(o: FeedbackOptions) {
       let n = 0;
       for (const m of session.marks) if (m.page === page()) { n++; if (m.kind === 'pen') continue; ctx.fillStyle = '#e5484d'; ctx.beginPath(); ctx.arc(m.x!, m.y!, 11, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'center'; ctx.fillText(String(n), m.x!, m.y! + 4); }
       const png = c.toDataURL('image/png');
-      session.pages = session.pages.filter((p) => p.page !== page()); session.pages.push({ page: page(), png }); save();
+      session.pages = session.pages.filter((p) => p.page !== pg); session.pages.push({ page: pg, png }); save();
     } catch { toast('Could not take a screenshot of this page; the notes are still saved.'); }
   }
 
@@ -189,7 +200,10 @@ export function createFeedback(o: FeedbackOptions) {
           method: 'PUT', headers: { Authorization: `Bearer ${s.token}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
           body: JSON.stringify({ message: `feedback: ${o.app} ${f.path.split('/')[1]}`, content: f.base64 ? f.content : toBase64(f.content) }),
         });
-        if (!res.ok) throw new Error(`${res.status} ${(await res.text()).slice(0, 120)}`);
+        if (!res.ok) {
+          if (res.status === 404 || res.status === 403 || res.status === 401) throw new Error(`GitHub says ${res.status}. For a private repository that means the token cannot write to ${r.owner}/${r.repo}: make the token fine-grained, give it that repository with Contents: Read and write (or a classic token with the repo scope), and check the repository name in Settings.`);
+          throw new Error(`${res.status} ${(await res.text()).slice(0, 120)}`);
+        }
       }
       session = emptySession(o.app); save(); redraw(); toast('Feedback sent.');
     } catch (e) { toast(`Not sent (the draft is kept): ${(e as Error).message}`); }

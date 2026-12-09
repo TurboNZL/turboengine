@@ -1,7 +1,7 @@
 /** Pure parts of the feedback toolbar: session shape, folder names, the notes file, the GitHub upload plan. No DOM. */
 export interface Mark { kind: 'pen' | 'pin' | 'element'; page: string; points?: [number, number][]; x?: number; y?: number; rect?: [number, number, number, number]; note?: string; element?: string }
 export interface PageShot { page: string; png: string }
-export interface Session { app: string; startedAt: string; marks: Mark[]; pages: PageShot[]; general: string }
+export interface Session { app: string; startedAt: string; marks: Mark[]; pages: PageShot[]; general: string; /** What the app looked like (look, colours, size...), per page the marks were made on. */ context?: Record<string, Record<string, string>> }
 
 export const emptySession = (app: string, now = new Date()): Session => ({ app, startedAt: now.toISOString(), marks: [], pages: [], general: '' });
 
@@ -15,9 +15,11 @@ export const slug = (s: string) => (s.replace(/^\/+|\/+$/g, '').replace(/[^a-zA-
 export const notesMarkdown = (s: Session): string => {
   const out = [`# Feedback for ${s.app}`, '', `Started ${s.startedAt}`, ''];
   if (s.general.trim()) out.push(s.general.trim(), '');
+  const fmt = (c?: Record<string, string>) => (c ? Object.entries(c).filter(([, v]) => v !== '').map(([k, v]) => `${k}: ${v}`).join(' · ') : '');
   const pages = [...new Set(s.marks.map((m) => m.page))];
   for (const page of pages) {
     out.push(`## ${page}`, '');
+    const ctx = fmt(s.context?.[page]); if (ctx) out.push(`_${ctx}_`, '');
     const shot = s.pages.find((p) => p.page === page);
     if (shot) out.push(`![${page}](${slug(page)}.png)`, '');
     s.marks.filter((m) => m.page === page).forEach((m, i) => {
@@ -36,7 +38,7 @@ export function uploadPlan(s: Session, when: Date): UploadFile[] {
   const dir = `${slug(s.app)}/${folderName(when)}`;
   const files: UploadFile[] = [
     { path: `${dir}/notes.md`, content: notesMarkdown(s), base64: false },
-    { path: `${dir}/annotations.json`, content: JSON.stringify({ app: s.app, startedAt: s.startedAt, general: s.general, marks: s.marks }, null, 2), base64: false },
+    { path: `${dir}/annotations.json`, content: JSON.stringify({ app: s.app, startedAt: s.startedAt, general: s.general, context: s.context, marks: s.marks }, null, 2), base64: false },
   ];
   for (const p of s.pages) files.push({ path: `${dir}/${slug(p.page)}.png`, content: p.png.replace(/^data:image\/png;base64,/, ''), base64: true });
   return files;
