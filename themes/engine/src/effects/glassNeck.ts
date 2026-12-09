@@ -4,8 +4,11 @@
  * is what made the earlier Water glass port lag. This is the cheap version: one SVG path, drawn for about 0.4 s per opening, no page snapshot. It is an option
  * (`neck` in the appearance) because it is only an approximation of the real thing.
  */
+import { DESIGN_HEIGHT, clamp, getGlassEngine, rgbCss, surfaceColorOf, type GlassView, type Rgb } from './olt/glass/engine.ts';
+import { drawAround, drawDom } from './olt/glass/dom-snapshot.ts';
+
 let watcher: MutationObserver | null = null;
-const DURATION = 620;
+const DURATION = 1150;
 
 const ease = (t: number) => 1 - Math.pow(1 - t, 3);
 
@@ -18,7 +21,9 @@ function neck(menu: HTMLElement) {
   const trig = trigger();
   if (!trig || trig.contains(menu) || menu.contains(trig)) return;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const T = trig.getBoundingClientRect();
+  // a button inside the dock or tab bar is invisible: the neck comes out of the bar itself
+  const bodyEl: HTMLElement = (trig.closest('.bt-tabbar, .bt-dock') as HTMLElement | null) ?? trig;
+  const T = bodyEl.getBoundingClientRect();
   requestAnimationFrame(() => {
     if (!menu.isConnected) return;
     const M = menu.getBoundingClientRect();
@@ -31,6 +36,7 @@ function neck(menu: HTMLElement) {
     // small canvas covering just the two shapes, only where the blend is outside both (the button and the panel are the real elements): the neck, with the
     // concave fillets where it meets each of them.
     const dir = below ? 1 : -1;
+    if (glNeck(bodyEl, menu, T, M, dir)) return;
     const pad = 36;
     const L = Math.floor(Math.min(T.left, M.left) - pad), Tp = Math.floor(Math.min(T.top, M.top) - pad);
     const R = Math.ceil(Math.max(T.right, M.right) + pad), B = Math.ceil(Math.max(T.bottom, M.bottom) + pad);
@@ -44,7 +50,7 @@ function neck(menu: HTMLElement) {
     const probe = document.createElement('canvas').getContext('2d')!; probe.fillStyle = css; probe.fillRect(0, 0, 1, 1);
     const [cr, cg, cb, ca] = probe.getImageData(0, 0, 1, 1).data;
     const radius = (el: Element, fallback: number) => Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || fallback, 9999);
-    const rT = Math.min(radius(trig, 12), T.height / 2, T.width / 2), rM = Math.min(radius(menu, 24), M.height / 2, M.width / 2);
+    const rT = Math.min(radius(bodyEl, 12), T.height / 2, T.width / 2), rM = Math.min(radius(menu, 24), M.height / 2, M.width / 2);
     const tcx = T.left + T.width / 2 - L, tcy = T.top + T.height / 2 - Tp, thx = T.width / 2, thy = T.height / 2;
     const mcx = M.left + M.width / 2 - L;
     const sdBox = (px: number, py: number, cx: number, cy: number, hx: number, hy: number, r: number) => {
@@ -59,8 +65,8 @@ function neck(menu: HTMLElement) {
     const frame = (now: number) => {
       const t = Math.min(1, (now - t0) / DURATION);
       if (t >= 1 || !menu.isConnected || menu.hasAttribute('data-leaving')) { cv.remove(); return; }
-      const y = smooth(0, 0.7, t);                     // how far the panel has come out of the button
-      const b = 1 - smooth(0.2, 0.95, t);              // how strongly the two are still one body
+      const y = smooth(0, 0.45, t);                    // how far the panel has come out of the button
+      const b = 1 - smooth(0.3, 1, t);              // how strongly the two are still one body
       const nearY = (dir > 0 ? M.top : M.bottom) - Tp;
       const edgeY = (dir > 0 ? T.bottom : T.top) - Tp;
       const near = edgeY - dir * 6 + (nearY - (edgeY - dir * 6)) * smooth(0, 0.3, t);
@@ -90,6 +96,106 @@ function neck(menu: HTMLElement) {
     };
     requestAnimationFrame(frame);
   });
+}
+
+
+const smoothstep = (a: number, b: number, v: number) => { const x = Math.min(1, Math.max(0, (v - a) / (b - a))); return x * x * (3 - 2 * x); };
+const lerpN = (a: number, b: number, t: number) => a + (b - a) * t;
+
+/**
+ * The kit's own neck: its WebGL engine draws the button as the glass body and the panel as a "blob" melted into it (a smooth union with a softness that
+ * falls off as the two let go), refracting a snapshot of the page behind. The timeline below is the kit's (glass-popup.tsx: the panel's near edge crosses the gap
+ * first, the bridge spans the control and gathers into a neck, the softness follows how far the panel has come out). Returns false when WebGL2 is unavailable.
+ */
+function glNeck(trigEl: HTMLElement, menu: HTMLElement, T: DOMRect, M: DOMRect, dir: number): boolean {
+  const engine = getGlassEngine();
+  if (!engine) return false;
+  const pad = 40;
+  const L = Math.floor(Math.min(T.left, M.left) - pad), Tp = Math.floor(Math.min(T.top, M.top) - pad);
+  const W = Math.ceil(Math.max(T.right, M.right) + pad) - L, H = Math.ceil(Math.max(T.bottom, M.bottom) + pad) - Tp;
+  const host = document.createElement('div');
+  host.setAttribute('aria-hidden', 'true'); host.setAttribute('data-glass-skip', '');
+  host.style.cssText = `position:fixed;left:${L}px;top:${Tp}px;width:${W}px;height:${H}px;pointer-events:none;z-index:9998`;
+  const canvas = document.createElement('canvas');
+  canvas.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;max-width:none;pointer-events:none';
+  const ctx = canvas.getContext('2d'); if (!ctx) return false;
+  // only the bridge is shown: the button and the panel are the real elements, so the glass is clipped to the strip between them (plus a little overlap for the fillets)
+  const topEdge = dir > 0 ? T.bottom - Tp - 7 : M.bottom - Tp - 1, botEdge = dir > 0 ? M.top - Tp + 1 : T.top - Tp + 7;
+  const lx = Math.max(0, T.left - L - 10), rx = Math.max(0, W - (T.right - L) - 10);
+  host.style.clipPath = `inset(${Math.max(0, topEdge)}px ${rx}px ${Math.max(0, H - botEdge)}px ${lx}px)`;
+  host.appendChild(canvas); document.body.appendChild(host);
+
+  const dark = document.documentElement.dataset.mode !== 'light';
+  const cs = getComputedStyle(menu);
+  const radiusOf = (el: Element, fb: number, w: number, h: number) => Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || fb, w / 2, h / 2);
+  const rT = radiusOf(trigEl, 12, T.width, T.height), rM = radiusOf(menu, 24, M.width, M.height);
+  const surface: Rgb = (() => { const s = engine.resolveColor(surfaceColorOf(document.body)); return [s[0], s[1], s[2]] as Rgb; })();
+  const glass: Rgb = (() => { const c = engine.resolveColor(cs.backgroundColor === 'rgba(0, 0, 0, 0)' ? (dark ? '#282828' : '#ffffff') : cs.backgroundColor); return [c[0], c[1], c[2]] as Rgb; })();
+  const tcx = T.left + T.width / 2 - L, tcy = T.top + T.height / 2 - Tp, thx = T.width / 2, thy = T.height / 2;
+  const mcx = M.left + M.width / 2 - L;
+  const edgeY = (dir > 0 ? T.bottom : T.top) - Tp;
+  const nearTarget = (dir > 0 ? M.top : M.bottom) - Tp, farTarget = (dir > 0 ? M.bottom : M.top) - Tp;
+  const small = 1 - smoothstep(2, 2.4, T.width / T.height);
+  let t = 0;
+  let line: { left: number; top: number } | null = null; void line;
+
+  const view: GlassView = {
+    canvas, ctx, dirty: true, visible: true, button: false, pull: false, grow: 1,
+    step: (dt) => {
+      t = Math.min(1, t + (dt * 1000) / DURATION);
+      view.dirty = true;
+      if (t >= 1 || !menu.isConnected || menu.hasAttribute('data-leaving')) { done(); return false; }
+      return true;
+    },
+    lens: () => {
+      const unit = T.height / DESIGN_HEIGHT;
+      const y = smoothstep(0, 0.4, t), b = 1 - smoothstep(0.3, 1, t);
+      const near = lerpN(edgeY - dir * 6, nearTarget - dir * 4 * b, smoothstep(0, 0.2, t));
+      const far = lerpN(edgeY - dir, farTarget, y);
+      const bhx = lerpN(T.width * 0.3, M.width / 2, y), bhy = Math.max(Math.abs(far - near) / 2, 0.5);
+      const k = Math.max(lerpN(26, 14, small) * b * smoothstep(0, 90, dir * (far - edgeY)), 0.05);
+      const mx = lerpN(tcx, mcx, smoothstep(0, 1, t));
+      const bevel = DESIGN_HEIGHT * 0.42;
+      return {
+        left: 0, top: 0, width: W, height: H, unit, cx: tcx, cy: tcy, hx: thx, hy: thy, radius: rT, bodyX: 0,
+        bevel: Math.min(bevel, (rT / unit) * 1.2), band: bevel * 0.35 * 0.7,
+        shadow: 0.1, shadowSoftness: 20, shadowOffset: 11, strength: 1,
+        tune: { bendCurve: 12, bendDepth: 0.7, saturation: 1.5, frostEdge: 1 },
+        color: glass, surface, edgeClear: 0.2, cursorLight: false, pointerLight: false,
+        blob: {
+          x: mx - tcx, y: (near + far) / 2 - tcy, hx: bhx, hy: bhy, r: Math.min(lerpN(rM, rM * 1.8, b), bhx, bhy), k,
+          neck: { x: 0, w: Math.max(T.width * lerpN(0.2, 0.6, clamp(b)), small * T.height * lerpN(0.6, 1.1, clamp(b))) },
+          fade: { amount: 0.5 * small, reach: 0.6 },
+          material: { frost: 0.66, blur: 3, bendCurve: 12, bendDepth: 0.7, borderAlpha: 0.45, borderWidth: 0.95, color: glass, saturation: 1.5 },
+        },
+        border: [1, 1, 1] as Rgb, borderAlpha: 0.45, borderWidth: 0.95,
+        reflection: {
+          height: T.height, live: false,
+          paint: (around: Parameters<typeof drawAround>[0], reach: number) => {
+            drawAround(around, document.body, { left: L, top: Tp, width: W, height: H }, reach, { skip: (el: Element) => el === host || el.hasAttribute('data-glass-skip'), onStale: () => { view.dirty = true; engine.wake(); } });
+          },
+        },
+        refraction: {
+          paint: (bctx: CanvasRenderingContext2D) => {
+            bctx.fillStyle = rgbCss(surface); bctx.fillRect(0, 0, W, H);
+            drawDom(bctx, document.body, {
+              origin: { left: L, top: Tp }, region: { left: L, top: Tp, right: L + W, bottom: Tp + H }, pinnedIn: { left: L, top: Tp, right: L + W, bottom: Tp + H },
+              skip: (el: Element) => el === host || el.hasAttribute('data-glass-skip'), onStale: () => { view.dirty = true; engine.wake(); },
+              found: { pinned: [], touched: false, loose: false },
+            });
+            return true;
+          },
+          refract: 44, magnify: 0, dispersion: 0, blurCenter: 0.35, blurEdge: 2.2, frost: dark ? 0.62 : 0.7, blur: 3, blurMix: 1, radial: 0.065,
+        },
+        screenX: T.left + T.width / 2, screenY: T.top + T.height / 2, scale: 1,
+      } as unknown as ReturnType<GlassView['lens']>;
+    },
+    lost: () => done(),
+  };
+  let ended = false;
+  function done() { if (ended) return; ended = true; engine!.remove(view); host.remove(); }
+  engine.add(view); engine.wake();
+  return true;
 }
 
 export function syncGlassNeck(enabled: boolean) {
