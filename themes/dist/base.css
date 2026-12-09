@@ -241,7 +241,4 @@ select.ts-native { position: absolute !important; width: 1px; height: 1px; opaci
 
 /* look switch: no transitions for the two frames after the stylesheet changes (see apply.ts) */
 html[data-switching] *, html[data-switching] *::before, html[data-switching] *::after { transition: none !important; }
-
-/* sliders show the resize cursor their needle implies */
-.bt-range { cursor: ew-resize; }
 .bt-range-v { cursor: ns-resize; }

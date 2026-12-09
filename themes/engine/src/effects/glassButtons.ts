@@ -9,7 +9,7 @@ import { SPRINGS, PRESS_SCALE, HOVER_SCALE, MAX_GROW_PX, PULL, clamp, rubberBand
 
 type S = {
   el: HTMLElement; press: Spring; gx: Spring; gy: Spring; scale: Spring; px: Spring; py: Spring;
-  hover: boolean; down: boolean; by: { id: number; x: number; y: number; nx: number; ny: number; cx: number; cy: number; lx: number; ly: number; size: number } | null;
+  hover: boolean; lean: { x: number; y: number }; down: boolean; by: { id: number; x: number; y: number; nx: number; ny: number; cx: number; cy: number; lx: number; ly: number; size: number } | null;
   dx: number; dy: number; own: string[] | null; moved: string; scaled: string; turned: string;
 };
 const SEL = '.btn';
@@ -18,7 +18,7 @@ let on = false, raf = 0, last = 0;
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const get = (el: HTMLElement) => {
   let s = states.get(el);
-  if (!s) states.set(el, s = { el, press: { x: 0, v: 0 }, gx: { x: 0, v: 0 }, gy: { x: 0, v: 0 }, scale: { x: 1, v: 0 }, px: { x: 0, v: 0 }, py: { x: 0, v: 0 }, hover: false, down: false, by: null, dx: 0, dy: 0, own: null, moved: '', scaled: '', turned: '' });
+  if (!s) states.set(el, s = { el, press: { x: 0, v: 0 }, gx: { x: 0, v: 0 }, gy: { x: 0, v: 0 }, scale: { x: 1, v: 0 }, px: { x: 0, v: 0 }, py: { x: 0, v: 0 }, hover: false, lean: { x: 0, y: 0 }, down: false, by: null, dx: 0, dy: 0, own: null, moved: '', scaled: '', turned: '' });
   return s;
 };
 const btn = (t: EventTarget | null) => (t instanceof Element ? (t.closest(SEL) as HTMLElement | null) : null);
@@ -34,7 +34,7 @@ function step(s: S, dt: number): boolean {
   moving = stepSpring(s.gx, s.hover ? 1 : 0, SPRINGS.hoverX, dt) || moving;
   moving = stepSpring(s.gy, s.hover ? 1 : 0, SPRINGS.hoverY, dt) || moving;
   moving = stepSpring(s.scale, target, SPRINGS.press, dt) || moving;
-  const small = size <= PULL.smallUntil; let tx = 0, ty = 0;
+  const small = size <= PULL.smallUntil; let tx = s.hover && !s.down ? s.lean.x : 0, ty = s.hover && !s.down ? s.lean.y : 0; // while hovered the glass leans a little toward the pointer
   if (s.by) {
     const by = s.by, at = rest(s);
     const ddx = small ? by.nx - by.x - (at.x - by.cx) : by.nx - clamp(by.nx, at.x - w / 2, at.x + w / 2);
@@ -83,7 +83,7 @@ function frame(t: number) {
 const wake = () => { if (!raf && on) raf = requestAnimationFrame(frame); };
 
 const over = (e: PointerEvent) => { if (e.pointerType === 'touch') return; const b = btn(e.target); if (b && !off(b)) { const s = get(b); if (!s.hover) { s.hover = true; wake(); } } };
-const out = (e: PointerEvent) => { const b = btn(e.target); if (b && states.has(b) && !b.contains(e.relatedTarget as Node)) { states.get(b)!.hover = false; wake(); } };
+const out = (e: PointerEvent) => { const b = btn(e.target); if (b && states.has(b) && !b.contains(e.relatedTarget as Node)) { { const o = states.get(b)!; o.hover = false; o.lean.x = o.lean.y = 0; } wake(); } };
 const down = (e: PointerEvent) => {
   if (e.button !== 0 || reduced()) return;
   const b = btn(e.target); if (!b || off(b)) return;
@@ -93,7 +93,17 @@ const down = (e: PointerEvent) => {
   s.by = { id: e.pointerId, x: e.clientX, y: e.clientY, nx: e.clientX, ny: e.clientY, cx: at.x, cy: at.y, lx: at.x, ly: at.y, size: Math.max(b.offsetWidth, b.offsetHeight) };
   s.dx = s.dy = 0; wake();
 };
-const move = (e: PointerEvent) => { for (const s of states.values()) if (s.by?.id === e.pointerId) { s.by.nx = e.clientX; s.by.ny = e.clientY; wake(); } };
+const move = (e: PointerEvent) => {
+  for (const s of states.values()) {
+    if (s.by?.id === e.pointerId) { s.by.nx = e.clientX; s.by.ny = e.clientY; wake(); }
+    else if (s.hover && !s.down && e.pointerType !== 'touch') {
+      const at = rest(s), w = s.el.offsetWidth || 1, h = s.el.offsetHeight || 1, reach = Math.min(7, Math.max(w, h) * 0.1 + 2);
+      s.lean.x = clamp(((e.clientX - at.x) / (w / 2)) * reach, -reach, reach);
+      s.lean.y = clamp(((e.clientY - at.y) / (h / 2)) * reach, -reach, reach);
+      wake();
+    }
+  }
+};
 const up = (e: PointerEvent) => { for (const s of states.values()) if (s.by?.id === e.pointerId || (s.down && !s.by)) { s.by = null; s.down = false; wake(); } };
 
 /** A link button would start the browser's own link drag, which ends the pointer: stop that so it can be pulled like the others. */

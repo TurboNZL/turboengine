@@ -16,6 +16,11 @@ const BAR = 0.5;
 const LENS = { w: 245 * K, h: 120 * K };
 const REST = { w: 132 * K, h: 68 * K };
 const PRESS_LEAD = 22;
+// the kit's optics are in px for its full-size handle; scaled with the handle, so the bevel (the band that bends the track's colour sideways) keeps its proportion
+// of the lens instead of covering all of it (which made the colour reach the top and bottom edges)
+const OPT = { ...sliderOptics, refraction: sliderOptics.refraction * K, restRefraction: sliderOptics.restRefraction * K, bevelWidth: sliderOptics.bevelWidth * K, cornerRadius: sliderOptics.cornerRadius * K, blurEdge: sliderOptics.blurEdge * K, frostBlur: sliderOptics.frostBlur * K, shadowSoftness: sliderOptics.shadowSoftness * K, shadowOffset: sliderOptics.shadowOffset * K };
+/** the handle's centre never leaves the track by more than its resting half width, and keeps a straight relation to the value: the same travel a native slider has */
+const REST_HALF = REST.w / 2;
 const MARGIN = { x: 80, top: 80, bottom: 220 };
 const MOTION = { stretch: 3, smoothing: 30 };
 const SELECTOR = 'input.bt-range:not(.bt-range-v)';
@@ -78,11 +83,10 @@ function attach(input: HTMLInputElement) {
   const length = () => Math.max(g.areaW / g.unit, 1);
 
   const glassCenter = () => {
-    const lens = pressedLens(sim.press.x, REST, LENS, 1, sliderOptics);
+    const lens = pressedLens(sim.press.x, REST, LENS, 1, OPT);
     const pc = saturate(sim.press.x);
-    const inset = lens.hx * (1 - 0.44 * pc);
     const len = length();
-    return { lens, x: Math.min(len - inset, Math.max(inset, sim.value.x * len - PRESS_LEAD * pc)) };
+    return { lens, x: REST_HALF + sim.value.x * (len - 2 * REST_HALF) - PRESS_LEAD * pc * 0 };
   };
 
   const send = (v: string, fire: 'input' | 'change') => {
@@ -105,7 +109,7 @@ function attach(input: HTMLInputElement) {
     const x = localX(e);
     const { lens, x: gx } = glassCenter();
     let start = fractionOf();
-    if (Math.abs(x / g.unit - gx) > lens.hx + 8) { start = x / g.areaW; setFraction(start); }
+    if (Math.abs(x / g.unit - gx) > lens.hx + 8) { start = saturate((x / g.unit - REST_HALF) / Math.max(1, length() - 2 * REST_HALF)); setFraction(start); }
     drag = { id: e.pointerId, startX: x, startFraction: start, before: input.value, moved: false };
     handle?.invalidate();
     e.preventDefault();
@@ -114,7 +118,7 @@ function attach(input: HTMLInputElement) {
     if (!drag || e.pointerId !== drag.id) return;
     const dx = localX(e) - drag.startX;
     if (Math.abs(dx) > 3) drag.moved = true;
-    setFraction(drag.startFraction + dx / g.areaW);
+    setFraction(drag.startFraction + dx / Math.max(1, g.areaW - 2 * REST_HALF * g.unit));
   };
   const up = (e: PointerEvent) => {
     if (drag && e.pointerId !== drag.id) return;
@@ -170,7 +174,7 @@ function attach(input: HTMLInputElement) {
         const track = colour(input, '--rng-track', tokens.track);
         const accent = colour(input, '--rng-fill', tokens.accent);
         canvas.style.setProperty('--glass-surface', hexOf(colour(input, '--bg', tokens.surface), tokens.surface));
-        drawTrack(bg, { x: MARGIN.x * u, y: (MARGIN.top + TRACK * (1 - BAR) / 2) * u, length: g.areaW, height: TRACK * BAR * u, fillEnd: (MARGIN.x + sim.value.x * length()) * u, track, accent });
+        drawTrack(bg, { x: MARGIN.x * u, y: MARGIN.top * u, length: g.areaW, height: TRACK * BAR * u, fillEnd: (MARGIN.x + glassCenter().x) * u, track, accent });
         const { lens, x } = glassCenter();
         return { ...lens, x: MARGIN.x + x, y: MARGIN.top, stretchX: 1 + Math.abs(sim.stretch), stretchY: 1 - Math.abs(sim.stretch) * 0.45, shiftX: sim.stretch * -60, frostCenter: '#ffffff', frostEdge: '#e9ebef' };
       },

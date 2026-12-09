@@ -27,6 +27,7 @@ function unfold(menu: HTMLElement) {
     const w = Math.min(64, W), h = Math.min(40, H);
     const l = Math.min(W - w, Math.max(0, ox - w / 2)), t = Math.min(H - h, Math.max(0, oy - h / 2));
     menu.style.setProperty('--uf', `inset(${t}px ${W - w - l}px ${H - h - t}px ${l}px round ${Math.min(h, 40) / 2}px)`);
+    menu.setAttribute('data-unfold', 'melt'); return; // a menu at the pointer has no control to grow out of: it swells out of the point like a drop
   }
   menu.setAttribute('data-unfold', '');
 }

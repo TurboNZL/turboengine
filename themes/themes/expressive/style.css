@@ -522,3 +522,7 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 [data-ui="expressive"] .btn.bt-add[aria-expanded="true"] > svg { transform: rotate(135deg) scale(1.2); }
 [data-ui="expressive"] .btn.bt-add:not(.btn-ghost):hover:not([aria-expanded="true"]) > svg { transform: rotate(90deg); }
 @media (prefers-reduced-motion: reduce) { [data-ui="expressive"] .btn.bt-add[aria-expanded="true"] { animation: none; } }
+
+/* only this look draws its slider handle as a vertical line, so only here the double arrow reads right */
+[data-ui="expressive"] .bt-range { cursor: ew-resize; }
+[data-ui="expressive"] .bt-range-v { cursor: ns-resize; }

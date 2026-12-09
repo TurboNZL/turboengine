@@ -59,7 +59,7 @@ function attach(input: HTMLInputElement) {
   };
   layout();
 
-  const sim = { pos: { x: input.checked ? 1 : 0, v: 0 } as Spring, fill: { x: input.checked ? 1 : 0, v: 0 } as Spring, press: { x: 0, v: 0 } as Spring, pressed: false, dragPos: null as number | null };
+  const sim = { pos: { x: input.checked ? 1 : 0, v: 0 } as Spring, fill: { x: input.checked ? 1 : 0, v: 0 } as Spring, press: { x: 0, v: 0 } as Spring, pressed: false, hover: false, dragPos: null as number | null };
   let drag: { id: number; startX: number; startPos: number; moved: boolean; trail: { x: number; t: number }[] } | null = null;
   let handle: GlassViewHandle | null = null;
   let dead = false;
@@ -103,6 +103,10 @@ function attach(input: HTMLInputElement) {
   // A switch is flipped by the pointer logic above, so the click the browser makes after a press must not flip it twice.
   const click = (e: MouseEvent) => { if (isSwitch && e.isTrusted && e.detail > 0) e.preventDefault(); };
   const changed = () => handle?.invalidate();
+  const enter = () => { sim.hover = true; handle?.invalidate(); };
+  const leave = () => { sim.hover = false; handle?.invalidate(); };
+  input.addEventListener('pointerenter', enter);
+  input.addEventListener('pointerleave', leave);
   input.addEventListener('pointerdown', down);
   input.addEventListener('pointermove', move);
   input.addEventListener('pointerup', up);
@@ -116,7 +120,7 @@ function attach(input: HTMLInputElement) {
   const dispose = () => {
     dead = true; handle?.dispose(); handle = null; ro.disconnect();
     for (const [t, f] of [['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', up], ['pointerleave', up], ['change', changed], ['click', click]] as const) input.removeEventListener(t, f as EventListener);
-    input.removeAttribute('data-gc'); canvas.remove(); insts.delete(input);
+    input.removeEventListener('pointerenter', enter); input.removeEventListener('pointerleave', leave); input.removeAttribute('data-gc'); canvas.remove(); insts.delete(input);
   };
   insts.set(input, { dispose });
 
@@ -134,13 +138,13 @@ function attach(input: HTMLInputElement) {
           if (reduced) { sim.pos = { x: target, v: 0 }; sim.press = { x: sim.pressed ? 1 : 0, v: 0 }; return false; }
           const travelling = sim.dragPos === null && Math.abs(sim.pos.x - target) > 0.08;
           const a = sim.dragPos !== null ? stepSpring(sim.pos, target, 40, 1, dt) : stepSpring(sim.pos, target, 15, 1 - BOUNCE, dt);
-          const b = stepSpring(sim.press, sim.pressed || travelling ? 1 : 0, PRESS.omega, PRESS.zeta, dt);
+          const b = stepSpring(sim.press, sim.pressed || travelling ? 1 : sim.hover ? 0.32 : 0, PRESS.omega, PRESS.zeta, dt);
           return a || b;
         }
         const target = input.checked ? 1 : 0;
         if (reduced) { sim.fill = { x: target, v: 0 }; sim.press = { x: sim.pressed ? 1 : 0, v: 0 }; return false; }
         const a = stepSpring(sim.fill, target, 18, 1, dt);
-        const b = stepSpring(sim.press, sim.pressed ? 1 : 0, PRESS.omega, PRESS.zeta, dt);
+        const b = stepSpring(sim.press, sim.pressed ? 1 : sim.hover ? 0.32 : 0, PRESS.omega, PRESS.zeta, dt);
         return a || b;
       },
       draw(bg, _fg, tokens) {
