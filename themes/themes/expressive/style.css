@@ -119,22 +119,22 @@
    visible chroma instead of sitting at the palette's grey. All of it is relative colour, so every palette follows.
    ====================================================================================================== */
 [data-ui="expressive"] {
-  --ex-pc: oklch(from hsl(var(--accent)) 0.40 0.16 h);            --ex-on-pc: oklch(from hsl(var(--accent)) 0.93 0.05 h);
-  --ex-sc: oklch(from hsl(var(--accent)) 0.40 0.10 calc(h - 25));  --ex-on-sc: oklch(from hsl(var(--accent)) 0.93 0.05 calc(h - 25));
-  --ex-tc: oklch(from hsl(var(--accent)) 0.41 0.11 calc(h + 30)); --ex-on-tc: oklch(from hsl(var(--accent)) 0.94 0.05 calc(h + 30));
-  --ex-s0: oklch(from hsl(var(--accent)) 0.18 0.035 h);
-  --ex-s1: oklch(from hsl(var(--accent)) 0.225 0.05 h);
-  --ex-s2: oklch(from hsl(var(--accent)) 0.27 0.06 h);
-  --ex-s3: oklch(from hsl(var(--accent)) 0.32 0.07 h);
+  --ex-pc: oklch(from hsl(var(--accent)) 0.40 0.10 h);            --ex-on-pc: oklch(from hsl(var(--accent)) 0.93 0.05 h);
+  --ex-sc: oklch(from hsl(var(--accent)) 0.38 0.035 calc(h - 25));  --ex-on-sc: oklch(from hsl(var(--accent)) 0.93 0.05 calc(h - 25));
+  --ex-tc: oklch(from hsl(var(--accent)) 0.39 0.04 calc(h + 30)); --ex-on-tc: oklch(from hsl(var(--accent)) 0.94 0.05 calc(h + 30));
+  --ex-s0: oklch(from hsl(var(--accent)) 0.18 0.008 h);
+  --ex-s1: oklch(from hsl(var(--accent)) 0.225 0.011 h);
+  --ex-s2: oklch(from hsl(var(--accent)) 0.27 0.014 h);
+  --ex-s3: oklch(from hsl(var(--accent)) 0.32 0.018 h);
 }
 [data-ui="expressive"][data-mode="light"] {
-  --ex-pc: oklch(from hsl(var(--accent)) 0.90 0.09 h);            --ex-on-pc: oklch(from hsl(var(--accent)) 0.26 0.10 h);
-  --ex-sc: oklch(from hsl(var(--accent)) 0.91 0.07 calc(h - 25));  --ex-on-sc: oklch(from hsl(var(--accent)) 0.28 0.08 calc(h - 25));
-  --ex-tc: oklch(from hsl(var(--accent)) 0.92 0.08 calc(h + 30)); --ex-on-tc: oklch(from hsl(var(--accent)) 0.28 0.08 calc(h + 30));
-  --ex-s0: oklch(from hsl(var(--accent)) 0.975 0.012 h);
-  --ex-s1: oklch(from hsl(var(--accent)) 0.95 0.025 h);
-  --ex-s2: oklch(from hsl(var(--accent)) 0.925 0.035 h);
-  --ex-s3: oklch(from hsl(var(--accent)) 0.90 0.045 h);
+  --ex-pc: oklch(from hsl(var(--accent)) 0.90 0.06 h);            --ex-on-pc: oklch(from hsl(var(--accent)) 0.26 0.10 h);
+  --ex-sc: oklch(from hsl(var(--accent)) 0.91 0.025 calc(h - 25));  --ex-on-sc: oklch(from hsl(var(--accent)) 0.28 0.08 calc(h - 25));
+  --ex-tc: oklch(from hsl(var(--accent)) 0.92 0.03 calc(h + 30)); --ex-on-tc: oklch(from hsl(var(--accent)) 0.28 0.08 calc(h + 30));
+  --ex-s0: oklch(from hsl(var(--accent)) 0.975 0.004 h);
+  --ex-s1: oklch(from hsl(var(--accent)) 0.95 0.007 h);
+  --ex-s2: oklch(from hsl(var(--accent)) 0.925 0.011 h);
+  --ex-s3: oklch(from hsl(var(--accent)) 0.90 0.015 h);
 }
 [data-ui="expressive"] {
   --radius: 24px; --card-r: 32px; --win-r: 36px; --menu-r: 22px; --nav-r: 9999px; --in-r: 28px;

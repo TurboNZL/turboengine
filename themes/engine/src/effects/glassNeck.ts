@@ -21,7 +21,7 @@ function trigger(): HTMLElement | null {
 type NeckSetup = { trig: HTMLElement; bodyEl: HTMLElement; T: DOMRect; TB: DOMRect; M: DOMRect; dir: number };
 const setups = new WeakMap<HTMLElement, NeckSetup>();
 let lastSetup: NeckSetup | null = null;
-let current: { cv: HTMLCanvasElement; stop: () => void } | null = null;
+let current: { cv: HTMLCanvasElement; stop: () => void; menu: HTMLElement; mode: 'open' | 'close' } | null = null;
 
 /** The menu's visible box right now: the opening and closing animations clip it with an inset(), which getBoundingClientRect does not see. */
 function visibleRect(menu: HTMLElement, M: DOMRect): { l: number; t: number; r: number; b: number } {
@@ -60,14 +60,19 @@ function neck(menu: HTMLElement) {
   });
 }
 
-/** Draws the blend of the button and the panel on a small canvas, evaluated only where it is outside both (they are the real elements). Opening runs the
- *  timeline forward; closing runs it backward, so the panel melts back into the button. A new run always replaces an older one, so a quick second click replays it. */
+/** The neck is one smooth union (a metaball) of the button and the panel: the union's surface is evaluated on a small canvas and painted only where it lies
+ *  outside both real elements, so the glass flows out of the button into the panel's own rounded corner instead of crossing the gap as a separate bar. Its colour
+ *  runs from the button's glass to the menu's by how near each is. Opening runs it forward; closing runs it back over the panel's live outline, so it melts into
+ *  the button again. A run is never restarted by the same menu and mode twice, and a new menu replaces the old run (a quick re-click replays it). */
 function run(menu: HTMLElement, S: NeckSetup, mode: 'open' | 'close') {
+  if (current && current.menu === menu && current.mode === mode) return;
   current?.stop();
   const { bodyEl, trig, T, TB, M, dir } = S;
-  const pad = 36;
-  const L = Math.floor(Math.min(T.left, M.left) - pad), Tp = Math.floor(Math.min(T.top, M.top) - pad);
-  const R = Math.ceil(Math.max(T.right, M.right) + pad), B = Math.ceil(Math.max(T.bottom, M.bottom) + pad);
+  // a button in the dock or tab bar melts as itself (the bar around it is not part of the neck)
+  const A = bodyEl === trig ? T : TB;
+  const pad = 48;
+  const L = Math.floor(Math.min(A.left, M.left) - pad), Tp = Math.floor(Math.min(A.top, M.top) - pad);
+  const R = Math.ceil(Math.max(A.right, M.right) + pad), B = Math.ceil(Math.max(A.bottom, M.bottom) + pad);
   const W = R - L, H = B - Tp;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   cv.setAttribute('aria-hidden', 'true');
@@ -79,12 +84,11 @@ function run(menu: HTMLElement, S: NeckSetup, mode: 'open' | 'close') {
     probe.clearRect(0, 0, 1, 1); probe.fillStyle = c === 'rgba(0, 0, 0, 0)' ? fallback : c; probe.fillRect(0, 0, 1, 1);
     return [...probe.getImageData(0, 0, 1, 1).data];
   };
-  const [mr_, mg_, mb_, ma_] = rgba(menu, 'rgb(120 120 130 / 0.5)');
-  let tc = rgba(trig, 'rgba(0,0,0,0)'); if (tc[3] < 40) tc = rgba(bodyEl, 'rgb(120 120 130 / 0.5)'); if (tc[3] < 40) tc = [mr_, mg_, mb_, ma_];
+  const mc = rgba(menu, 'rgb(120 120 130 / 0.5)');
+  let tc = rgba(trig, 'rgba(0,0,0,0)'); if (tc[3] < 40) tc = rgba(bodyEl, 'rgb(120 120 130 / 0.5)'); if (tc[3] < 40) tc = mc;
   const radius = (el: Element, fallback: number) => Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || fallback, 9999);
-  const rT = Math.min(radius(bodyEl, 12), T.height / 2, T.width / 2), rM = Math.min(radius(menu, 24), M.height / 2, M.width / 2);
-  const tcx = T.left + T.width / 2 - L, tcy = T.top + T.height / 2 - Tp, thx = T.width / 2, thy = T.height / 2;
-  const bcx = TB.left + TB.width / 2 - L, bw = TB.width;
+  const rA = Math.min(radius(trig, 12), A.height / 2, A.width / 2), rM = Math.min(radius(menu, 24), M.height / 2, M.width / 2);
+  const acx = A.left + A.width / 2 - L, acy = A.top + A.height / 2 - Tp, ahx = A.width / 2, ahy = A.height / 2;
   const sdBox = (px: number, py: number, cx: number, cy: number, hx: number, hy: number, r: number) => {
     const qx = Math.abs(px - cx) - hx + r, qy = Math.abs(py - cy) - hy + r;
     return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
@@ -93,63 +97,40 @@ function run(menu: HTMLElement, S: NeckSetup, mode: 'open' | 'close') {
   const img = cx2.createImageData(W, H); const px = img.data;
   document.body.appendChild(cv);
   const t0 = performance.now();
-  const dur = mode === 'open' ? DURATION : 420;
+  const dur = mode === 'open' ? 950 : 460;
   const smooth = (a: number, b: number, v: number) => { const x = Math.min(1, Math.max(0, (v - a) / (b - a))); return x * x * (3 - 2 * x); };
+  const K = 64;
   let stopped = false;
   const stop = () => { stopped = true; cv.remove(); if (current && current.cv === cv) current = null; };
-  current = { cv, stop };
+  current = { cv, stop, menu, mode };
   const frame = (now: number) => {
     if (stopped) return;
     const e = Math.min(1, (now - t0) / dur);
     if (e >= 1 || !menu.isConnected || (mode === 'open' && menu.hasAttribute('data-leaving'))) { stop(); return; }
-    const V = visibleRect(menu, mode === 'close' ? menu.getBoundingClientRect() : M);
-    const nearY = (dir > 0 ? M.top : M.bottom) - Tp;
-    const edgeY = (dir > 0 ? T.bottom : T.top) - Tp;
-    let near: number, far: number, b: number;
-    if (mode === 'open') {
-      const t = e;
-      const y = smooth(0, 0.45, t);
-      b = 1 - smooth(0.3, 1, t);
-      near = edgeY - dir * 6 + ((nearY - dir * 12 * b) - (edgeY - dir * 6)) * smooth(0, 0.3, t);
-      far = (edgeY - dir) + (((dir > 0 ? M.bottom : M.top) - Tp) - (edgeY - dir)) * y;
-    } else {
-      // melting back: the panel is clipped toward the button, and the bridge follows the panel's visible edge, thickening as the two become one body again
-      b = smooth(0, 0.7, e);
-      near = Math.min(Math.max((dir > 0 ? V.t : V.b) - Tp - dir * 12 * b, Math.min(edgeY, nearY)), Math.max(edgeY, nearY));
-      near = edgeY - dir * 6 + (near - (edgeY - dir * 6)) * (1 - b * 0.0);
-      far = (dir > 0 ? V.b : V.t) - Tp;
-      cv.style.opacity = String(1 - smooth(0.8, 1, e));
-    }
-    const hy = Math.max(Math.abs(far - near) / 2, 0.5), cy = (near + far) / 2;
-    const hx = Math.max(bw * 0.4, 1);                       // the bridge is narrower than the button, centred under it
-    const rr = Math.min(rM * (1 + 0.8 * b), hx, hy);
-    const k = Math.max(Math.min(26, bw * 0.22) * (mode === 'open' ? b : 0.3 + 0.7 * b) * smooth(0, 90, dir * (far - edgeY)), 0.05);
+    const t = mode === 'open' ? e : 1 - e;
+    // how strongly the two are one body: full while the panel comes out, letting go over the rest of the opening (and the reverse when closing)
+    const k = K * (1 - smooth(0.2, 1, t)) + 0.05;
+    if (mode === 'close') cv.style.opacity = String(1 - smooth(0.82, 1, e));
+    const V = visibleRect(menu, menu.getBoundingClientRect());
     const vl = V.l - L, vr = V.r - L, vt = V.t - Tp, vb = V.b - Tp;
     const vcx = (vl + vr) / 2, vcy = (vt + vb) / 2, vhx = Math.max((vr - vl) / 2, 0.5), vhy = Math.max((vb - vt) / 2, 0.5);
-    const vr_ = Math.min(rM, vhx, vhy);
-    // while the panel is folded into the button, it is the button that has to look like it holds the panel's glass
-    const mix = (a: number, c: number, w: number) => a + (c - a) * w;
+    const vR = Math.min(rM, vhx, vhy);
     const rim = 0.8;
-    const sideFade = Math.max(bw * 0.5, 1);
     for (let yy = 0; yy < H; yy++) for (let xx = 0; xx < W; xx++) {
       const o = (yy * W + xx) * 4;
-      const d1 = sdBox(xx + 0.5, yy + 0.5, tcx, tcy, thx, thy, rT);
-      const dx = Math.abs(xx + 0.5 - bcx);
-      if (d1 <= 0 || d1 > k + 2 || dx > bw / 2 + 1) { px[o + 3] = 0; continue; }
-      const d2 = sdBox(xx + 0.5, yy + 0.5, bcx, cy, hx, hy, rr);
-      if (d2 > k + 2) { px[o + 3] = 0; continue; }
-      const d3 = sdBox(xx + 0.5, yy + 0.5, vcx, vcy, vhx, vhy, vr_);
-      if (d3 <= 0) { px[o + 3] = 0; continue; }
-      const u = smin(d1, d2, k);
+      const d1 = sdBox(xx + 0.5, yy + 0.5, acx, acy, ahx, ahy, rA);
+      if (d1 <= 0 || d1 > k + 2 || xx + 0.5 < acx - ahx || xx + 0.5 > acx + ahx) { px[o + 3] = 0; continue; }   // never wider than the button
+      const d3 = sdBox(xx + 0.5, yy + 0.5, vcx, vcy, vhx, vhy, vR);
+      if (d3 <= 0 || d3 > k + 2) { px[o + 3] = 0; continue; }
+      const u = smin(d1, d3, k);
       if (u > rim) { px[o + 3] = 0; continue; }
       const inside = Math.min(1, Math.max(0, 0.5 - u));
       const edge = Math.max(0, 1 - Math.abs(u + 0.4) / 1.2);
-      const w = Math.min(1, Math.max(0, dir * (yy - edgeY) / Math.max(dir * (nearY - edgeY), 1)));
-      const cr = mix(tc[0], mr_, w), cg = mix(tc[1], mg_, w), cb = mix(tc[2], mb_, w), ca = mix(tc[3], ma_, w);
-      const side = Math.min(1, Math.max(0, (bw / 2 - dx) / Math.min(8, sideFade)));   // no hard cut where the neck meets the button's side
-      const a = Math.max(inside, 0) * Math.max(ca / 255, 0.92) * side;
+      const w = d1 / (d1 + d3);                               // 0 at the button, 1 at the panel: the colour flows from one to the other
+      const cr = tc[0] + (mc[0] - tc[0]) * w, cg = tc[1] + (mc[1] - tc[1]) * w, cb = tc[2] + (mc[2] - tc[2]) * w, ca = tc[3] + (mc[3] - tc[3]) * w;
+      const a = inside * Math.max(ca / 255, 0.92);
       px[o] = cr + (255 - cr) * edge * 0.5; px[o + 1] = cg + (255 - cg) * edge * 0.5; px[o + 2] = cb + (255 - cb) * edge * 0.5;
-      px[o + 3] = Math.round(255 * Math.min(1, a + edge * 0.35 * (inside > 0 ? 1 : 0.6) * side));
+      px[o + 3] = Math.round(255 * Math.min(1, a + edge * 0.35 * (inside > 0 ? 1 : 0.6)));
     }
     cx2.putImageData(img, 0, 0);
     requestAnimationFrame(frame);

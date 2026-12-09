@@ -160,7 +160,7 @@ html[data-ui="liquid"][data-mode="light"]:not([data-wallpaper="on"]) body {
   -webkit-backdrop-filter: none; backdrop-filter: none; /* the top bar floats over the scrolling page: no per-frame blur here */
   box-shadow: var(--lg-shadow), var(--lg-rim);
 }
-:is(html, div)[data-ui="liquid"] .bt-top .input:focus { box-shadow: var(--lg-shadow), 0 0 0 4px hsl(var(--accent) / 0.32); }
+:is(html, div)[data-ui="liquid"] .bt-top .input:focus { box-shadow: var(--lg-shadow), 0 0 0 1.5px rgb(255 255 255 / 0.4); border-color: rgb(255 255 255 / 0.4); }
 /* ---- controls: tinted glass when primary, glass on hover when plain ---- */
 :is(html, div)[data-ui="liquid"] .btn, :is(html, div)[data-ui="liquid"] .btn:hover, :is(html, div)[data-ui="liquid"] .btn:active {
   --lg-btn-fill: var(--lg-fill);
@@ -387,3 +387,8 @@ html[data-glass="real"][data-ui="liquid"] .bt-menu[data-unfold="melt"] > :nth-ch
 [data-ui="liquid"][data-glass="real"] .bt-tile { transition: transform 420ms cubic-bezier(.34,1.56,.64,1); will-change: transform; }
 @media (hover: hover) { [data-ui="liquid"][data-glass="real"] .bt-tile:hover { transform: translateY(-3px) scale(1.025); } [data-ui="liquid"][data-glass="real"] .bt-tile:active { transform: scale(.985); } }
 @media (prefers-reduced-motion: reduce) { [data-ui="liquid"][data-glass="real"] .bt-tile { transition: none; } [data-ui="liquid"][data-glass="real"] .bt-tile:hover { transform: none; } }
+
+/* a tracklist is one big glass sheet (a single blurred layer, so scrolling stays cheap), not a dark card: the rows inside are clear */
+:is(html, div)[data-ui="liquid"] .card:has(> .divide-y) { background: var(--lg-sheen), color-mix(in srgb, hsl(var(--fg)) 7%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); }
+/* the sort select is the first half of its group: the same glass as the direction button beside it */
+:is(html, div)[data-ui="liquid"] .bt-sortctl > .bt-select { background: var(--btn-bg); border: var(--btn-border); box-shadow: var(--btn-shadow); }
