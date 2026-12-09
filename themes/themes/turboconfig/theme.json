@@ -4,7 +4,7 @@
   "palettes": [
     {
       "id": "turboconfig",
-      "label": "TurboConfig Dark",
+      "label": "Blue",
       "mode": "dark",
       "bg": [
         232,
@@ -24,7 +24,7 @@
     },
     {
       "id": "turboconfig-light",
-      "label": "TurboConfig Light",
+      "label": "Blue light",
       "mode": "light",
       "bg": [
         220,

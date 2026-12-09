@@ -107,7 +107,7 @@ describe('<turbo-themes-picker>', () => {
     const dots = [...p.querySelectorAll('.tt-swatch')] as HTMLElement[];
     expect(dots.length).toBeGreaterThanOrEqual(10);
     expect(dots.every((d) => d.textContent === '' && d.title && d.getAttribute('aria-label'))).toBe(true);
-    dots.find((d) => d.title === 'AMOLED black')!.click();
+    dots.find((d) => d.title === 'Cyan')!.click();
     expect(document.documentElement.dataset.theme).toBe('amoled');
   });
 
@@ -146,7 +146,7 @@ describe('<turbo-themes-picker>', () => {
   it('as tiles previews on hover and keeps on click', async () => {
     const { engine } = await launch({ picker: true, persist: true, appearance: { theme: 'mocha', ui: 'liquid' } });
     const p = tag('variant="tiles" sections="theme,ui"');
-    const tile = [...p.querySelectorAll<HTMLButtonElement>('.tt-tile')].find((b) => b.textContent === 'AMOLED black')!;
+    const tile = [...p.querySelectorAll<HTMLButtonElement>('.tt-tile')].find((b) => b.textContent === 'Cyan')!;
     expect(tile.querySelectorAll('.tt-sw i').length).toBe(4);
     tile.dispatchEvent(new Event('mouseenter'));
     expect(document.documentElement.dataset.theme).toBe('amoled');
@@ -155,14 +155,14 @@ describe('<turbo-themes-picker>', () => {
     expect(document.documentElement.dataset.theme).toBe('mocha');
     tile.click();
     expect(engine.appearance().theme).toBe('amoled');
-    expect(p.querySelector('.tt-tile[aria-checked="true"]')?.textContent).toBe('AMOLED black');
+    expect(p.querySelector('.tt-tile[aria-checked="true"]')?.textContent).toBe('Cyan');
   });
 
   it('does not redraw itself for a hover preview (that would replace the tile under the pointer, over and over)', async () => {
     await launch({ picker: true, appearance: { theme: 'mocha', ui: 'liquid' } });
     const p = tag('variant="tiles" sections="theme"');
     const first = p.querySelector('.tt-tile')!;
-    const tile = [...p.querySelectorAll<HTMLButtonElement>('.tt-tile')].find((b) => b.textContent === 'AMOLED black')!;
+    const tile = [...p.querySelectorAll<HTMLButtonElement>('.tt-tile')].find((b) => b.textContent === 'Cyan')!;
     tile.dispatchEvent(new Event('mouseenter'));
     expect(p.querySelector('.tt-tile')).toBe(first); // same DOM node: nothing was rebuilt
     tile.click();
@@ -173,7 +173,7 @@ describe('<turbo-themes-picker>', () => {
     await launch({ picker: true, appearance: { theme: 'mocha', ui: 'ytmusic' } });
     const p = tag('sections="theme"');
     const b = [...p.querySelectorAll('button')].find((x) => /matching colours/i.test(x.textContent ?? ''))!;
-    expect(b.textContent).toContain('YouTube Music');
+    expect(b.textContent).toContain('Red');
     b.click();
     expect(document.documentElement.dataset.theme).toBe('ytmusic');
     expect([...p.querySelectorAll('button')].some((x) => /matching colours/i.test(x.textContent ?? ''))).toBe(false);

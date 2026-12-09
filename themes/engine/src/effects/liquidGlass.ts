@@ -57,7 +57,7 @@ export function roundedRect(px: number, py: number, hw: number, hh: number, r: n
 /** Width of the refracting rim for a shape: bigger shapes read as thicker glass, up to a limit (the rim stays a rim: a menu is not a magnifying glass). */
 export const bezelFor = (w: number, h: number, k = 1) => Math.max(8, Math.min(28, Math.min(w, h) * 0.22)) * k;
 /** The "real" glass setting bends the light harder (a thicker bezel). */
-const boost = () => (typeof document !== 'undefined' && document.documentElement.dataset.glass === 'real' ? 1.5 : 1);
+const boost = () => (typeof document !== 'undefined' && document.documentElement.dataset.glass === 'real' ? 2 : 1);
 
 /** Convex squircle surface: height (0 at the rim, 1 on the flat top) and its slope, for t in [0, 1]. */
 export const squircle = (t: number) => {

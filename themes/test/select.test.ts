@@ -109,7 +109,7 @@ describe('<turbo-themes-picker> has no native drop-downs', () => {
     const p = document.querySelector('turbo-themes-picker')!;
     p.querySelector<HTMLButtonElement>('button.themed-select')!.click();
     expect(menu()!.querySelectorAll('.ts-heading').length).toBeGreaterThan(1);
-    const dracula = rowsOf(menu()!).find((r) => r.textContent === 'AMOLED black')!;
+    const dracula = rowsOf(menu()!).find((r) => r.textContent === 'Cyan')!;
     dracula.click();
     expect(engine.appearance().theme).toBe('amoled');
     expect(document.documentElement.dataset.theme).toBe('amoled');

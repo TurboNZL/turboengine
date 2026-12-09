@@ -4,7 +4,7 @@
   "palettes": [
     {
       "id": "turbopantry",
-      "label": "TurboPantry Dark",
+      "label": "Coral",
       "mode": "dark",
       "bg": [
         200,
@@ -24,7 +24,7 @@
     },
     {
       "id": "turbopantry-light",
-      "label": "TurboPantry Light",
+      "label": "Coral light",
       "mode": "light",
       "bg": [
         38,

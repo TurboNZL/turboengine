@@ -116,6 +116,7 @@ function run(menu: HTMLElement, S: NeckSetup, mode: 'open' | 'close') {
     const vcx = (vl + vr) / 2, vcy = (vt + vb) / 2, vhx = Math.max((vr - vl) / 2, 0.5), vhy = Math.max((vb - vt) / 2, 0.5);
     const vR = Math.min(rM, vhx, vhy);
     const rim = 0.8;
+    const hl = t < 0.5 ? 0.0 + t * 2 : 1;   // where the light is along the neck, 0 = button, 1 = panel
     for (let yy = 0; yy < H; yy++) for (let xx = 0; xx < W; xx++) {
       const o = (yy * W + xx) * 4;
       const d1 = sdBox(xx + 0.5, yy + 0.5, acx, acy, ahx, ahy, rA);
@@ -125,11 +126,13 @@ function run(menu: HTMLElement, S: NeckSetup, mode: 'open' | 'close') {
       const u = smin(d1, d3, k);
       if (u > rim) { px[o + 3] = 0; continue; }
       const inside = Math.min(1, Math.max(0, 0.5 - u));
-      const edge = Math.max(0, 1 - Math.abs(u + 0.4) / 1.2);
-      const w = d1 / (d1 + d3);                               // 0 at the button, 1 at the panel: the colour flows from one to the other
-      const cr = tc[0] + (mc[0] - tc[0]) * w, cg = tc[1] + (mc[1] - tc[1]) * w, cb = tc[2] + (mc[2] - tc[2]) * w, ca = tc[3] + (mc[3] - tc[3]) * w;
-      const a = inside * Math.max(ca / 255, 0.92);
-      px[o] = cr + (255 - cr) * edge * 0.5; px[o + 1] = cg + (255 - cg) * edge * 0.5; px[o + 2] = cb + (255 - cb) * edge * 0.5;
+      const w = d1 / (d1 + d3);                               // 0 at the button, 1 at the panel: the colour and the light flow from one to the other
+      const lit = 0.16 + 0.9 * Math.exp(-Math.pow((w - hl) / 0.22, 2));   // a highlight travels along the rim from the button into the panel as it opens (and back when it closes)
+      const edge = Math.max(0, 1 - Math.abs(u + 0.4) / 1.2) * lit;
+      const wc = smooth(0.4, 1, w);                           // the button's own colour holds for most of the way, then gives over to the panel's glass
+      const cr = tc[0] + (mc[0] - tc[0]) * wc, cg = tc[1] + (mc[1] - tc[1]) * wc, cb = tc[2] + (mc[2] - tc[2]) * wc, ca = tc[3] + (mc[3] - tc[3]) * wc;
+      const a = inside * Math.max(ca / 255, 0.62);              // the button is solid, the panel is see-through: the neck thins out between them but never vanishes
+      px[o] = cr + (255 - cr) * edge * 0.6; px[o + 1] = cg + (255 - cg) * edge * 0.6; px[o + 2] = cb + (255 - cb) * edge * 0.6;
       px[o + 3] = Math.round(255 * Math.min(1, a + edge * 0.35 * (inside > 0 ? 1 : 0.6)));
     }
     cx2.putImageData(img, 0, 0);

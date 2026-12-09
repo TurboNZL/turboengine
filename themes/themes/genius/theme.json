@@ -4,7 +4,7 @@
   "palettes": [
     {
       "id": "genius-dark",
-      "label": "Genius Night",
+      "label": "Yellow",
       "mode": "dark",
       "bg": "#0a0a0a",
       "primary": "#ffff64",
@@ -21,7 +21,21 @@
         "input": "#ffffff"
       },
       "group": "inspired",
-      "order": 540
+      "order": 540,
+      "pair": "genius-light"
+    },
+    {
+      "id": "genius-light",
+      "label": "Yellow light",
+      "bg": "#ffffff",
+      "primary": "#ffee3a",
+      "fg": "#0a0a0a",
+      "onPrimary": "0 0% 0%",
+      "motif": "dots",
+      "mode": "light",
+      "group": "inspired",
+      "pair": "genius-dark",
+      "order": 1540
     }
   ]
 }

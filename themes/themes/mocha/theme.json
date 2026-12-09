@@ -4,16 +4,44 @@
   "palettes": [
     {
       "id": "mocha",
-      "label": "Mocha",
+      "label": "Violet",
       "mode": "dark",
-      "bg": [240, 21, 11],
-      "primary": [267, 84, 78],
+      "bg": [
+        240,
+        21,
+        11
+      ],
+      "primary": [
+        267,
+        84,
+        78
+      ],
       "fg": "226 64% 88%",
       "mutedFg": "228 24% 72%",
       "motif": "hills",
       "step": 1.1,
       "group": "colour",
-      "order": 160
+      "order": 160,
+      "pair": "mocha-light"
+    },
+    {
+      "id": "mocha-light",
+      "label": "Violet light",
+      "bg": [
+        267,
+        40,
+        97
+      ],
+      "primary": [
+        267,
+        60,
+        48
+      ],
+      "motif": "hills",
+      "mode": "light",
+      "group": "colour",
+      "pair": "mocha",
+      "order": 1160
     }
   ]
 }

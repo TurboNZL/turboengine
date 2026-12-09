@@ -20,8 +20,9 @@ export function applyAppearance(a: Appearance) {
     requestAnimationFrame(() => requestAnimationFrame(() => root.removeAttribute('data-switching')));
   }
   root.dataset.ui = next;
-  root.dataset.glass = a.glass === 'real' ? 'real' : 'clear';
-  root.dataset.neck = a.neck ? 'on' : 'off';
+  // Liquid Glass has one glass now (Clear's texture, Real's look): the old Clear/Real choice is gone there. Other looks keep the setting (Expressive uses it for its version).
+  root.dataset.glass = next === 'liquid' || a.glass === 'real' ? 'real' : 'clear';
+  root.dataset.neck = next === 'liquid' || a.neck ? 'on' : 'off';
   ensureFonts(root.dataset.ui);
   syncEffects(root.dataset.ui);
   applyWallpaper(a.theme, { enabled: !!a.wallpaper, darkness: a.wallpaperDarkness ?? 0.3, custom: !!a.wallpaperCustom });

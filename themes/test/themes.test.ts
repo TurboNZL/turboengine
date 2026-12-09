@@ -112,9 +112,9 @@ describe('light / dark pairs', async () => {
     expect(pairs.get('turbopantry')).toBe('turbopantry-light');
     expect(pairs.get('material-dark')).toBe('material');
   });
-  it('leaves a look that exists in one mode only without a twin', () => {
-    expect(pairs.has('mocha')).toBe(false);
-    expect(pairs.has('zune')).toBe(false);
+  it('gives every colour a light and a dark twin', () => {
+    for (const id of ['mocha', 'zune', 'ytmusic', 'spotify', 'amoled', 'pipboy', 'genius-dark']) expect(pairs.has(id)).toBe(true);
+    expect(pairs.get('ytmusic')).toBe('ytmusic-light');
   });
   it('is refused by the build when a pair is missing or in the same mode', async () => {
     const edit = (to: string) => (d: string) => {

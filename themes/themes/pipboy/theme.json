@@ -4,7 +4,7 @@
   "palettes": [
     {
       "id": "pipboy",
-      "label": "Pip-Boy Green",
+      "label": "Neon green",
       "mode": "dark",
       "bg": "#04150a",
       "primary": "#35ff74",
@@ -21,7 +21,21 @@
         "input": "#0a2e1a"
       },
       "group": "inspired",
-      "order": 380
+      "order": 380,
+      "pair": "pipboy-light"
+    },
+    {
+      "id": "pipboy-light",
+      "label": "Neon green light",
+      "bg": "#f1fff5",
+      "primary": "#0c8a36",
+      "fg": "#04150a",
+      "onPrimary": "0 0% 100%",
+      "motif": "grid",
+      "mode": "light",
+      "group": "inspired",
+      "pair": "pipboy",
+      "order": 1380
     }
   ]
 }

@@ -11,7 +11,11 @@
     "fonts": [
       {
         "package": "roboto",
-        "weights": [400, 500, 700]
+        "weights": [
+          400,
+          500,
+          700
+        ]
       }
     ],
     "order": 290
@@ -19,7 +23,7 @@
   "palettes": [
     {
       "id": "ytmusic",
-      "label": "YouTube Music",
+      "label": "Red",
       "mode": "dark",
       "bg": "#0f0f0f",
       "primary": "#ff0033",
@@ -36,7 +40,21 @@
         "input": "#121212"
       },
       "group": "inspired",
-      "order": 560
+      "order": 560,
+      "pair": "ytmusic-light"
+    },
+    {
+      "id": "ytmusic-light",
+      "label": "Red light",
+      "bg": "#ffffff",
+      "primary": "#e6002e",
+      "fg": "#0f0f0f",
+      "onPrimary": "0 0% 100%",
+      "motif": "rays",
+      "mode": "light",
+      "group": "inspired",
+      "pair": "ytmusic",
+      "order": 1560
     }
   ]
 }

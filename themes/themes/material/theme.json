@@ -4,7 +4,7 @@
   "palettes": [
     {
       "id": "material",
-      "label": "Material You",
+      "label": "Lavender light",
       "mode": "light",
       "bg": "#fef7ff",
       "primary": "#6750a4",
@@ -24,7 +24,7 @@
     },
     {
       "id": "material-dark",
-      "label": "Material You Dark",
+      "label": "Lavender",
       "mode": "dark",
       "bg": "#141218",
       "primary": "#d0bcff",

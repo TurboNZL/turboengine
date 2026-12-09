@@ -11,7 +11,13 @@
     "fonts": [
       {
         "package": "albert-sans",
-        "weights": [400, 500, 600, 700, 800]
+        "weights": [
+          400,
+          500,
+          600,
+          700,
+          800
+        ]
       }
     ],
     "order": 280
@@ -19,7 +25,7 @@
   "palettes": [
     {
       "id": "spotify",
-      "label": "Spotify",
+      "label": "Green",
       "mode": "dark",
       "bg": "#000000",
       "primary": "#1ed760",
@@ -36,7 +42,21 @@
         "input": "#242424"
       },
       "group": "inspired",
-      "order": 550
+      "order": 550,
+      "pair": "spotify-light"
+    },
+    {
+      "id": "spotify-light",
+      "label": "Green light",
+      "bg": "#ffffff",
+      "primary": "#169c46",
+      "fg": "#121212",
+      "onPrimary": "0 0% 100%",
+      "motif": "waves",
+      "mode": "light",
+      "group": "inspired",
+      "pair": "spotify",
+      "order": 1550
     }
   ]
 }

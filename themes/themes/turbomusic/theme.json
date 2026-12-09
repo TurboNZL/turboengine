@@ -4,10 +4,18 @@
   "palettes": [
     {
       "id": "turbomusic",
-      "label": "TurboMusic Dark",
+      "label": "Purple",
       "mode": "dark",
-      "bg": [270, 20, 7],
-      "primary": [271, 91, 65],
+      "bg": [
+        270,
+        20,
+        7
+      ],
+      "primary": [
+        271,
+        91,
+        65
+      ],
       "motif": "waves",
       "group": "own",
       "pair": "turbomusic-light",
@@ -16,10 +24,18 @@
     },
     {
       "id": "turbomusic-light",
-      "label": "TurboMusic Light",
+      "label": "Purple light",
       "mode": "light",
-      "bg": [270, 30, 97],
-      "primary": [271, 81, 53],
+      "bg": [
+        270,
+        30,
+        97
+      ],
+      "primary": [
+        271,
+        81,
+        53
+      ],
       "motif": "waves",
       "group": "own",
       "pair": "turbomusic",
