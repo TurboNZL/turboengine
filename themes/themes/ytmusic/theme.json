@@ -4,10 +4,6 @@
   "style": {
     "description": "Flat near-black pages, pill chips and search, rounded thumbnails, a rounded grey highlight on the current page and a red progress bar.",
     "font": "Roboto",
-    "matching": {
-      "light": "ytmusic",
-      "dark": "ytmusic"
-    },
     "fonts": [
       {
         "package": "roboto",
@@ -20,41 +16,5 @@
     ],
     "order": 290
   },
-  "palettes": [
-    {
-      "id": "ytmusic",
-      "label": "Red",
-      "mode": "dark",
-      "bg": "#0f0f0f",
-      "primary": "#ff0033",
-      "onPrimary": "0 0% 100%",
-      "fg": "#f1f1f1",
-      "mutedFg": "#aaaaaa",
-      "motif": "rays",
-      "overrides": {
-        "card": "#0f0f0f",
-        "secondary": "#272727",
-        "muted": "#272727",
-        "accent": "#3f3f3f",
-        "border": "#303030",
-        "input": "#121212"
-      },
-      "group": "inspired",
-      "order": 560,
-      "pair": "ytmusic-light"
-    },
-    {
-      "id": "ytmusic-light",
-      "label": "Red light",
-      "bg": "#ffffff",
-      "primary": "#e6002e",
-      "fg": "#0f0f0f",
-      "onPrimary": "0 0% 100%",
-      "motif": "rays",
-      "mode": "light",
-      "group": "inspired",
-      "pair": "ytmusic",
-      "order": 1560
-    }
-  ]
+  "palettes": []
 }

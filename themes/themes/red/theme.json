@@ -1,0 +1,41 @@
+{
+  "id": "red",
+  "label": "Red",
+  "palettes": [
+    {
+      "id": "red",
+      "label": "Red",
+      "mode": "dark",
+      "bg": "#0f0f0f",
+      "primary": "#ff0033",
+      "onPrimary": "0 0% 100%",
+      "fg": "#f1f1f1",
+      "mutedFg": "#aaaaaa",
+      "motif": "rays",
+      "overrides": {
+        "card": "#0f0f0f",
+        "secondary": "#272727",
+        "muted": "#272727",
+        "accent": "#3f3f3f",
+        "border": "#303030",
+        "input": "#121212"
+      },
+      "group": "inspired",
+      "order": 560,
+      "pair": "red-light"
+    },
+    {
+      "id": "red-light",
+      "label": "Red light",
+      "bg": "#ffffff",
+      "primary": "#e6002e",
+      "fg": "#0f0f0f",
+      "onPrimary": "0 0% 100%",
+      "motif": "rays",
+      "mode": "light",
+      "group": "inspired",
+      "pair": "red",
+      "order": 1560
+    }
+  ]
+}

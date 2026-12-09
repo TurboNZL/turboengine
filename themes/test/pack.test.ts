@@ -69,7 +69,7 @@ describe('installing a pack', () => {
     });
   });
   afterEach(() => vi.unstubAllGlobals());
-  const launch = async () => { vi.resetModules(); const t = await import('../engine/src/index.ts'); return t.start({ appearance: { theme: 'turbomusic', ui: 'liquid' }, autoUpdate: false, fonts: 'none', source: false }); };
+  const launch = async () => { vi.resetModules(); const t = await import('../engine/src/index.ts'); return t.start({ appearance: { theme: 'purple', ui: 'liquid' }, autoUpdate: false, fonts: 'none', source: false }); };
 
   it('adds our pack, trusted, without touching the defaults or the built-in looks', async () => {
     const engine = await launch();
@@ -84,7 +84,7 @@ describe('installing a pack', () => {
     expect(document.getElementById('turbothemes-packs-css')?.textContent).toMatch(/data-ui="?win11/);
     engine.apply({ theme: 'nord', ui: 'win11' });
     expect(document.documentElement.dataset.ui).toBe('win11');
-    expect(t.getCatalog().config.defaults).toEqual({ theme: 'turbomusic', ui: 'liquid' });
+    expect(t.getCatalog().config.defaults).toEqual({ theme: 'purple', ui: 'liquid' });
     // it survives a restart
     const again = await launch();
     expect(again.packs.list().length).toBe(1);

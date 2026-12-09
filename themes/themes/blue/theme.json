@@ -1,9 +1,9 @@
 {
-  "id": "turboconfig",
-  "label": "TurboConfig",
+  "id": "blue",
+  "label": "Blue",
   "palettes": [
     {
-      "id": "turboconfig",
+      "id": "blue",
       "label": "Blue",
       "mode": "dark",
       "bg": [
@@ -18,12 +18,12 @@
       ],
       "motif": "dots",
       "group": "own",
-      "pair": "turboconfig-light",
+      "pair": "blue-light",
       "note": "TurboConfig Loader's own look, dark: control-room graphite with a studio-blue accent, calm enough to leave open next to OBS",
       "order": 5
     },
     {
-      "id": "turboconfig-light",
+      "id": "blue-light",
       "label": "Blue light",
       "mode": "light",
       "bg": [
@@ -38,7 +38,7 @@
       ],
       "motif": "dots",
       "group": "own",
-      "pair": "turboconfig",
+      "pair": "blue",
       "note": "TurboConfig Loader's own look, light: cool paper with a deeper studio blue",
       "order": 23
     }

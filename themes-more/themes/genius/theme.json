@@ -5,8 +5,8 @@
     "description": "White pages, black type and the yellow highlighter: flat square controls with black outlines, yellow hover and selection, bold headings.",
     "font": "Helvetica Neue",
     "matching": {
-      "light": "genius",
-      "dark": "genius-dark"
+      "light": "yellow-light",
+      "dark": "yellow"
     },
     "order": 270
   },

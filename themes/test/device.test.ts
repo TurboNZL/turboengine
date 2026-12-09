@@ -18,7 +18,7 @@ beforeAll(() => setCatalog(builtin.catalog));
 describe('the look that matches a device', () => {
   it('gives every device the Liquid Glass default (the catalog has no per-device rules any more)', () => {
     for (const [u, platform] of [[ua.win, 'Win32'], [ua.mac, 'MacIntel'], [ua.iphone, 'iPhone'], [ua.samsung, 'Linux armv81'], [ua.linux, 'Linux x86_64'], [ua.cros, 'Linux x86_64'], [ua.pixel, 'Linux armv81']]) {
-      expect(detectLook({ ua: u, platform })).toMatchObject({ ui: 'liquid', light: 'turbomusic-light', dark: 'turbomusic' });
+      expect(detectLook({ ua: u, platform })).toMatchObject({ ui: 'liquid', light: 'purple-light', dark: 'purple' });
     }
     expect(detectLook({ ua: '' })).toMatchObject({ ui: 'liquid' });
   });

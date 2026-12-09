@@ -1,9 +1,9 @@
 {
-  "id": "pipboy",
-  "label": "Pip-Boy 3000 (Fallout)",
+  "id": "neon-green",
+  "label": "Neon green",
   "palettes": [
     {
-      "id": "pipboy",
+      "id": "neon-green",
       "label": "Neon green",
       "mode": "dark",
       "bg": "#04150a",
@@ -22,10 +22,10 @@
       },
       "group": "inspired",
       "order": 380,
-      "pair": "pipboy-light"
+      "pair": "neon-green-light"
     },
     {
-      "id": "pipboy-light",
+      "id": "neon-green-light",
       "label": "Neon green light",
       "bg": "#f1fff5",
       "primary": "#0c8a36",
@@ -34,7 +34,7 @@
       "motif": "grid",
       "mode": "light",
       "group": "inspired",
-      "pair": "pipboy",
+      "pair": "neon-green",
       "order": 1380
     }
   ]

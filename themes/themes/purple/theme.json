@@ -1,9 +1,9 @@
 {
-  "id": "turbomusic",
-  "label": "TurboMusic",
+  "id": "purple",
+  "label": "Purple",
   "palettes": [
     {
-      "id": "turbomusic",
+      "id": "purple",
       "label": "Purple",
       "mode": "dark",
       "bg": [
@@ -18,12 +18,12 @@
       ],
       "motif": "waves",
       "group": "own",
-      "pair": "turbomusic-light",
+      "pair": "purple-light",
       "note": "TurboMusic's own look, dark: the logo's purple note on near-black",
       "order": 2
     },
     {
-      "id": "turbomusic-light",
+      "id": "purple-light",
       "label": "Purple light",
       "mode": "light",
       "bg": [
@@ -38,7 +38,7 @@
       ],
       "motif": "waves",
       "group": "own",
-      "pair": "turbomusic",
+      "pair": "purple",
       "note": "TurboMusic's own look, light",
       "order": 22
     }

@@ -1,9 +1,9 @@
 {
-  "id": "amoled",
-  "label": "AMOLED black",
+  "id": "cyan",
+  "label": "Cyan",
   "palettes": [
     {
-      "id": "amoled",
+      "id": "cyan",
       "label": "Cyan",
       "mode": "dark",
       "bg": [
@@ -20,10 +20,10 @@
       "step": 1.4,
       "group": "colour",
       "order": 130,
-      "pair": "amoled-light"
+      "pair": "cyan-light"
     },
     {
-      "id": "amoled-light",
+      "id": "cyan-light",
       "label": "Cyan light",
       "bg": [
         190,
@@ -38,7 +38,7 @@
       "motif": "stars",
       "mode": "light",
       "group": "colour",
-      "pair": "amoled",
+      "pair": "cyan",
       "order": 1130
     }
   ]

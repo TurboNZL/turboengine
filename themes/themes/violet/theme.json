@@ -1,9 +1,9 @@
 {
-  "id": "mocha",
-  "label": "Mocha",
+  "id": "violet",
+  "label": "Violet",
   "palettes": [
     {
-      "id": "mocha",
+      "id": "violet",
       "label": "Violet",
       "mode": "dark",
       "bg": [
@@ -22,10 +22,10 @@
       "step": 1.1,
       "group": "colour",
       "order": 160,
-      "pair": "mocha-light"
+      "pair": "violet-light"
     },
     {
-      "id": "mocha-light",
+      "id": "violet-light",
       "label": "Violet light",
       "bg": [
         267,
@@ -40,7 +40,7 @@
       "motif": "hills",
       "mode": "light",
       "group": "colour",
-      "pair": "mocha",
+      "pair": "violet",
       "order": 1160
     }
   ]

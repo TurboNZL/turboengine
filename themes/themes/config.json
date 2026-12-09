@@ -1,11 +1,11 @@
 {
   "defaults": {
-    "theme": "turbomusic",
+    "theme": "purple",
     "ui": "liquid"
   },
   "system": {
-    "dark": "turbomusic",
-    "light": "turbomusic-light"
+    "dark": "purple",
+    "light": "purple-light"
   },
   "choices": {
     "theme": [
@@ -20,8 +20,8 @@
   "fallbackDevice": {
     "name": "Liquid Glass",
     "ui": "liquid",
-    "light": "turbomusic-light",
-    "dark": "turbomusic"
+    "light": "purple-light",
+    "dark": "purple"
   },
   "devices": []
 }

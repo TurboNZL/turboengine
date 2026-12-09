@@ -5,7 +5,7 @@
  *
  *   import { start } from 'turbothemes';
  *   import 'turbothemes/base.css';
- *   const themes = start({ appearance: { theme: 'turbomusic', ui: 'liquid' } });
+ *   const themes = start({ appearance: { theme: 'purple', ui: 'liquid' } });
  */
 import type { Appearance, DeviceInfo } from './types.ts';
 import { setOptions, type Options } from './options.ts';

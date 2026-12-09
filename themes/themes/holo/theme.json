@@ -4,10 +4,6 @@
   "style": {
     "description": "Ice Cream Sandwich to KitKat: black and cyan, square flat controls, an action bar with a blue rule, underlined tabs and fields, blue-titled dialogs in Roboto.",
     "font": "Roboto",
-    "matching": {
-      "light": "amoled",
-      "dark": "amoled"
-    },
     "fonts": [
       {
         "package": "roboto",

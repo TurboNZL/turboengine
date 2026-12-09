@@ -1,9 +1,9 @@
 {
-  "id": "turbopantry",
-  "label": "TurboPantry",
+  "id": "coral",
+  "label": "Coral",
   "palettes": [
     {
-      "id": "turbopantry",
+      "id": "coral",
       "label": "Coral",
       "mode": "dark",
       "bg": [
@@ -18,12 +18,12 @@
       ],
       "motif": "dots",
       "group": "own",
-      "pair": "turbopantry-light",
+      "pair": "coral-light",
       "note": "TurboPantry's own look, dark: deep enamel blue-slate with a tomato-coral accent (chosen to be easy on the eyes in a kitchen at night, not copied from the logo)",
       "order": 4
     },
     {
-      "id": "turbopantry-light",
+      "id": "coral-light",
       "label": "Coral light",
       "mode": "light",
       "bg": [
@@ -38,7 +38,7 @@
       ],
       "motif": "dots",
       "group": "own",
-      "pair": "turbopantry",
+      "pair": "coral",
       "note": "TurboPantry's own look, light: warm linen paper with a deep tomato accent",
       "order": 24
     }

@@ -1,9 +1,9 @@
 {
-  "id": "genius",
-  "label": "Genius",
+  "id": "yellow",
+  "label": "Yellow",
   "palettes": [
     {
-      "id": "genius-dark",
+      "id": "yellow",
       "label": "Yellow",
       "mode": "dark",
       "bg": "#0a0a0a",
@@ -22,10 +22,10 @@
       },
       "group": "inspired",
       "order": 540,
-      "pair": "genius-light"
+      "pair": "yellow-light"
     },
     {
-      "id": "genius-light",
+      "id": "yellow-light",
       "label": "Yellow light",
       "bg": "#ffffff",
       "primary": "#ffee3a",
@@ -34,7 +34,7 @@
       "motif": "dots",
       "mode": "light",
       "group": "inspired",
-      "pair": "genius-dark",
+      "pair": "yellow",
       "order": 1540
     }
   ]

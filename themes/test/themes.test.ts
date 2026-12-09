@@ -78,15 +78,15 @@ describe('a theme author\'s mistakes are caught by the build', () => {
     expect(msg).toMatch(/@apply is Tailwind syntax/);
   });
   it('refuses a folder whose id does not match its name', async () => {
-    const msg = await broken((d) => { const f = path.join(d, 'themes/mocha/theme.json'); fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('"id": "mocha"', '"id": "mochaa"')); });
-    expect(msg).toMatch(/folder is "mocha"/);
+    const msg = await broken((d) => { const f = path.join(d, 'themes/violet/theme.json'); fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('"id": "violet"', '"id": "violetx"')); });
+    expect(msg).toMatch(/folder is "violet"/);
   });
   it('refuses a style that names a palette that does not exist', async () => {
-    const msg = await broken((d) => { const f = path.join(d, 'themes/ytmusic/theme.json'); fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('"dark": "ytmusic"', '"dark": "ytmusic-night"')); });
+    const msg = await broken((d) => { const f = path.join(d, 'themes/ytmusic/theme.json'); const j = JSON.parse(fs.readFileSync(f, 'utf8')); j.style.matching = { light: 'ytmusic-night', dark: 'ytmusic-night' }; fs.writeFileSync(f, JSON.stringify(j)); });
     expect(msg).toMatch(/palette "ytmusic-night", which does not exist/);
   });
   it('refuses a duplicate palette id', async () => {
-    const msg = await broken((d) => { const f = path.join(d, 'themes/amoled/theme.json'); fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('"id": "amoled",\n      "label"', '"id": "mocha",\n      "label"')); });
+    const msg = await broken((d) => { const f = path.join(d, 'themes/cyan/theme.json'); fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('"id": "cyan",\n      "label"', '"id": "violet",\n      "label"')); });
     expect(msg).toMatch(/used twice/);
   });
   it('refuses an unknown effect', async () => {
@@ -108,24 +108,24 @@ describe('light / dark pairs', async () => {
     for (const [a, b] of pairs) { expect(pairs.get(b), `${a} <-> ${b}`).toBe(a); expect(mode.get(a)).not.toBe(mode.get(b)); }
   });
   it('take an explicit pair first, then the palettes a style lists as matching', () => {
-    expect(pairs.get('turbomusic')).toBe('turbomusic-light');
-    expect(pairs.get('turbopantry')).toBe('turbopantry-light');
-    expect(pairs.get('material-dark')).toBe('material');
+    expect(pairs.get('purple')).toBe('purple-light');
+    expect(pairs.get('coral')).toBe('coral-light');
+    expect(pairs.get('lavender')).toBe('lavender-light');
   });
   it('gives every colour a light and a dark twin', () => {
-    for (const id of ['mocha', 'zune', 'ytmusic', 'spotify', 'amoled', 'pipboy', 'genius-dark']) expect(pairs.has(id)).toBe(true);
-    expect(pairs.get('ytmusic')).toBe('ytmusic-light');
+    for (const id of ['violet', 'orange', 'red', 'green', 'cyan', 'neon-green', 'yellow', 'purple', 'coral', 'blue', 'lavender']) expect(pairs.has(id)).toBe(true);
+    expect(pairs.get('red')).toBe('red-light');
   });
   it('is refused by the build when a pair is missing or in the same mode', async () => {
     const edit = (to: string) => (d: string) => {
-      const f = path.join(d, 'themes/turbomusic/theme.json');
+      const f = path.join(d, 'themes/purple/theme.json');
       const j = JSON.parse(fs.readFileSync(f, 'utf8'));
       j.palettes[0].pair = to;
       fs.writeFileSync(f, JSON.stringify(j));
     };
     const missing = await (async () => { const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'turbothemes-')); fs.cpSync(path.join(root, 'themes'), path.join(dir, 'themes'), { recursive: true }); edit('nope')(dir); try { await buildThemes({ minify: false, dir }); return null; } catch (e) { return (e as Error).message; } finally { fs.rmSync(dir, { recursive: true, force: true }); } })();
     expect(missing).toMatch(/does not exist/);
-    const same = await (async () => { const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'turbothemes-')); fs.cpSync(path.join(root, 'themes'), path.join(dir, 'themes'), { recursive: true }); edit('mocha')(dir); try { await buildThemes({ minify: false, dir }); return null; } catch (e) { return (e as Error).message; } finally { fs.rmSync(dir, { recursive: true, force: true }); } })();
+    const same = await (async () => { const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'turbothemes-')); fs.cpSync(path.join(root, 'themes'), path.join(dir, 'themes'), { recursive: true }); edit('violet')(dir); try { await buildThemes({ minify: false, dir }); return null; } catch (e) { return (e as Error).message; } finally { fs.rmSync(dir, { recursive: true, force: true }); } })();
     expect(same).toMatch(/both dark|pairs with/);
   });
 });

@@ -5,8 +5,8 @@
     "description": "Pill buttons, tonal surfaces, filled fields with an underline and rounded dialogs in Roboto.",
     "font": "Roboto",
     "matching": {
-      "light": "material",
-      "dark": "material-dark"
+      "light": "lavender-light",
+      "dark": "lavender"
     },
     "fonts": [
       {

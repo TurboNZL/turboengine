@@ -44,5 +44,5 @@ export const effectiveUi = (ui: string): string => (ui === 'auto' ? config().def
 export const effectiveTheme = (theme: string): string => (theme === 'auto' ? config().defaults.theme : theme);
 /** The look a fresh install starts with and "reset" returns to: Liquid Glass in TurboMusic dark. Never depends on the device. */
 export const defaultLook = (): { theme: string; ui: string } => {
-  try { const d = config().defaults; return { theme: d.theme, ui: d.ui }; } catch { return { theme: 'turbomusic', ui: 'liquid' }; }
+  try { const d = config().defaults; return { theme: d.theme, ui: d.ui }; } catch { return { theme: 'purple', ui: 'liquid' }; }
 };

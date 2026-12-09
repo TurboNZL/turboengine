@@ -1,0 +1,49 @@
+{
+  "id": "lavender",
+  "label": "Lavender",
+  "palettes": [
+    {
+      "id": "lavender",
+      "label": "Lavender",
+      "mode": "dark",
+      "bg": "#141218",
+      "primary": "#d0bcff",
+      "onPrimary": "#381e72",
+      "fg": "#e6e0e9",
+      "mutedFg": "#cac4d0",
+      "motif": "dots",
+      "overrides": {
+        "card": "#211f26",
+        "secondary": "#4a4458",
+        "muted": "#2b2930",
+        "accent": "#4a4458",
+        "border": "#49454f",
+        "input": "#938f99"
+      },
+      "group": "platform",
+      "order": 520,
+      "pair": "lavender-light"
+    },
+    {
+      "id": "lavender-light",
+      "label": "Lavender light",
+      "mode": "light",
+      "bg": "#fef7ff",
+      "primary": "#6750a4",
+      "fg": "#1d1b20",
+      "mutedFg": "#49454f",
+      "motif": "dots",
+      "overrides": {
+        "card": "#f7f2fa",
+        "secondary": "#e8def8",
+        "muted": "#ece6f0",
+        "accent": "#e8def8",
+        "border": "#cac4d0",
+        "input": "#79747e"
+      },
+      "group": "platform",
+      "order": 510,
+      "pair": "lavender"
+    }
+  ]
+}
