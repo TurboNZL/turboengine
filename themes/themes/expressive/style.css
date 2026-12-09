@@ -513,3 +513,12 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 @keyframes ex-playful { 0%, 100% { --cr: calc(var(--d) * 0.8); --L: calc(var(--d) * 0.7); --lr: calc(var(--d) * 0.46); } 50% { --cr: var(--d); --L: 0px; --lr: 0.1px; } }
 [data-ui="expressive"] .bt-range[aria-label="Seek"]:active { animation: ex-playful 1.1s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { [data-ui="expressive"] .bt-range[aria-label="Seek"]:active { animation: none; } }
+
+/* the Add button is on screen nearly everywhere, so it gets the most playful shapes: the plus spins a half turn and swells while the menu is open, the button squares off into a squircle, and it wobbles back to a pill when it closes */
+@keyframes ex-add-wobble { 0% { transform: scale(1); } 35% { transform: scale(1.1) rotate(-2deg); } 70% { transform: scale(.97) rotate(1deg); } 100% { transform: scale(1); } }
+[data-ui="expressive"] .btn.bt-add:not(.btn-ghost) { transition: border-radius 420ms cubic-bezier(.34,1.56,.64,1), transform 420ms cubic-bezier(.34,1.56,.64,1), background-color 160ms; }
+[data-ui="expressive"] .btn.bt-add:not(.btn-ghost) > svg { transition: transform 520ms cubic-bezier(.34,1.56,.64,1); }
+[data-ui="expressive"] .btn.bt-add[aria-expanded="true"] { border-radius: 14px !important; animation: ex-add-wobble 520ms cubic-bezier(.34,1.56,.64,1); }
+[data-ui="expressive"] .btn.bt-add[aria-expanded="true"] > svg { transform: rotate(135deg) scale(1.2); }
+[data-ui="expressive"] .btn.bt-add:not(.btn-ghost):hover:not([aria-expanded="true"]) > svg { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { [data-ui="expressive"] .btn.bt-add[aria-expanded="true"] { animation: none; } }
