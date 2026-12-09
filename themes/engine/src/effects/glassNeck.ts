@@ -9,6 +9,8 @@ import { drawAround, drawDom } from './olt/glass/dom-snapshot.ts';
 
 let watcher: MutationObserver | null = null;
 const DURATION = 1150;
+/** The kit's WebGL neck (glNeck) works, but the bridge it draws between two separate real elements 8 px apart is only a thin lit rim, so it does not read as connected: the filled version is used. */
+const USE_KIT_NECK = false;
 
 const ease = (t: number) => 1 - Math.pow(1 - t, 3);
 
@@ -36,14 +38,14 @@ function neck(menu: HTMLElement) {
     // small canvas covering just the two shapes, only where the blend is outside both (the button and the panel are the real elements): the neck, with the
     // concave fillets where it meets each of them.
     const dir = below ? 1 : -1;
-    if (glNeck(bodyEl, menu, T, M, dir, trig.getBoundingClientRect())) return;
+    if (USE_KIT_NECK && glNeck(bodyEl, menu, T, M, dir, trig.getBoundingClientRect())) return;
     const pad = 36;
     const L = Math.floor(Math.min(T.left, M.left) - pad), Tp = Math.floor(Math.min(T.top, M.top) - pad);
     const R = Math.ceil(Math.max(T.right, M.right) + pad), B = Math.ceil(Math.max(T.bottom, M.bottom) + pad);
     const W = R - L, H = B - Tp;
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     cv.setAttribute('aria-hidden', 'true');
-    cv.style.cssText = `position:fixed;left:${L}px;top:${Tp}px;width:${W}px;height:${H}px;pointer-events:none;z-index:9998`;
+    cv.style.cssText = `position:fixed;left:${L}px;top:${Tp}px;width:${W}px;height:${H}px;pointer-events:none;z-index:9`;
     const cx2 = cv.getContext('2d'); if (!cx2) return;
     const cs = getComputedStyle(menu);
     const css = cs.backgroundColor === 'rgba(0, 0, 0, 0)' ? 'rgb(120 120 130 / 0.5)' : cs.backgroundColor;
@@ -69,25 +71,26 @@ function neck(menu: HTMLElement) {
       const b = 1 - smooth(0.3, 1, t);              // how strongly the two are still one body
       const nearY = (dir > 0 ? M.top : M.bottom) - Tp;
       const edgeY = (dir > 0 ? T.bottom : T.top) - Tp;
-      const near = edgeY - dir * 6 + (nearY - (edgeY - dir * 6)) * smooth(0, 0.3, t);
+      const near = edgeY - dir * 6 + ((nearY - dir * 12 * b) - (edgeY - dir * 6)) * smooth(0, 0.3, t);
       const far = (edgeY - dir) + (((dir > 0 ? M.bottom : M.top) - Tp) - (edgeY - dir)) * y;
       const hy = Math.max(Math.abs(far - near) / 2, 0.5), cy = (near + far) / 2;
-      const hx = Math.max((thx * 0.6 + (M.width / 2 - thx * 0.6) * y) , 1);
-      const bx = tcx + (mcx - tcx) * smooth(0, 1, t);
+      const hx = Math.max(thx * 0.55, 1);                 // the bridge stays about the button's width, centred under it
+      const bx = tcx;
       const rr = Math.min(rM * (1 + 0.8 * b), hx, hy);
-      const k = Math.max(26 * b * smooth(0, 90, dir * (far - edgeY)), 0.05);
+      const k = Math.max(30 * b * smooth(0, 90, dir * (far - edgeY)), 0.05);
       const rim = 0.8;
+      const MR = menu.getBoundingClientRect(), ml = MR.left - L, mr = MR.right - L, mt = MR.top - Tp, mb = MR.bottom - Tp;   // where the panel really is right now (it is still opening)
       for (let yy = 0; yy < H; yy++) for (let xx = 0; xx < W; xx++) {
         const d1 = sdBox(xx + 0.5, yy + 0.5, tcx, tcy, thx, thy, rT);
         const d2 = sdBox(xx + 0.5, yy + 0.5, bx, cy, hx, hy, rr);
         const o = (yy * W + xx) * 4;
         // outside both real bodies, inside the blend: the neck. (the first test keeps the work to where something can be)
-        if (d1 <= 0 || d2 <= 0 || d1 > k + 2 || d2 > k + 2) { px[o + 3] = 0; continue; }
+        if (d1 <= 0 || d1 > k + 2 || d2 > k + 2 || (xx > ml + 3 && xx < mr - 3 && yy > mt + 3 && yy < mb - 3)) { px[o + 3] = 0; continue; }
         const u = smin(d1, d2, k);
         if (u > rim) { px[o + 3] = 0; continue; }
         const inside = Math.min(1, Math.max(0, 0.5 - u));
         const edge = Math.max(0, 1 - Math.abs(u + 0.4) / 1.2);    // a thin lit rim along the surface, as the kit's glass has
-        const a = Math.max(inside, 0) * (ca / 255);
+        const a = Math.max(inside, 0) * Math.max(ca / 255, 0.92);
         px[o] = cr + (255 - cr) * edge * 0.5; px[o + 1] = cg + (255 - cg) * edge * 0.5; px[o + 2] = cb + (255 - cb) * edge * 0.5;
         px[o + 3] = Math.round(255 * Math.min(1, a + edge * 0.35 * (inside > 0 ? 1 : 0.6)));
       }
@@ -115,12 +118,12 @@ function glNeck(trigEl: HTMLElement, menu: HTMLElement, T: DOMRect, M: DOMRect, 
   const W = Math.ceil(Math.max(T.right, M.right) + pad) - L, H = Math.ceil(Math.max(T.bottom, M.bottom) + pad) - Tp;
   const host = document.createElement('div');
   host.setAttribute('aria-hidden', 'true'); host.setAttribute('data-glass-skip', '');
-  host.style.cssText = `position:fixed;left:${L}px;top:${Tp}px;width:${W}px;height:${H}px;pointer-events:none;z-index:9998`;
+  host.style.cssText = `position:fixed;left:${L}px;top:${Tp}px;width:${W}px;height:${H}px;pointer-events:none;z-index:9`;
   const canvas = document.createElement('canvas');
   canvas.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;max-width:none;pointer-events:none';
   const ctx = canvas.getContext('2d'); if (!ctx) return false;
   // only the bridge is shown: the button and the panel are the real elements, so the glass is clipped to the strip between them (plus a little overlap for the fillets)
-  const topEdge = dir > 0 ? T.bottom - Tp - 7 : M.bottom - Tp - 1, botEdge = dir > 0 ? M.top - Tp + 1 : T.top - Tp + 7;
+  const over = trigEl === (document.querySelector('[data-open], [aria-expanded="true"]') as HTMLElement | null) ? 22 : 8, topEdge = dir > 0 ? T.bottom - Tp - over : M.bottom - Tp - 22, botEdge = dir > 0 ? M.top - Tp + 22 : T.top - Tp + over;
   // the bridge shows only over the button's own width (the dock or bar behind an invisible button is much wider), with soft edges instead of a hard clip
   const bl = Math.max(0, Math.min(B.left, T.right) - L - 12), br = Math.min(W, Math.max(B.right, T.left) - L + 12);
   const edge = (from: number, to: number, size: number, dirn: string) => `linear-gradient(to ${dirn}, transparent ${from}px, #000 ${Math.min(from + size, (from + to) / 2)}px, #000 ${Math.max(to - size, (from + to) / 2)}px, transparent ${to}px)`;
@@ -154,10 +157,10 @@ function glNeck(trigEl: HTMLElement, menu: HTMLElement, T: DOMRect, M: DOMRect, 
     lens: () => {
       const unit = T.height / DESIGN_HEIGHT;
       const y = smoothstep(0, 0.4, t), b = 1 - smoothstep(0.3, 1, t);
-      const near = lerpN(edgeY - dir * 6, nearTarget - dir * 4 * b, smoothstep(0, 0.2, t));
+      const near = lerpN(edgeY - dir * 6, nearTarget - dir * (4 + 12 * b), smoothstep(0, 0.2, t));
       const far = lerpN(edgeY - dir, farTarget, y);
       const bhx = lerpN(Math.min(B.width, T.width) * 0.3, M.width / 2, y), bhy = Math.max(Math.abs(far - near) / 2, 0.5);
-      const k = Math.max(lerpN(26, 14, small) * b * smoothstep(0, 90, dir * (far - edgeY)), 0.05);
+      const k = Math.max(lerpN(38, 20, small) * b * smoothstep(0, 90, dir * (far - edgeY)), 0.05);
       const mx = lerpN(tcx, mcx, smoothstep(0, 1, t));
       const bevel = DESIGN_HEIGHT * 0.42;
       return {
