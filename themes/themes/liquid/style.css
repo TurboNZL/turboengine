@@ -342,16 +342,44 @@ html[data-glass="real"][data-ui="liquid"] .bt-range[data-gs]:focus { outline: no
 [data-ui="liquid"] input[type="checkbox"][data-gc]::after, [data-ui="liquid"] input[type="checkbox"][data-gc]::before { display: none !important; }
 [data-ui="liquid"] input[type="checkbox"][data-gc="switch"] { width: 2.55rem; height: 1.2rem; border-radius: 9999px; }
 
-/* Real: a menu unfolds out of its trigger (effects/menuUnfold.ts sets --uf), its rows arrive one after another out of a blur */
-html[data-glass="real"][data-ui="liquid"] .bt-menu[data-unfold] { animation: lg-unfold 460ms cubic-bezier(0.2, 0.85, 0.25, 1) both !important; }
+/* Real: a menu GROWS out of its trigger as in the liquid-glass kit: one glass whose outline starts as the button's own (effects/menuUnfold.ts hands over its box and radius
+   as --ut0/--ur0/--ub0/--ul0/--urd0), the button itself is hidden while it is out, the edge that faces the menu runs ahead of the others on a spring, a rim light
+   travels round the edge as it grows, and the rows arrive one after another out of a blur. */
+@property --ut { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --ur { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --ub { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --ul { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --urd { syntax: '<length>'; inherits: false; initial-value: 28px; }
+@property --uy { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --ua { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@property --uo { syntax: '<number>'; inherits: false; initial-value: 0; }
+html[data-glass="real"][data-ui="liquid"] [data-held] { opacity: 0 !important; transition: opacity 70ms linear !important; }
+html[data-glass="real"][data-ui="liquid"] .bt-menu[data-unfold]:not([data-unfold="melt"]) {
+  clip-path: inset(var(--ut) var(--ur) var(--ub) var(--ul) round var(--urd)); translate: 0 var(--uy);
+  animation: lg-u-down-a 600ms linear(0, .22 5%, .55 12%, .84 20%, 1.03 31%, 1.05 39%, 1.012 53%, .997 68%, 1) both,
+             lg-u-down-b 600ms linear(0, .4 6%, .8 13%, 1.07 24%, 1.06 33%, 1.01 48%, 1) both,
+             lg-u-fade 160ms linear both !important;
+}
+html[data-glass="real"][data-ui="liquid"] .bt-menu[data-unfold][data-up]:not([data-unfold="melt"]) { animation-name: lg-u-up-a, lg-u-up-b, lg-u-fade !important; }
+html[data-glass="real"][data-ui="liquid"] .bt-menu[data-unfold]:not([data-unfold="melt"])::after {
+  content: ''; position: absolute; inset: var(--ut) var(--ur) var(--ub) var(--ul); border-radius: var(--urd); padding: 1.5px; pointer-events: none; z-index: 3;
+  background: conic-gradient(from var(--ua), transparent 0 52%, rgb(255 255 255 / 0.95) 74%, transparent 94%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: var(--uo); animation: lg-u-rim 760ms cubic-bezier(.3, .6, .3, 1) both;
+}
+@keyframes lg-u-down-a { from { --ut: var(--ut0); --uy: var(--uy0); --ul: var(--ul0); --ur: var(--ur0); --urd: var(--urd0); } to { --ut: 0px; --uy: 0px; --ul: 0px; --ur: 0px; --urd: 28px; } }
+@keyframes lg-u-down-b { from { --ub: var(--ub0); } to { --ub: 0px; } }
+@keyframes lg-u-up-a { from { --ub: var(--ub0); --uy: var(--uy0); --ul: var(--ul0); --ur: var(--ur0); --urd: var(--urd0); } to { --ub: 0px; --uy: 0px; --ul: 0px; --ur: 0px; --urd: 28px; } }
+@keyframes lg-u-up-b { from { --ut: var(--ut0); } to { --ut: 0px; } }
+@keyframes lg-u-fade { from { opacity: 0.55; } to { opacity: 1; } }
+@keyframes lg-u-rim { from { --ua: 210deg; --uo: 0.95; } 70% { --uo: 0.8; } to { --ua: 560deg; --uo: 0; } }
 html[data-glass="real"][data-ui="liquid"] .bt-menu[data-unfold] > * { animation: lg-item 300ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
-html[data-glass="real"][data-ui="liquid"] .bt-menu[data-unfold] > :nth-child(1) { animation-delay: 70ms; }
-html[data-glass="real"][data-ui="liquid"] .bt-menu[data-unfold] > :nth-child(2) { animation-delay: 100ms; }
-html[data-glass="real"][data-ui="liquid"] .bt-menu[data-unfold] > :nth-child(3) { animation-delay: 130ms; }
-html[data-glass="real"][data-ui="liquid"] .bt-menu[data-unfold] > :nth-child(4) { animation-delay: 160ms; }
-html[data-glass="real"][data-ui="liquid"] .bt-menu[data-unfold] > :nth-child(5) { animation-delay: 190ms; }
-html[data-glass="real"][data-ui="liquid"] .bt-menu[data-unfold] > :nth-child(n+6) { animation-delay: 220ms; }
-@keyframes lg-unfold { from { clip-path: var(--uf); opacity: 0.2; } 25% { opacity: 1; } to { clip-path: inset(0 round 28px); opacity: 1; } }
+html[data-glass="real"][data-ui="liquid"] .bt-menu[data-unfold] > :nth-child(1) { animation-delay: 110ms; }
+html[data-glass="real"][data-ui="liquid"] .bt-menu[data-unfold] > :nth-child(2) { animation-delay: 140ms; }
+html[data-glass="real"][data-ui="liquid"] .bt-menu[data-unfold] > :nth-child(3) { animation-delay: 170ms; }
+html[data-glass="real"][data-ui="liquid"] .bt-menu[data-unfold] > :nth-child(4) { animation-delay: 200ms; }
+html[data-glass="real"][data-ui="liquid"] .bt-menu[data-unfold] > :nth-child(5) { animation-delay: 230ms; }
+html[data-glass="real"][data-ui="liquid"] .bt-menu[data-unfold] > :nth-child(n+6) { animation-delay: 260ms; }
 @keyframes lg-item { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { html[data-glass="real"][data-ui="liquid"] .bt-menu[data-unfold], html[data-glass="real"][data-ui="liquid"] .bt-menu[data-unfold] > * { animation: none !important; } }
 
@@ -359,9 +387,21 @@ html[data-glass="real"][data-ui="liquid"] .bt-menu[data-unfold] > :nth-child(n+6
 html[data-ui="liquid"][data-glass="real"] .btn:active,
 html[data-ui="liquid"][data-glass="real"] .btn:is([aria-expanded="true"], [data-open]) { transform: none; }
 
-/* Real: a closing menu folds back into its button (the app keeps it mounted for 300 ms, marked data-leaving). */
-html[data-glass="real"][data-ui="liquid"] .bt-menu[data-leaving] { pointer-events: none; animation: lg-fold 280ms cubic-bezier(0.5, 0, 0.75, 0) both !important; }
+/* Real: a closing menu folds back into its button along the same edges (the app keeps it mounted for 300 ms, marked data-leaving), the trigger is shown again once it is back. */
+html[data-glass="real"][data-ui="liquid"] .bt-menu[data-leaving] { pointer-events: none; }
+html[data-glass="real"][data-ui="liquid"] .bt-menu[data-leaving][data-unfold]:not([data-unfold="melt"]) {
+  animation: lg-f-down-a 250ms cubic-bezier(.4, 0, .2, 1) both, lg-f-down-b 250ms cubic-bezier(.3, 0, .15, 1) both, lg-f-fade 270ms linear both !important;
+}
+html[data-glass="real"][data-ui="liquid"] .bt-menu[data-leaving][data-unfold][data-up]:not([data-unfold="melt"]) { animation-name: lg-f-up-a, lg-f-up-b, lg-f-fade !important; }
+html[data-glass="real"][data-ui="liquid"] .bt-menu[data-leaving][data-unfold]:not([data-unfold="melt"])::after { animation: lg-f-rim 250ms ease-in both; }
+html[data-glass="real"][data-ui="liquid"] .bt-menu[data-leaving]:not([data-unfold]) { animation: lg-fold 280ms cubic-bezier(0.5, 0, 0.75, 0) both !important; }
 html[data-glass="real"][data-ui="liquid"] .bt-menu[data-leaving] > * { animation: lg-item-out 140ms ease-in both !important; }
+@keyframes lg-f-down-a { from { --ut: 0px; --uy: 0px; --ul: 0px; --ur: 0px; --urd: 28px; } to { --ut: var(--ut0); --uy: var(--uy0); --ul: var(--ul0); --ur: var(--ur0); --urd: var(--urd0); } }
+@keyframes lg-f-down-b { from { --ub: 0px; } to { --ub: var(--ub0); } }
+@keyframes lg-f-up-a { from { --ub: 0px; --uy: 0px; --ul: 0px; --ur: 0px; --urd: 28px; } to { --ub: var(--ub0); --uy: var(--uy0); --ul: var(--ul0); --ur: var(--ur0); --urd: var(--urd0); } }
+@keyframes lg-f-up-b { from { --ut: 0px; } to { --ut: var(--ut0); } }
+@keyframes lg-f-fade { 0%, 80% { opacity: 1; } to { opacity: 0.3; } }
+@keyframes lg-f-rim { from { --ua: 560deg; --uo: 0; } 30% { --uo: 0.8; } to { --ua: 200deg; --uo: 0.9; } }
 @keyframes lg-fold { from { clip-path: inset(0 round 28px); opacity: 1; } 70% { opacity: 1; } to { clip-path: var(--uf, inset(45% 45% 45% 45% round 20px)); opacity: 0; } }
 @keyframes lg-item-out { to { opacity: 0; filter: blur(4px); } }
 @media (prefers-reduced-motion: reduce) { html[data-glass="real"][data-ui="liquid"] .bt-menu[data-leaving] { display: none; } }
