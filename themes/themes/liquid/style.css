@@ -267,7 +267,8 @@ html[data-ui="liquid"] ::selection { background: hsl(var(--accent) / 0.4); }
  * in 15 px medium type, a hairline separator, red for what destroys, a white pill handle that swells into a clear
  * lens (the track and its rounded fill bend inside it) while held. Clear stays as it was. */
 html[data-glass="real"][data-ui="liquid"] {
-  --lg-fill: rgb(255 255 255 / 0.1); --lg-fill-strong: rgb(34 30 44 / 0.78); --lg-window-fill: rgb(30 26 42 / 0.95);
+  --lg-glass: hsl(var(--bg)); /* ONE glass colour for the bars, menus and dialogs: the palette's own background, only the density differs */
+  --lg-fill: color-mix(in srgb, var(--lg-glass) 45%, transparent); --lg-fill-strong: color-mix(in srgb, var(--lg-glass) 66%, transparent); --lg-window-fill: color-mix(in srgb, var(--lg-glass) 95%, transparent);
   --lg-sheen: none; --lg-blur: 18px; --lg-blur-sm: 8px; --lg-sat: 1.2; --lg-bright: 1; --lg-dim: transparent;
   --lg-rim: inset 0 0 0 0.5px rgb(255 255 255 / 0.36);
   --lg-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
@@ -276,7 +277,8 @@ html[data-glass="real"][data-ui="liquid"] {
   --font: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
 }
 html[data-glass="real"][data-ui="liquid"][data-mode="light"] {
-  --lg-fill: rgb(255 255 255 / 0.6); --lg-fill-strong: rgb(250 250 250 / 0.92); --lg-window-fill: rgb(250 250 250 / 0.96);
+  --lg-glass: hsl(var(--bg));
+  --lg-fill: color-mix(in srgb, var(--lg-glass) 55%, transparent); --lg-fill-strong: color-mix(in srgb, var(--lg-glass) 78%, transparent); --lg-window-fill: color-mix(in srgb, var(--lg-glass) 96%, transparent);
   --lg-rim: inset 0 0 0 0.5px rgb(255 255 255 / 0.9);
   --lg-shadow: 0 24px 60px rgb(0 0 0 / 0.14), 0 2px 8px rgb(0 0 0 / 0.06);
   --lg-hover: rgb(0 0 0 / 0.05); --lg-press: rgb(0 0 0 / 0.1);
