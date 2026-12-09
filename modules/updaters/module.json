@@ -25,6 +25,16 @@
         "variants/vanilla-electron/debInstall.cjs",
         "variants/vanilla-electron/updater.cjs"
       ]
+    },
+    "update-feeds": {
+      "source": {
+        "repo": "TurboNZL/turbomusic"
+      },
+      "files": [
+        "variants/update-feeds/blockmapUrl.ts",
+        "variants/update-feeds/blockmapUrl.cjs",
+        "variants/update-feeds/test/blockmapUrl.test.ts"
+      ]
     }
   }
 }

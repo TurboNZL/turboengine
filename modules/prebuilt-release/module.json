@@ -11,5 +11,15 @@
     ".github/workflows/build.yml",
     "scripts/ci/reuse-build.mjs",
     "test/reuseBuild.test.ts"
-  ]
+  ],
+  "variants": {
+    "main-only-feeds": {
+      "source": {
+        "repo": "TurboNZL/turboconfig-loader"
+      },
+      "files": [
+        "variants/main-only-feeds/.github/workflows/build.yml"
+      ]
+    }
+  }
 }

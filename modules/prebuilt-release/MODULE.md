@@ -28,6 +28,9 @@ An app that pushes straight to `main` has no PR to reuse a build from. Variant: 
 The cheapest direct-push form: `on: push: branches: [main]` (+ `workflow_dispatch`, `paths-ignore` for docs), `concurrency: { group: build-release, cancel-in-progress: false }`, no `release-meta`, no reuse script, `auto-pr.yml` deleted. A push builds once however many commits it carries; pushes that arrive while a build runs are collapsed to the newest waiting one (GitHub keeps one pending run per concurrency group), so a burst never builds each commit. Branches are not built at all, so a compile error shows up on `main`; take the reuse variant above when a branch must be proven before it is pushed to `main`. Reference: `TurboNZL/turbomusic` `.github/workflows/build.yml`.
 
 ## Gotchas
+## Main only + update feeds (Electron apps, TurboConfig Loader, 2026-12-09)
+`variants/main-only-feeds/.github/workflows/build.yml` is the main-only form (above) for a desktop-only app: `version`, a `test` gate, a `desktop` matrix (Linux, Windows, macOS), and a `release` job that publishes the installers and puts the update feeds and blockmaps on the rolling `updates` release (see `modules/updaters/MODULE.md` > "Update feeds"). TurboMusic's `build.yml` is the same with more jobs (Android, server). Both ship the feeds this way; **it is the required way for every app with an Electron build**.
+
 - Artifact retention is the limit: a PR merged after the artifacts expired (30 days) simply rebuilds.
 - Docs-only PRs are skipped by `paths-ignore`, so they have no build and (correctly) publish nothing.
 - The build matrix needs secrets-free builds (a fork PR gets none); keep signing keys that are public (debug keystore) or build signed releases only on `main`.

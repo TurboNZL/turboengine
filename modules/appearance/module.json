@@ -20,5 +20,15 @@
     "apps/web/src/fonts.css",
     "docs/development/APPEARANCE.md"
   ],
-  "themes": "on by default; opt out with files-lite/ (see MODULE.md)"
+  "themes": "on by default; opt out with files-lite/ (see MODULE.md)",
+  "variants": {
+    "electron-react": {
+      "source": {
+        "repo": "TurboNZL/turboconfig-loader"
+      },
+      "files": [
+        "variants/electron-react/AppearancePicker.tsx"
+      ]
+    }
+  }
 }

@@ -1,0 +1,153 @@
+# ADAPT: the pnpm filter (@turboconfig-loader/desktop), the app folder (apps/desktop), the matrix and the release notes; the rest is generic.
+# Builds the desktop installers when main is pushed and publishes them as a release. Installed apps update themselves from it
+# (electron-updater reads the latest*.yml feeds). Nothing to tag by hand. This is the engine's `prebuilt-release` "main only" form
+# plus its update-feed part (modules/prebuilt-release/MODULE.md), as TurboMusic runs it.
+#
+# - There are no pull requests: sessions push straight to main. One push is ONE run, however many commits it carries; pushes that arrive
+#   while a build runs are collapsed (the run in progress finishes, the newest waiting push is built next, the ones between are dropped).
+# - Other branches build nothing. "Run workflow" builds and releases the current main on demand.
+# - Versions are year.month.counter (2026.12.3; the counter restarts each month). The version is inside the binaries and in latest*.yml.
+# - Documentation-only changes build and release nothing.
+# - The update feeds (latest*.yml) and the blockmaps (for differential downloads) are NOT downloads: they go on a rolling prerelease called
+#   `updates`, so the numbered releases list only installers. The app's updater points at that release (electron/updater.ts, blockmapUrl.ts).
+name: Build
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
+concurrency:
+  group: build-release
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: read
+env:
+  KEEP_DAYS: 1 # the files are only the hand-over to the release job
+jobs:
+  version:
+    name: Pick version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.pick.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - id: pick
+        run: |
+          prefix="$(date -u +%Y.%-m)."
+          last=$(git tag -l "v${prefix}*" | sed "s/^${prefix}//" | sort -n | tail -1)
+          version="${prefix}$(( ${last:--1} + 1 ))"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Version $version"
+
+  # a release that fails its own tests is not published
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --ignore-scripts
+      - run: pnpm -r typecheck
+      - run: pnpm -r test
+
+  desktop:
+    needs: version
+    name: Desktop (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, name: Linux, id: linux }
+          - { os: windows-latest, name: Windows, id: windows }
+          - { os: macos-latest, name: macOS, id: mac }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --ignore-scripts
+      - name: Stamp the version
+        shell: bash
+        run: cd apps/desktop && npm pkg set version="${{ needs.version.outputs.version }}"
+      - name: Build the installers
+        run: pnpm --filter @turboconfig-loader/desktop dist --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false' # macOS and Windows: not signed (no certificate)
+      - name: Collect the files that belong on the release
+        shell: bash
+        run: |
+          mkdir out
+          find apps/desktop/dist -maxdepth 1 -type f \( -name '*.exe' -o -name '*.AppImage' -o -name '*.deb' -o -name '*.dmg' -o -name '*.zip' -o -name '*.yml' -o -name '*.blockmap' \) ! -name 'builder-*' -exec cp {} out/ \;
+          ls -l out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: build-desktop-${{ matrix.id }}
+          path: out/*
+          if-no-files-found: error
+          retention-days: ${{ fromJSON(env.KEEP_DAYS) }}
+
+  release:
+    name: Publish release
+    needs: [version, test, desktop]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Get the files
+        uses: actions/download-artifact@v4
+        with:
+          pattern: build-*
+          merge-multiple: true
+          path: files
+      - name: Check what will be published
+        run: |
+          ls -lh files
+          VERSION='${{ needs.version.outputs.version }}'
+          # an incomplete release would leave installed apps without an update feed: every file a feed names must be here, at this version
+          python3 - "$VERSION" <<'PY'
+          import glob, os, re, sys
+          ver = sys.argv[1]
+          feeds = sorted(glob.glob("files/*.yml"))
+          if len(feeds) < 3: sys.exit(f"expected latest.yml, latest-linux.yml and latest-mac.yml, found {feeds}")
+          for y in feeds:
+              text = open(y).read()
+              if not re.search(rf"^version: {re.escape(ver)}$", text, re.M): sys.exit(f"{y} is not version {ver}")
+              for m in re.finditer(r"^\s*(?:- )?(?:url|path):\s*(\S+)$", text, re.M):
+                  if not os.path.exists(os.path.join("files", m.group(1))): sys.exit(f"{y} names {m.group(1)}, which is missing")
+          print("feeds complete:", ", ".join(os.path.basename(f) for f in feeds))
+          PY
+      - name: Create the release (this also creates the tag)
+        run: |
+          VERSION='${{ needs.version.outputs.version }}'
+          mkdir feeds
+          # the feeds list file names relative to the release; the app reads them from `updates`, so they get absolute addresses on this release
+          for y in files/*.yml; do
+            python3 - "$y" "$VERSION" "feeds/$(basename "$y")" <<'PY'
+          import os, re, sys
+          src, ver, out = sys.argv[1:4]
+          base = f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/v{ver}/"
+          lines = []
+          for l in open(src).read().splitlines():
+              m = re.match(r"(\s*(?:- )?(?:url|path):\s*)(\S+)$", l)
+              if m and not m.group(2).startswith("http"): l = m.group(1) + base + m.group(2)
+              lines.append(l)
+          open(out, "w").write("\n".join(lines) + "\n")
+          PY
+          done
+          # blockmaps are small and make updates differential; they sit with the feeds, one per installer, and are never deleted
+          # (the updater also needs the blockmap of the version it is updating from)
+          mv files/*.blockmap feeds/ 2>/dev/null || true
+          rm -f files/*.yml
+          gh release create "v$VERSION" files/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "v$VERSION" --notes "Commit ${GITHUB_SHA::7}.
+
+          **TurboConfig Loader**: .deb or .AppImage (Linux), .exe (Windows installer), .dmg or .zip (macOS, not signed). Installed copies update themselves."
+          gh release view updates --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create updates --repo "$GITHUB_REPOSITORY" --prerelease --latest=false --title "Update feeds" --notes "Files the installed apps read to find updates. Not downloads: the app is on the numbered releases." --target "$GITHUB_SHA"
+          gh release upload updates feeds/* --repo "$GITHUB_REPOSITORY" --clobber

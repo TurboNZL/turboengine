@@ -21,6 +21,9 @@ The theme package is `themes/` of this repository (name `turbothemes`; the old s
 - Liquid Glass positions the player/dock with fixed offsets: every layout needs its own offset rule (see `layouts.css`).
 - Service worker caches: bump the cache name when an unfingerprinted asset such as `icon.svg` changes.
 
+## Electron / plain React without a store (variant)
+`variants/electron-react/AppearancePicker.tsx` (TurboConfig Loader, 2026-12-09) is the same picker built on the **headless controller** (`engine.picker()` with `useSyncExternalStore`), so it needs no zustand, lucide or settings store: Light / Dark switch, colour tiles from `picker.themes()`, window-style tiles with the description that follows the pointer, "Use matching colours", the Liquid Glass Real / Clear switch, "Get more looks" (adds the official pack with `engine.packs.add`), and the framed mock-page preview (`PreviewApp`: change its contents to the app's own screens). Wallpaper and theme updates still use the stock element, created by hand because React 19 breaks its `sections` attribute. Verified in real Electron under Xvfb with all six looks.
+
 ## Files
 - `apps/web/src/lib/appearance.ts`
 - `apps/web/src/lib/useCatalog.ts`

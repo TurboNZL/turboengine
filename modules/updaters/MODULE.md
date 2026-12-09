@@ -35,6 +35,15 @@ A `.deb` install cannot replace itself the way an AppImage or the Windows instal
 
 **Test it without a desktop:** the helpers are pure; assert quoting (`shQuote` with a `'` in the path), each `describePkexec` code, `hasNoNewPrivs` on a real `/proc/self/status` sample, the `systemd-run` argument list, `isStillBuilding` and `installedMatches` (`test/updater.test.ts` in TurboCut). The real install (polkit prompt, terminal fallback, restart) has only been exercised by hand in TurboMusic; TurboCut has not run it on a desktop yet.
 
+## Update feeds on a rolling `updates` release (mandatory since 2026-12-09)
+The `latest*.yml` feeds and the `.blockmap` files are **not downloads**, so they do not sit on the numbered releases (which list only installers). They live on one rolling prerelease called `updates`:
+
+1. **Updater**: `autoUpdater.setFeedURL({ provider: 'generic', url: 'https://github.com/<owner>/<repo>/releases/download/updates' })` (add `requestHeaders` with a token only for a private repo, and `channel` for an edition). Not the `github` provider: there is no `allowPrerelease` lookup to depend on, and the feed is two small files.
+2. **electron-builder**: `publish: [{ provider: generic, url: <same url>, channel?: <edition> }]` so the packaged app's `app-update.yml` agrees. Build with `--publish never`; the workflow uploads.
+3. **Blockmaps** (differential downloads): electron-updater asks for `<installer url>.blockmap` beside the installer on the numbered release. Redirect those requests to the `updates` release with `session.defaultSession.webRequest.onBeforeRequest({ urls: ['https://github.com/*/releases/download/*/*.blockmap'] }, ...)` and `blockmapRedirect()` (`variants/update-feeds/blockmapUrl.ts`, tested; `.cjs` twin for plain-CommonJS apps). A version with no blockmap on `updates` just gets a full download. Blockmaps are kept for every version (the updater needs the one of the version it updates *from*); an AppImage carries its own embedded block map and needs no file.
+4. **Workflow** (`prebuilt-release` > `variants/main-only-feeds/build.yml`): after the build jobs, the release job checks that every file a `latest*.yml` names exists and is at this version (an incomplete feed would strand installed apps, so it refuses to publish), rewrites the feeds' relative `url:`/`path:` lines to absolute addresses on the numbered release, uploads the feeds and blockmaps to `updates` with `--clobber`, and creates the numbered release with the installers only.
+Source: TurboMusic (`build.yml`, `apps/electron/src/blockmapUrl.ts`), then TurboConfig Loader (desktop-only, with a macOS job and the feed completeness check; the feed rewrite was run against a real local electron-builder `latest-linux.yml`, the workflow itself not yet on GitHub when written). Switching an installed app from the `github` provider to this one strands old installs that cannot read the new feed: keep the old feed files on the numbered release for one version if that matters.
+
 ## Files
 - `apps/electron/src/updater.ts`
 - `apps/electron/src/updateErrors.ts`
