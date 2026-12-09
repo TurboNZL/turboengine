@@ -2803,10 +2803,14 @@ void main() {
       wake();
     }
   };
+  var noNativeDrag = (e) => {
+    if (btn(e.target)) e.preventDefault();
+  };
   function syncGlassButtons(enabled) {
     if (typeof window === "undefined" || enabled === on3) return;
     on3 = enabled;
     const m = enabled ? "addEventListener" : "removeEventListener";
+    document[m]("dragstart", noNativeDrag, true);
     document[m]("pointerover", over, true);
     document[m]("pointerout", out, true);
     window[m]("pointerdown", down, { capture: true, passive: true });
@@ -2872,8 +2876,7 @@ void main() {
 
   // engine/src/effects/glassNeck.ts
   var watcher4 = null;
-  var DURATION = 420;
-  var ease = (t) => 1 - Math.pow(1 - t, 3);
+  var DURATION = 620;
   function trigger() {
     return document.querySelector('[data-open], [aria-expanded="true"]');
   }
@@ -2909,8 +2912,8 @@ void main() {
           svg.remove();
           return;
         }
-        const hw = Math.max(0, T.width * 0.34 * (1 - ease(t)) * (1 - 0.5 * Math.sin(Math.PI * t)));
-        const waist = hw * (0.25 + 0.5 * t);
+        const hw = Math.max(0, Math.min(T.width, 160) * 0.5 * (1 - Math.pow(t, 2.4)) * (1 - 0.35 * Math.sin(Math.PI * t)));
+        const waist = hw * (0.45 + 0.35 * t);
         const ym = (y0 + y1) / 2;
         const d = `M ${cx - hw} ${y0} C ${cx - waist} ${ym - (y1 - y0) * 0.12}, ${cx - waist} ${ym + (y1 - y0) * 0.12}, ${cx - hw} ${y1} L ${cx + hw} ${y1} C ${cx + waist} ${ym + (y1 - y0) * 0.12}, ${cx + waist} ${ym - (y1 - y0) * 0.12}, ${cx + hw} ${y0} Z`;
         p.setAttribute("d", d);

@@ -96,10 +96,14 @@ const down = (e: PointerEvent) => {
 const move = (e: PointerEvent) => { for (const s of states.values()) if (s.by?.id === e.pointerId) { s.by.nx = e.clientX; s.by.ny = e.clientY; wake(); } };
 const up = (e: PointerEvent) => { for (const s of states.values()) if (s.by?.id === e.pointerId || (s.down && !s.by)) { s.by = null; s.down = false; wake(); } };
 
+/** A link button would start the browser's own link drag, which ends the pointer: stop that so it can be pulled like the others. */
+const noNativeDrag = (e: Event) => { if (btn(e.target)) e.preventDefault(); };
+
 export function syncGlassButtons(enabled: boolean) {
   if (typeof window === 'undefined' || enabled === on) return;
   on = enabled;
   const m = enabled ? 'addEventListener' : 'removeEventListener';
+  document[m]('dragstart', noNativeDrag, true);
   document[m]('pointerover', over as EventListener, true);
   document[m]('pointerout', out as EventListener, true);
   window[m]('pointerdown', down as EventListener, { capture: true, passive: true } as AddEventListenerOptions);
