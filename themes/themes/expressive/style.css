@@ -389,17 +389,17 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 
 /* Triplay: round neighbours join round, sharp join sharp. Shuffle is a squarish block while off and rounds into a pill when switched on; an open menu squares its join to the dropdown. */
 [data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn {
-  --tp-r: 1.4rem; --tp-s: 6px; --rl: var(--tp-r); --rr: var(--tp-r);
-  border-radius: var(--rl) var(--rr) var(--rr) var(--rl) !important; transform: none;
+  --tp-r: 1.4rem; --tp-s: 6px; --tp-l: var(--tp-r); --tp-rr: var(--tp-r);
+  border-radius: var(--tp-l) var(--tp-rr) var(--tp-rr) var(--tp-l) !important; transform: none;
 }
 [data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:hover { --tp-r: 1.1rem; }
 /* Shuffle (the middle button) is rounded at rest and goes to sharp 90 degree corners while hovered, pressed or switched on; Play's right edge and the dropdown's left edge follow it. */
-[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:first-child { --rr: var(--tp-s); }
-[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:not(:first-child):not(:last-child) { --rl: var(--tp-r); --rr: var(--tp-r); }
-[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:last-child { --rl: var(--tp-s); }
-[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:not(:first-child):not(:last-child):is(:hover, :active, [aria-pressed="true"]) { --rl: 0px; --rr: 0px; }
-[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:first-child:has(+ .btn:not(:last-child):is(:hover, :active, [aria-pressed="true"])) { --rr: 0px; }
-[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:not(:first-child):not(:last-child):is(:hover, :active, [aria-pressed="true"]) + .btn.btn:last-child { --rl: 0px; }
+[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:first-child { --tp-rr: var(--tp-s); }
+[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:not(:first-child):not(:last-child) { --tp-l: var(--tp-r); --tp-rr: var(--tp-r); }
+[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:last-child { --tp-l: var(--tp-s); }
+[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:not(:first-child):not(:last-child):is(:hover, :active, [aria-pressed="true"]) { --tp-l: 0px; --tp-rr: 0px; }
+[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:first-child:has(+ .btn:not(:last-child):is(:hover, :active, [aria-pressed="true"])) { --tp-rr: 0px; }
+[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:not(:first-child):not(:last-child):is(:hover, :active, [aria-pressed="true"]) + .btn.btn:last-child { --tp-l: 0px; }
 [data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:last-child:is([data-open], [aria-expanded="true"]) { padding-inline: 1.25rem !important; }
 [data-ui="expressive"] .bt-triplay > .btn:last-child svg { transition: transform var(--ex-def-ms) var(--ex-def); }
 [data-ui="expressive"] .bt-triplay > .btn:last-child:is([data-open], [aria-expanded="true"]) svg { transform: rotate(180deg); }
