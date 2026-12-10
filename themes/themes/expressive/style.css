@@ -393,10 +393,13 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
   border-radius: var(--rl) var(--rr) var(--rr) var(--rl) !important; transform: none;
 }
 [data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:hover { --tp-r: 1.1rem; }
-/* joins between the three buttons are always sharp (shuffle on or off); only the outer ends are round */
+/* Shuffle (the middle button) is rounded at rest and goes to sharp 90 degree corners while hovered, pressed or switched on; Play's right edge and the dropdown's left edge follow it. */
 [data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:first-child { --rr: var(--tp-s); }
-[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:not(:first-child):not(:last-child) { --rl: var(--tp-s); --rr: var(--tp-s); }
+[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:not(:first-child):not(:last-child) { --rl: var(--tp-r); --rr: var(--tp-r); }
 [data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:last-child { --rl: var(--tp-s); }
+[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:not(:first-child):not(:last-child):is(:hover, :active, [aria-pressed="true"]) { --rl: 0px; --rr: 0px; }
+[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:first-child:has(+ .btn:not(:last-child):is(:hover, :active, [aria-pressed="true"])) { --rr: 0px; }
+[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:not(:first-child):not(:last-child):is(:hover, :active, [aria-pressed="true"]) + .btn.btn:last-child { --rl: 0px; }
 [data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:last-child:is([data-open], [aria-expanded="true"]) { padding-inline: 1.25rem !important; }
 [data-ui="expressive"] .bt-triplay > .btn:last-child svg { transition: transform var(--ex-def-ms) var(--ex-def); }
 [data-ui="expressive"] .bt-triplay > .btn:last-child:is([data-open], [aria-expanded="true"]) svg { transform: rotate(180deg); }
