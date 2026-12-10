@@ -448,3 +448,7 @@ html[data-ui="liquid"] .bt-side.bt-shell::after { background: var(--belt) 0 0 / 
 :is(html, div)[data-ui="liquid"] .bt-glassbar > div { position: relative; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), inset 0 -1px 1px rgb(0 0 0 / 0.25); }
 :is(html, div)[data-ui="liquid"] .bt-glassbar > div::after { content: ''; position: absolute; inset: 1px 3px auto; height: 38%; border-radius: 999px; background: linear-gradient(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.05)); }
 :is(html, div)[data-ui="liquid"] .bt-glasstile { background: var(--lg-sheen), hsl(var(--fg) / 0.06); box-shadow: inset 0 0.5px 0 rgb(255 255 255 / 0.35), inset 0 0 0 0.5px rgb(255 255 255 / 0.12), 0 2px 8px rgb(0 0 0 / 0.18); }
+
+/* a menu never shows a scrollbar while it opens or when its rows fit; a long one still scrolls (the bar is hidden, the wheel and touch work) */
+:is(html, div)[data-ui="liquid"] .bt-menu { scrollbar-width: none; }
+:is(html, div)[data-ui="liquid"] .bt-menu::-webkit-scrollbar { display: none; }
