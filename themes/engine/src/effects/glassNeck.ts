@@ -37,7 +37,6 @@ function visibleRect(menu: HTMLElement, M: DOMRect): { l: number; t: number; r: 
 }
 
 function neck(menu: HTMLElement) {
-  if (menu.classList.contains('bt-popover')) return;
   // a closing copy of a menu that was just open (the app keeps a leaving menu mounted): melt back
   if (menu.hasAttribute('data-leaving')) { if (lastSetup && !matchMedia('(prefers-reduced-motion: reduce)').matches) run(menu, lastSetup, 'close'); return; }
   const trig = trigger();
@@ -48,7 +47,9 @@ function neck(menu: HTMLElement) {
   const T = bodyEl.getBoundingClientRect(), TB = trig.getBoundingClientRect();
   requestAnimationFrame(() => {
     if (!menu.isConnected) return;
-    const M = menu.getBoundingClientRect();
+    // where the menu will END UP: the opening animation slides it over its button, so its live box says nothing about which side it opens on
+    const op = menu.offsetParent as HTMLElement | null; const OR = op ? op.getBoundingClientRect() : null;
+    const M = new DOMRect((OR ? OR.left + op!.clientLeft - op!.scrollLeft : 0) + menu.offsetLeft, (OR ? OR.top + op!.clientTop - op!.scrollTop : 0) + menu.offsetTop, menu.offsetWidth, menu.offsetHeight);
     // only a menu that opens below or above its button gets a neck (a flyout beside a row does not)
     const below = M.top >= T.bottom - 1, above = M.bottom <= T.top + 1;
     if (!below && !above) return;

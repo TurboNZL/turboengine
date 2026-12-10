@@ -105,7 +105,7 @@ html[data-ui="liquid"][data-mode="light"]:not([data-wallpaper="on"]) body {
 :is(html, div)[data-ui="liquid"] .bt-window { background: var(--lg-spec, none) center / 100% 100% no-repeat, var(--lg-sheen), var(--lg-window-fill, var(--lg-fill-strong)); box-shadow: 0 30px 80px rgb(0 0 0 / 0.45), 0 4px 14px rgb(0 0 0 / 0.25), var(--lg-rim), inset 0 0 0 999px var(--lg-dim); }
 :is(html, div)[data-ui="liquid"] .bt-backdrop { animation: bt-fade 300ms ease-out both; }
 /* just a dim: a screen-sized blur was the costliest part of opening a dialog */
-:is(html, div)[data-ui="liquid"] .bt-menu { padding: 6px; background: var(--lg-spec, none) center / 100% 100% no-repeat, var(--lg-sheen), var(--lg-fill-strong); }
+:is(html, div)[data-ui="liquid"] .bt-menu { padding: 6px; background: var(--lg-spec, none) center / 100% 100% no-repeat, var(--lg-sheen), var(--lg-fill); }
 :is(html, div)[data-ui="liquid"] .bt-menu :is([role="menuitem"], [role="option"]) { width: 100%; border-radius: calc(var(--menu-r) - 8px); padding-inline: 0.8rem; }
 /* dropdown lists (the Select component) highlight like the menus: a soft pill, not the flat grey rectangle of the generic rule */
 :is(html, div)[data-ui="liquid"] .bt-menu :is([role="menuitem"]:hover:not(:disabled), [role="menuitem"]:focus-visible, [role="option"]:hover:not(:disabled), [role="option"].bt-select-hi) {
@@ -276,7 +276,7 @@ html[data-glass="real"][data-ui="liquid"] {
 html[data-glass="real"][data-ui="liquid"][data-mode="light"] {
   --lg-dim: rgb(0 0 0 / 0.12);
 }
-html[data-glass="real"][data-ui="liquid"] .bt-menu { padding: 10px 12px; --lg-blur: 1px; } /* a menu under a glass bar (the More menu) never blurred the page, since a backdrop filter inside another one sees only its parent; every menu now looks like that one */
+html[data-glass="real"][data-ui="liquid"] .bt-menu { padding: 10px 12px; } /* a menu under a glass bar (the More menu) never blurred the page, since a backdrop filter inside another one sees only its parent; every menu now looks like that one */
 html[data-glass="real"][data-ui="liquid"] .bt-menu :is([role="menuitem"], [role="option"]) { min-height: 36px; padding-inline: 10px; gap: 12px; font-size: 13.5px; font-weight: 450; border-radius: 12px; }
 html[data-glass="real"][data-ui="liquid"] .bt-menu :is([role="menuitem"]:hover:not(:disabled), [role="menuitem"]:focus-visible, [role="option"]:hover:not(:disabled), [role="option"].bt-select-hi) { background: var(--lg-hover); box-shadow: none; }
 html[data-glass="real"][data-ui="liquid"] .bt-menu hr, html[data-glass="real"][data-ui="liquid"] .bt-menu [role="separator"] { margin: 6px 10px; border: 0; height: 1px; background: rgb(255 255 255 / 0.12); }
@@ -424,21 +424,21 @@ html[data-glass="real"][data-ui="liquid"] .bt-menu[data-unfold="melt"] > :nth-ch
 html[data-ui="liquid"] .bt-select, html[data-ui="liquid"] .bt-sortctl > .bt-select { background: rgb(255 255 255 / 0.13); border: 0; box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.18), 0 1px 2px rgb(0 0 0 / 0.25); }
 html[data-ui="liquid"][data-mode="light"] .bt-select, html[data-ui="liquid"][data-mode="light"] .bt-sortctl > .bt-select { background: rgb(255 255 255 / 0.9); box-shadow: 0 1px 2px rgb(0 0 0 / 0.1), 0 6px 18px rgb(0 0 0 / 0.08), inset 0 0 0 0.5px rgb(0 0 0 / 0.06); }
 
-/* a menu holds text over a busy page: Clear's texture, but dense enough to read through the rows behind it */
-html[data-ui="liquid"] .bt-menu { --lg-fill: hsl(var(--surface) / 0.5); --lg-fill-strong: hsl(var(--surface) / 0.5); --lg-blur: 6px; }
+/* APPROVED GLASS (owner, 2026-12-10): the dock and the playbar texture is THE glass. Menus, popovers and dialogs use exactly the same fill, blur and dim as them: never give a menu its own darker or denser fill. */
 
 /* the highlighted row is concentric with the menu: the menu's corner minus its padding */
 html[data-glass="real"][data-ui="liquid"] .bt-menu :is([role="menuitem"], [role="option"]) { border-radius: calc(var(--menu-r, 28px) - 10px); }
 
-/* a slow highlight travels round the rim of the docks and bars, so they are never quite still */
-@property --rl { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+/* a lit texture rolls round the rim of the docks and bars like a conveyor belt: along the top it travels one way, along the bottom the other (the sidebar's two long edges run up and down) */
 html[data-ui="liquid"] :is(.bt-side, .bt-player, .bt-tabbar).bt-shell::after {
-  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; padding: 1px;
-  background: conic-gradient(from var(--rl), transparent 0deg, rgb(255 255 255 / 0.55) 40deg, transparent 90deg, transparent 200deg, rgb(255 255 255 / 0.22) 250deg, transparent 300deg);
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; padding: 2px;
+  --belt: repeating-linear-gradient(105deg, transparent 0 30px, rgb(255 255 255 / 0.95) 58px, rgb(255 255 255 / 0.15) 84px, transparent 110px 170px);
+  background: var(--belt) 0 0 / 340px 50% repeat-x, var(--belt) 0 100% / 340px 50% repeat-x;
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  animation: lg-rimlight 9s linear infinite;
+  animation: lg-belt 5s linear infinite;
 }
-html[data-ui="liquid"][data-mode="light"] :is(.bt-side, .bt-player, .bt-tabbar).bt-shell::after { background: conic-gradient(from var(--rl), transparent 0deg, rgb(255 255 255 / 0.95) 40deg, transparent 90deg, transparent 200deg, rgb(255 255 255 / 0.5) 250deg, transparent 300deg); }
-@keyframes lg-rimlight { to { --rl: 360deg; } }
+html[data-ui="liquid"] .bt-side.bt-shell::after { background: var(--belt) 0 0 / 50% 340px repeat-y, var(--belt) 100% 0 / 50% 340px repeat-y; --belt: repeating-linear-gradient(15deg, transparent 0 30px, rgb(255 255 255 / 0.95) 58px, rgb(255 255 255 / 0.15) 84px, transparent 110px 170px); animation-name: lg-belt-v; }
+@keyframes lg-belt { to { background-position: 340px 0, -340px 100%; } }
+@keyframes lg-belt-v { to { background-position: 0 340px, 100% -340px; } }
 @media (prefers-reduced-motion: reduce) { html[data-ui="liquid"] :is(.bt-side, .bt-player, .bt-tabbar).bt-shell::after { animation: none; } }

@@ -33,7 +33,7 @@ function unfold(menu: HTMLElement) {
     if (up) menu.setAttribute('data-up', ''); // the top edge leads
     const t = ut0;
     st.setProperty('--uf', `inset(${t}px ${W - w - l}px ${H - h - t}px ${l}px round ${r}px)`); // kept for the fold-back and the old keyframes
-    if ((trig.hasAttribute('aria-haspopup') || trig.hasAttribute('data-open')) && !trig.closest('.bt-triplay, .bt-btngroup')) trig.setAttribute('data-held', ''); // only the menu is seen: its button is hidden while it is out, as in the kit
+    if (document.documentElement.dataset.neck !== 'on' && (trig.hasAttribute('aria-haspopup') || trig.hasAttribute('data-open')) && !trig.closest('.bt-triplay, .bt-btngroup')) trig.setAttribute('data-held', ''); // only the menu is seen: its button is hidden while it is out, as in the kit
   } else {
     const m = getComputedStyle(menu).transformOrigin.match(/-?[\d.]+/g);
     if (!m || m.length < 2) return;

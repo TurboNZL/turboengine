@@ -22,7 +22,7 @@ export function applyAppearance(a: Appearance) {
   root.dataset.ui = next;
   // Liquid Glass has one glass now (Clear's texture, Real's look): the old Clear/Real choice is gone there. Other looks keep the setting (Expressive uses it for its version).
   root.dataset.glass = next === 'liquid' || next === 'expressive' || a.glass === 'real' ? 'real' : 'clear';
-  root.dataset.neck = next !== 'liquid' && a.neck ? 'on' : 'off'; // Liquid Glass menus GROW out of their button (effects/menuUnfold.ts), so the bridge between two shapes is not drawn
+  root.dataset.neck = next === 'liquid' || a.neck ? 'on' : 'off'; // Liquid Glass: a menu swells out of its button (menuUnfold.ts) and stays joined to it by a gooey neck (glassNeck.ts); other looks opt in
   ensureFonts(root.dataset.ui);
   syncEffects(root.dataset.ui);
   applyWallpaper(a.theme, { enabled: !!a.wallpaper, darkness: a.wallpaperDarkness ?? 0.3, custom: !!a.wallpaperCustom });
