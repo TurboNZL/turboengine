@@ -29,12 +29,12 @@ function step(s: S, dt: number): boolean {
   const el = s.el, w = Math.max(el.offsetWidth, 1), h = Math.max(el.offsetHeight, 1), size = Math.max(w, h);
   const max = 1 + (2 * MAX_GROW_PX) / w;
   const down = s.down || !!s.by;
-  const target = down ? Math.min(PRESS_SCALE, max) : s.hover ? Math.min(HOVER_SCALE, max) : 1;
+  const target = down ? Math.min(PRESS_SCALE, max) : s.hover ? Math.min(1 + (HOVER_SCALE - 1) * 0.5, max) : 1;
   let moving = stepSpring(s.press, down ? 1 : 0, SPRINGS.press, dt);
   moving = stepSpring(s.gx, s.hover ? 1 : 0, SPRINGS.hoverX, dt) || moving;
   moving = stepSpring(s.gy, s.hover ? 1 : 0, SPRINGS.hoverY, dt) || moving;
   moving = stepSpring(s.scale, target, SPRINGS.press, dt) || moving;
-  const small = size <= PULL.smallUntil; let tx = s.hover && !s.down ? s.lean.x : 0, ty = s.hover && !s.down ? s.lean.y : 0; // while hovered the glass leans a little toward the pointer
+  const small = size <= PULL.smallUntil; let tx = s.hover && !s.down ? s.lean.x * 0.25 : 0, ty = s.hover && !s.down ? s.lean.y * 0.25 : 0; // while hovered the glass leans a little toward the pointer
   if (s.by) {
     const by = s.by, at = rest(s);
     const ddx = small ? by.nx - by.x - (at.x - by.cx) : by.nx - clamp(by.nx, at.x - w / 2, at.x + w / 2);
