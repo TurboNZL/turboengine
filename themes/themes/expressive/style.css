@@ -393,13 +393,13 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
   border-radius: var(--tp-l) var(--tp-rr) var(--tp-rr) var(--tp-l) !important; transform: none;
 }
 [data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:hover { --tp-r: 1.1rem; }
-/* Shuffle (the middle button) is rounded at rest and goes to sharp 90 degree corners while hovered, pressed or switched on; Play's right edge and the dropdown's left edge follow it. */
+/* Shuffle (the middle button) is squarish at rest and rounds into a pill when hovered, pressed or switched on; Play's right edge and the dropdown's left edge follow it. */
 [data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:first-child { --tp-rr: var(--tp-s); }
-[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:not(:first-child):not(:last-child) { --tp-l: var(--tp-r); --tp-rr: var(--tp-r); }
+[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:not(:first-child):not(:last-child) { --tp-l: var(--tp-s); --tp-rr: var(--tp-s); }
 [data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:last-child { --tp-l: var(--tp-s); }
-[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:not(:first-child):not(:last-child):is(:hover, :active, [aria-pressed="true"]) { --tp-l: 0px; --tp-rr: 0px; }
-[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:first-child:has(+ .btn:not(:last-child):is(:hover, :active, [aria-pressed="true"])) { --tp-rr: 0px; }
-[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:not(:first-child):not(:last-child):is(:hover, :active, [aria-pressed="true"]) + .btn.btn:last-child { --tp-l: 0px; }
+[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:not(:first-child):not(:last-child):is(:hover, :active, [aria-pressed="true"]) { --tp-l: var(--tp-r); --tp-rr: var(--tp-r); }
+[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:first-child:has(+ .btn:not(:last-child):is(:hover, :active, [aria-pressed="true"])) { --tp-rr: var(--tp-r); }
+[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:not(:first-child):not(:last-child):is(:hover, :active, [aria-pressed="true"]) + .btn.btn:last-child { --tp-l: var(--tp-r); }
 [data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:last-child:is([data-open], [aria-expanded="true"]) { padding-inline: 1.25rem !important; }
 [data-ui="expressive"] .bt-triplay > .btn:last-child svg { transition: transform var(--ex-def-ms) var(--ex-def); }
 [data-ui="expressive"] .bt-triplay > .btn:last-child:is([data-open], [aria-expanded="true"]) svg { transform: rotate(180deg); }
@@ -580,23 +580,31 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
   @keyframes ex-pw { to { -webkit-mask-position-x: 40px; mask-position-x: 40px; } }
 }
 
-/* Seek (2026-12-10): the bar is carved by a ring around the thumb (negative space), no separate end cap, no growth on hover (it re-rasterised the mask every frame), pointer cursor (there is no horizontal bar to grip). */
-[data-ui="expressive"] .bt-range[aria-label="Seek"] { --bar: 6px; --hole: calc(max(var(--cr), calc(var(--L) + var(--lr))) + 0.3rem); cursor: pointer; }
-[data-ui="expressive"] .bt-range[aria-label="Seek"]:hover:not(:active), [data-ui="expressive"] .bt-range[aria-label="Seek"]:active { --bar: 6px; }
+/* Seek (2026-12-10): the bar is carved by a ring around the thumb (negative space) and each end is a round cap that follows the wave; it grows on hover through one registered length only; pointer cursor like the other looks. */
+[data-ui="expressive"] .bt-range[aria-label="Seek"] {
+  --bar: 6px; cursor: pointer;
+  --hole: calc(max(var(--cr), calc(var(--L) + var(--lr))) + 0.3rem);
+  --xc: calc(var(--x) - var(--hole) - var(--bar) / 2); --xi: calc(var(--x) + var(--hole) + var(--bar) / 2);
+  transition: --bar 160ms var(--ex-def), --gap 320ms cubic-bezier(.34,1.3,.64,1), --d 320ms cubic-bezier(.34,1.3,.64,1), --cr 360ms var(--ex-def), --L 360ms var(--ex-def), --lr 360ms var(--ex-def);
+}
+[data-ui="expressive"] .bt-range[aria-label="Seek"]:hover, [data-ui="expressive"] .bt-range[aria-label="Seek"]:active { --bar: 10px; }
 [data-ui="expressive"] .bt-range[aria-label="Seek"]::-webkit-slider-runnable-track {
-  --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='12'%3E%3Cpath d='M-20 6 Q-10 3 0 6 Q10 9 20 6 Q30 3 40 6 Q50 9 60 6' fill='none' stroke='black' stroke-width='6'/%3E%3C/svg%3E");
-  -webkit-mask-image: radial-gradient(circle var(--hole) at var(--x) 50%, transparent calc(var(--hole) - 0.6px), #000 var(--hole)), linear-gradient(to right, transparent var(--x), #000 var(--x)), linear-gradient(#000, #000), var(--wave), linear-gradient(to right, #000 var(--x), transparent var(--x));
-  mask-image: radial-gradient(circle var(--hole) at var(--x) 50%, transparent calc(var(--hole) - 0.6px), #000 var(--hole)), linear-gradient(to right, transparent var(--x), #000 var(--x)), linear-gradient(#000, #000), var(--wave), linear-gradient(to right, #000 var(--x), transparent var(--x));
-  mask-size: auto, 100% var(--bar), var(--x) 0px, 40px 12px, 100% 100%;
-  -webkit-mask-size: auto, 100% var(--bar), var(--x) 0px, 40px 12px, 100% 100%;
-  mask-repeat: no-repeat, no-repeat, no-repeat, repeat-x, no-repeat;
-  -webkit-mask-repeat: no-repeat, no-repeat, no-repeat, repeat-x, no-repeat;
-  mask-position: 0 0, 0 center, 0 center, calc(var(--x) + var(--ph) * 1px) center, 0 0;
-  -webkit-mask-position: 0 0, 0 center, 0 center, calc(var(--x) + var(--ph) * 1px) center, 0 0;
-  mask-composite: intersect, add, add, intersect, add;
-  -webkit-mask-composite: source-in, source-over, source-over, source-in, source-over;
+  --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='16'%3E%3Cpath d='M-20 8 Q-10 5 0 8 Q10 11 20 8 Q30 5 40 8 Q50 11 60 8' fill='none' stroke='black' stroke-width='6'/%3E%3C/svg%3E");
+  --cy: calc(50% + 1.5px * sin(calc(var(--ph) / 40 * 1turn)));
+  -webkit-mask-image: radial-gradient(circle calc(var(--bar) / 2) at var(--xc) var(--cy), #000 calc(var(--bar) / 2 - 0.6px), transparent calc(var(--bar) / 2)), radial-gradient(circle calc(var(--bar) / 2) at var(--xi) 50%, #000 calc(var(--bar) / 2 - 0.6px), transparent calc(var(--bar) / 2)), linear-gradient(to right, transparent var(--xi), #000 var(--xi)), linear-gradient(#000, #000), var(--wave), linear-gradient(to right, #000 var(--xc), transparent var(--xc));
+  mask-image: radial-gradient(circle calc(var(--bar) / 2) at var(--xc) var(--cy), #000 calc(var(--bar) / 2 - 0.6px), transparent calc(var(--bar) / 2)), radial-gradient(circle calc(var(--bar) / 2) at var(--xi) 50%, #000 calc(var(--bar) / 2 - 0.6px), transparent calc(var(--bar) / 2)), linear-gradient(to right, transparent var(--xi), #000 var(--xi)), linear-gradient(#000, #000), var(--wave), linear-gradient(to right, #000 var(--xc), transparent var(--xc));
+  mask-size: auto, auto, 100% var(--bar), var(--xc) 0px, 40px 16px, 100% 100%;
+  -webkit-mask-size: auto, auto, 100% var(--bar), var(--xc) 0px, 40px 16px, 100% 100%;
+  mask-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat-x, no-repeat;
+  -webkit-mask-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat-x, no-repeat;
+  mask-position: 0 0, 0 0, 0 center, 0 center, calc(var(--xc) + var(--ph) * 1px) center, 0 0;
+  -webkit-mask-position: 0 0, 0 0, 0 center, 0 center, calc(var(--xc) + var(--ph) * 1px) center, 0 0;
+  mask-composite: add, add, add, add, intersect, add;
+  -webkit-mask-composite: source-over, source-over, source-over, source-over, source-in, source-over;
+  transition: none;
 }
 [data-ui="expressive"] .bt-range[aria-label="Seek"]:not([data-playing])::-webkit-slider-runnable-track {
-  mask-size: auto, 100% var(--bar), var(--x) var(--bar), 40px 0.5px, 100% 100%;
-  -webkit-mask-size: auto, 100% var(--bar), var(--x) var(--bar), 40px 0.5px, 100% 100%;
+  --cy: 50%;
+  mask-size: auto, auto, 100% var(--bar), var(--xc) var(--bar), 40px 0.5px, 100% 100%;
+  -webkit-mask-size: auto, auto, 100% var(--bar), var(--xc) var(--bar), 40px 0.5px, 100% 100%;
 }
