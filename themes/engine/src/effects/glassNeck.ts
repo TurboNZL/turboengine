@@ -97,6 +97,15 @@ function run(menu: HTMLElement, S: NeckSetup, mode: 'open' | 'close') {
   const smin = (a: number, b: number, k: number) => { if (k <= 0.05) return Math.min(a, b); const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
   const img = cx2.createImageData(W, H); const px = img.data;
   document.body.appendChild(cv);
+  // the button is not a static shape either: it pulls toward the panel and settles, so the two bodies read as one stretching piece of glass
+  if (bodyEl === trig && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const dx = (M.left + M.width / 2) - (T.left + T.width / 2), dy = (M.top + M.height / 2) - (T.top + T.height / 2);
+    const n = Math.hypot(dx, dy) || 1, ux = Math.abs(dx) / n, uy = Math.abs(dy) / n;
+    const origin = `${dx > 0 ? '0%' : dx < 0 ? '100%' : '50%'} ${dy > 0 ? '0%' : dy < 0 ? '100%' : '50%'}`;
+    const sx = 1 + 0.1 * ux, sy = 1 + 0.1 * uy;
+    trig.animate([{ transform: 'none' }, { transform: `scale(${sx}, ${sy})`, offset: 0.35 }, { transform: `scale(${1 - 0.03 * ux}, ${1 - 0.03 * uy})`, offset: 0.7 }, { transform: 'none' }], { duration: mode === 'open' ? 720 : 360, easing: 'ease-out' });
+    trig.style.transformOrigin = origin;
+  }
   const t0 = performance.now();
   const dur = mode === 'open' ? 950 : 460;
   const smooth = (a: number, b: number, v: number) => { const x = Math.min(1, Math.max(0, (v - a) / (b - a))); return x * x * (3 - 2 * x); };

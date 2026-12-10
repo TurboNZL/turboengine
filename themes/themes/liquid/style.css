@@ -442,3 +442,9 @@ html[data-ui="liquid"] .bt-side.bt-shell::after { background: var(--belt) 0 0 / 
 @keyframes lg-belt { to { background-position: 340px 0, -340px 100%; } }
 @keyframes lg-belt-v { to { background-position: 0 340px, 100% -340px; } }
 @media (prefers-reduced-motion: reduce) { html[data-ui="liquid"] :is(.bt-side, .bt-player, .bt-tabbar).bt-shell::after { animation: none; } }
+
+/* Health and other status bars, modelled on the kit's slider: a groove of glass with a lit capsule fill, and small stat tiles with a specular top edge */
+:is(html, div)[data-ui="liquid"] .bt-glassbar { background: hsl(var(--fg) / 0.08); box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.35), inset 0 0 0 0.5px rgb(255 255 255 / 0.12); height: 0.5rem; }
+:is(html, div)[data-ui="liquid"] .bt-glassbar > div { position: relative; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), inset 0 -1px 1px rgb(0 0 0 / 0.25); }
+:is(html, div)[data-ui="liquid"] .bt-glassbar > div::after { content: ''; position: absolute; inset: 1px 3px auto; height: 38%; border-radius: 999px; background: linear-gradient(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.05)); }
+:is(html, div)[data-ui="liquid"] .bt-glasstile { background: var(--lg-sheen), hsl(var(--fg) / 0.06); box-shadow: inset 0 0.5px 0 rgb(255 255 255 / 0.35), inset 0 0 0 0.5px rgb(255 255 255 / 0.12), 0 2px 8px rgb(0 0 0 / 0.18); }
