@@ -15,7 +15,7 @@ const USE_KIT_NECK = false;
 const ease = (t: number) => 1 - Math.pow(1 - t, 3);
 
 function trigger(): HTMLElement | null {
-  return document.querySelector<HTMLElement>('[data-open], [aria-haspopup][aria-expanded="true"]');
+  return document.querySelector<HTMLElement>('[data-open]:not([data-glass-popup]), [aria-haspopup][aria-expanded="true"]');
 }
 
 type NeckSetup = { trig: HTMLElement; bodyEl: HTMLElement; T: DOMRect; TB: DOMRect; M: DOMRect; dir: number };
@@ -37,6 +37,7 @@ function visibleRect(menu: HTMLElement, M: DOMRect): { l: number; t: number; r: 
 }
 
 function neck(menu: HTMLElement) {
+  if (menu.hasAttribute('data-glass-popup')) return; // the kit's popup draws its own neck
   // a closing copy of a menu that was just open (the app keeps a leaving menu mounted): melt back
   if (menu.hasAttribute('data-leaving')) { if (lastSetup && !matchMedia('(prefers-reduced-motion: reduce)').matches) run(menu, lastSetup, 'close'); return; }
   const trig = trigger();
@@ -172,7 +173,7 @@ function glNeck(trigEl: HTMLElement, menu: HTMLElement, T: DOMRect, M: DOMRect, 
   canvas.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;max-width:none;pointer-events:none';
   const ctx = canvas.getContext('2d'); if (!ctx) return false;
   // only the bridge is shown: the button and the panel are the real elements, so the glass is clipped to the strip between them (plus a little overlap for the fillets)
-  const over = trigEl === (document.querySelector('[data-open], [aria-haspopup][aria-expanded="true"]') as HTMLElement | null) ? 22 : 8, topEdge = dir > 0 ? T.bottom - Tp - over : M.bottom - Tp - 22, botEdge = dir > 0 ? M.top - Tp + 22 : T.top - Tp + over;
+  const over = trigEl === (document.querySelector('[data-open]:not([data-glass-popup]), [aria-haspopup][aria-expanded="true"]') as HTMLElement | null) ? 22 : 8, topEdge = dir > 0 ? T.bottom - Tp - over : M.bottom - Tp - 22, botEdge = dir > 0 ? M.top - Tp + 22 : T.top - Tp + over;
   // the bridge shows only over the button's own width (the dock or bar behind an invisible button is much wider), with soft edges instead of a hard clip
   const bl = Math.max(0, Math.min(B.left, T.right) - L - 12), br = Math.min(W, Math.max(B.right, T.left) - L + 12);
   const edge = (from: number, to: number, size: number, dirn: string) => `linear-gradient(to ${dirn}, transparent ${from}px, #000 ${Math.min(from + size, (from + to) / 2)}px, #000 ${Math.max(to - size, (from + to) / 2)}px, transparent ${to}px)`;

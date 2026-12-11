@@ -3,14 +3,17 @@
  * becomes the menu, the items arrive one after another). The menu is already placed with a transform origin on the trigger (or the pointer); here that point
  * becomes a small pill and CSS (`lg-unfold` in themes/liquid) grows a clip-path from it to the whole menu. Only the opening is drawn: the app removes a closed menu at once.
  */
+import { attachGlassPopup, kitPopupOn, triggerOf } from './glassPopup.ts';
+
 let watcher: MutationObserver | null = null;
 
 function unfold(menu: HTMLElement) {
-  if (menu.hasAttribute('data-unfold')) return;
+  if (menu.hasAttribute('data-unfold') || menu.hasAttribute('data-glass-popup')) return;
+  if (kitPopupOn()) { const t = triggerOf(menu); if (t && attachGlassPopup(menu, t)) return; } // the kit's own popup, when asked for and possible
   const W = menu.offsetWidth, H = menu.offsetHeight;
   if (!W || !H) return;
   // like the kit's dropdown, the surface swells out of the whole control (its own width and height, lying where the control is), not out of a point
-  const trig = document.querySelector<HTMLElement>('[data-open], [aria-haspopup][aria-expanded="true"]');
+  const trig = document.querySelector<HTMLElement>('[data-open]:not([data-glass-popup]), [aria-haspopup][aria-expanded="true"]');
   const M = menu.getBoundingClientRect();
   if (trig && !trig.contains(menu) && !menu.contains(trig) && M.width > 0) {
     const T = trig.getBoundingClientRect();
