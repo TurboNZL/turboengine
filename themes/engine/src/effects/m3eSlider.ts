@@ -21,6 +21,7 @@ function label(el: HTMLInputElement): string {
 
 function attach(input: HTMLInputElement) {
   if (insts.has(input) || !input.parentElement || input.disabled) return;
+  if (input.style.getPropertyValue('--p0')) return; // a slider that rests at its middle (an equalizer level) keeps the plain track: the fill runs from the middle, which this overlay does not draw
   const parent = input.parentElement;
   const root = document.createElement('div');
   root.className = 'bt-m3s';
