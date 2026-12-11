@@ -433,12 +433,12 @@ html[data-glass="real"][data-ui="liquid"] .bt-menu :is([role="menuitem"], [role=
 html[data-ui="liquid"] :is(.bt-side, .bt-player, .bt-tabbar).bt-shell::after {
   content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; padding: 2px;
   --belt: repeating-linear-gradient(105deg, transparent 0 30px, rgb(255 255 255 / 0.95) 58px, rgb(255 255 255 / 0.15) 84px, transparent 110px 170px);
-  background: var(--belt) 0 0 / 340px 50% repeat-x, var(--belt) 0 100% / 340px 50% repeat-x;
+  background: var(--belt) 0 0 / 340px 8px repeat-x, var(--belt) 0 100% / 340px 8px repeat-x; /* only the two long edges carry light: a layer filling half the height met the other at the middle of each end and showed a seam there */
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   animation: lg-belt 5s linear infinite;
 }
-html[data-ui="liquid"] .bt-side.bt-shell::after { background: var(--belt) 0 0 / 50% 340px repeat-y, var(--belt) 100% 0 / 50% 340px repeat-y; --belt: repeating-linear-gradient(15deg, transparent 0 30px, rgb(255 255 255 / 0.95) 58px, rgb(255 255 255 / 0.15) 84px, transparent 110px 170px); animation-name: lg-belt-v; }
+html[data-ui="liquid"] .bt-side.bt-shell::after { background: var(--belt) 0 0 / 8px 340px repeat-y, var(--belt) 100% 0 / 8px 340px repeat-y; --belt: repeating-linear-gradient(15deg, transparent 0 30px, rgb(255 255 255 / 0.95) 58px, rgb(255 255 255 / 0.15) 84px, transparent 110px 170px); animation-name: lg-belt-v; }
 @keyframes lg-belt { to { background-position: 340px 0, -340px 100%; } }
 @keyframes lg-belt-v { to { background-position: 0 340px, 100% -340px; } }
 @media (prefers-reduced-motion: reduce) { html[data-ui="liquid"] :is(.bt-side, .bt-player, .bt-tabbar).bt-shell::after { animation: none; } }
