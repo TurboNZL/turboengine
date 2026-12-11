@@ -900,11 +900,14 @@ export const rgbCss = (c: Rgb) => `rgb(${Math.round(c[0] * 255)} ${Math.round(c[
 
 const isVisibleColor = (c: string) => !!c && c !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(c) && !/\/\s*0\)$/.test(c)
 
+const alphaOf = (c: string) => { const m = /(?:\/\s*|,\s*)([\d.]+%?)\s*\)$/.exec(c); if (!m) return 1; const v = parseFloat(m[1]); return m[1].endsWith('%') ? v / 100 : v }
+
 /** The colour an element sits on: the first ancestor with a painted background. */
 export function surfaceColorOf(el: Element | null): string {
   for (let a = el; a; a = a.parentElement) {
     const c = getComputedStyle(a).backgroundColor
-    if (isVisibleColor(c)) return c
+    // (TurboNZL change: a translucent ancestor, such as a hovered row, is not the page: it would make a menu over a dark page read as light glass)
+    if (isVisibleColor(c) && alphaOf(c) >= 0.6) return c
   }
   return getComputedStyle(document.documentElement).colorScheme.includes('dark') ? 'black' : 'white'
 }

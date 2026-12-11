@@ -452,3 +452,8 @@ html[data-ui="liquid"] .bt-side.bt-shell::after { background: var(--belt) 0 0 / 
 /* a menu never shows a scrollbar while it opens or when its rows fit; a long one still scrolls (the bar is hidden, the wheel and touch work) */
 :is(html, div)[data-ui="liquid"] .bt-menu { scrollbar-width: none; }
 :is(html, div)[data-ui="liquid"] .bt-menu::-webkit-scrollbar { display: none; }
+
+/* A menu drawn by the kit's popup (olt/popup) is that glass and nothing else: none of the look's own menu fill, lens, rim, shadow or entrance/exit animation may stack under or over it */
+:is(html, div)[data-ui="liquid"] .bt-menu[data-glass-popup] { background: transparent !important; box-shadow: none !important; border: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; animation: none !important; transform: none !important; }
+:is(html, div)[data-ui="liquid"] .bt-menu[data-glass-popup]::before, :is(html, div)[data-ui="liquid"] .bt-menu[data-glass-popup]::after { display: none !important; }
+:is(html, div)[data-ui="liquid"] .bt-menu[data-glass-popup] > :not([data-glass-hold]) { animation: none !important; }
