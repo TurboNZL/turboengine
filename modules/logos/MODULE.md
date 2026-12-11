@@ -36,6 +36,7 @@ An emblem is `branding/emblems/<name>.json`: `{ "box": 100, "d": "M..L..Z..." }`
 | TurboCut | `cut` (a play triangle split by a slanted blade, two polygons) | `#14c8d8` (cyan) |
 | TurboBudget | `bars` (three rising bars with chamfered tops, three polygons; from `TurboNZL/turbobudget`) | `#2f7bff` (blue) |
 | TurboBox | `box` (a slanted lid over a box body, two polygons; from `TurboNZL/turbobox`) | `#a6e22e` (lime) |
+| TurboMC Server | `pickaxe` (a pickaxe head over a slanted handle; from `TurboNZL/turbomc-server`) | `#ef3fe0` (magenta) |
 
 Pick the next app's hue away from red and from these. The apps' palettes in `themes/` also use purple (TurboMusic), amber (TurboKeep), teal (TurboDocs) and mint (TurboPantry): lime was chosen for TurboBox because it is at least 40 degrees from each of them and from the red rim.
 
