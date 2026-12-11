@@ -174,7 +174,7 @@ export { themeWallpaper, applyWallpaper, getCustomImage, saveCustomWallpaper, cl
 export { ensureFonts } from './fonts.ts';
 export { OFFICIAL_PACKS, TRUSTED_OWNERS, isTrusted, parsePackRef, type PackInfo, type PackResult } from './pack.ts';
 export { checkPackCss } from './packCss.ts';
-export { createPicker, type Picker, type PickerOptions, type PickerState, type ThemeOption, type ThemeGroup } from './picker.ts';
+export { createPicker, type Picker, type PickerOptions, type PickerState, type ThemeOption } from './picker.ts';
 export { definePicker } from './picker-element.ts';
 export { enhanceSelect, enhanceSelects } from './select.ts';
 export { hex, readableOn, toHsl, toTriplet } from './color.ts';

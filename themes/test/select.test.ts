@@ -90,52 +90,15 @@ describe('themed select (engine/src/select.ts)', () => {
   });
 });
 
-describe('<turbo-themes-picker> has no native drop-downs', () => {
-  it('every select it makes is hidden behind a themed button, in both the inline and the floating form', async () => {
-    const { } = await launch({ picker: true, appearance: { theme: 'violet', ui: 'liquid' } });
+describe('<turbo-themes-picker> has no drop-downs', () => {
+  it('draws no select at all, in both the inline and the floating form (tiles, swatches and switches instead)', async () => {
+    await launch({ picker: true, appearance: { theme: 'violet', ui: 'liquid' } });
     for (const attrs of ['', 'floating']) {
       document.body.innerHTML = `<turbo-themes-picker ${attrs}></turbo-themes-picker>`;
       const p = document.querySelector('turbo-themes-picker')!;
-      const selects = [...p.querySelectorAll('select')];
-      expect(selects.length).toBe(2);
-      expect(selects.every((s) => s.classList.contains('ts-native'))).toBe(true);
-      expect(p.querySelectorAll('button.themed-select').length).toBe(2);
+      expect(p.querySelectorAll('select').length).toBe(0);
+      expect(p.querySelectorAll('.tt-tile').length).toBeGreaterThan(2);
+      expect(p.querySelectorAll('.tt-swatch').length).toBeGreaterThan(2);
     }
-  });
-
-  it('the colours list keeps its group headings and picking a row changes the look', async () => {
-    const { engine } = await launch({ picker: true, appearance: { theme: 'violet', ui: 'liquid' } });
-    document.body.innerHTML = '<turbo-themes-picker sections="theme"></turbo-themes-picker>';
-    const p = document.querySelector('turbo-themes-picker')!;
-    p.querySelector<HTMLButtonElement>('button.themed-select')!.click();
-    expect(menu()!.querySelectorAll('.ts-heading').length).toBeGreaterThan(1);
-    const dracula = rowsOf(menu()!).find((r) => r.textContent === 'Cyan')!;
-    dracula.click();
-    expect(engine.appearance().theme).toBe('cyan');
-    expect(document.documentElement.dataset.theme).toBe('cyan');
-  });
-
-  it('the list opened from the floating picker sits above the picker (a class the stylesheet raises)', async () => {
-    await launch({ picker: true, appearance: { theme: 'violet', ui: 'liquid' } });
-    document.body.innerHTML = '<turbo-themes-picker floating></turbo-themes-picker>';
-    const p = document.querySelector('turbo-themes-picker')!;
-    p.querySelector<HTMLButtonElement>('button.themed-select')!.click();
-    expect(menu()!.classList.contains('ts-in-picker')).toBe(true);
-  });
-
-  it('choosing a row in the list does not close the floating picker (the list is outside the element)', async () => {
-    const { engine } = await launch({ picker: true, appearance: { theme: 'violet', ui: 'liquid' } });
-    document.body.innerHTML = '<turbo-themes-picker floating></turbo-themes-picker>';
-    const p = document.querySelector('turbo-themes-picker')!;
-    p.querySelector<HTMLButtonElement>('.tt-float > button')!.click(); // open the panel
-    expect(p.querySelector<HTMLElement>('.tt-pop')!.hidden).toBe(false);
-    p.querySelectorAll<HTMLButtonElement>('button.themed-select')[1]!.click();
-    const row = [...document.querySelectorAll<HTMLButtonElement>('.themed-select-menu .ts-option')].find((r) => r.textContent === 'Glass lens' || r.textContent?.includes('Liquid'))!;
-    expect(row).toBeTruthy();
-    // what the browser does first: a pointerdown on the row, which the picker watches in the capture phase
-    row.dispatchEvent(new Event('pointerdown', { bubbles: true }));
-    row.click();
-    expect(engine.appearance().ui).toBe('liquid');
-    expect(p.querySelector<HTMLElement>('.tt-pop')!.hidden).toBe(false); // still open
   });
 });

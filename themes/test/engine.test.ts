@@ -20,7 +20,7 @@ function remote(change: (c: Catalog, css: string) => { catalog?: Partial<Catalog
 }
 
 const newer = () => remote((c, css) => ({
-  catalog: { palettes: [...c.palettes, { id: 'zzz-new', label: 'Brand new', mode: 'dark', bg: '#101010', primary: '#ff00aa', motif: 'dots', group: 'colour', order: 99999 }] },
+  catalog: { palettes: [...c.palettes, { id: 'zzz-new', label: 'Brand new', mode: 'dark', bg: '#101010', primary: '#ff00aa', motif: 'dots', order: 99999 }] },
   css: css + '\n[data-ui="ytmusic"] .btn { outline: 1px solid red; }',
 }));
 

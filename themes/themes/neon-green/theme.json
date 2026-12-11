@@ -20,7 +20,6 @@
         "border": "#12652f",
         "input": "#0a2e1a"
       },
-      "group": "inspired",
       "order": 380,
       "pair": "neon-green-light"
     },
@@ -33,7 +32,6 @@
       "onPrimary": "0 0% 100%",
       "motif": "grid",
       "mode": "light",
-      "group": "inspired",
       "pair": "neon-green",
       "order": 1380
     }

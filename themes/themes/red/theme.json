@@ -20,7 +20,6 @@
         "border": "#303030",
         "input": "#121212"
       },
-      "group": "inspired",
       "order": 560,
       "pair": "red-light"
     },
@@ -33,7 +32,6 @@
       "onPrimary": "0 0% 100%",
       "motif": "rays",
       "mode": "light",
-      "group": "inspired",
       "pair": "red",
       "order": 1560
     }

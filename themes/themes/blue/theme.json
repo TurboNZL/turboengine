@@ -17,9 +17,8 @@
         62
       ],
       "motif": "dots",
-      "group": "own",
       "pair": "blue-light",
-      "note": "TurboConfig Loader's own look, dark: control-room graphite with a studio-blue accent, calm enough to leave open next to OBS",
+      "note": "A calm studio blue on graphite",
       "order": 5
     },
     {
@@ -37,9 +36,8 @@
         42
       ],
       "motif": "dots",
-      "group": "own",
       "pair": "blue",
-      "note": "TurboConfig Loader's own look, light: cool paper with a deeper studio blue",
+      "note": "A deeper studio blue on cool paper",
       "order": 23
     }
   ]

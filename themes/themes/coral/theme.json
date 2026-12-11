@@ -17,9 +17,8 @@
         64
       ],
       "motif": "dots",
-      "group": "own",
       "pair": "coral-light",
-      "note": "TurboPantry's own look, dark: deep enamel blue-slate with a tomato-coral accent (chosen to be easy on the eyes in a kitchen at night, not copied from the logo)",
+      "note": "A tomato-coral accent on deep blue-slate, easy on the eyes at night",
       "order": 4
     },
     {
@@ -37,9 +36,8 @@
         44
       ],
       "motif": "dots",
-      "group": "own",
       "pair": "coral",
-      "note": "TurboPantry's own look, light: warm linen paper with a deep tomato accent",
+      "note": "A deep tomato accent on warm linen paper",
       "order": 24
     }
   ]

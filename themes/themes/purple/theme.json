@@ -17,9 +17,8 @@
         65
       ],
       "motif": "waves",
-      "group": "own",
       "pair": "purple-light",
-      "note": "TurboMusic's own look, dark: the logo's purple note on near-black",
+      "note": "Purple on near-black",
       "order": 2
     },
     {
@@ -37,9 +36,8 @@
         53
       ],
       "motif": "waves",
-      "group": "own",
       "pair": "purple",
-      "note": "TurboMusic's own look, light",
+      "note": "Purple on soft lavender paper",
       "order": 22
     }
   ]

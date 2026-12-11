@@ -11,6 +11,8 @@
     "apps/web/src/lib/appearance.ts",
     "apps/web/src/lib/useCatalog.ts",
     "apps/web/src/lib/layout.ts",
+    "apps/web/src/lib/themePairs.ts",
+    "apps/web/src/lib/mobileClient.ts",
     "apps/web/src/layouts.css",
     "apps/web/src/components/AppearanceCard.tsx",
     "apps/web/src/components/ThemeUpdates.tsx",

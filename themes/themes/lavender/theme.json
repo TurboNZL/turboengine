@@ -20,7 +20,6 @@
         "border": "#49454f",
         "input": "#938f99"
       },
-      "group": "platform",
       "order": 520,
       "pair": "lavender-light"
     },
@@ -41,7 +40,6 @@
         "border": "#cac4d0",
         "input": "#79747e"
       },
-      "group": "platform",
       "order": 510,
       "pair": "lavender"
     }

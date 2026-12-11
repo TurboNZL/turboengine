@@ -20,7 +20,6 @@
         "border": "#2c2c2c",
         "input": "#ffffff"
       },
-      "group": "inspired",
       "order": 540,
       "pair": "yellow-light"
     },
@@ -33,7 +32,6 @@
       "onPrimary": "0 0% 0%",
       "motif": "dots",
       "mode": "light",
-      "group": "inspired",
       "pair": "yellow",
       "order": 1540
     }

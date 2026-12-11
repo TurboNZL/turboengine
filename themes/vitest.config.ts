@@ -11,5 +11,5 @@ export default defineConfig({
     resolveId: (id) => (id === 'virtual:builtin' ? '\0virtual:builtin' : null),
     load: (id) => (id === '\0virtual:builtin' ? source : null),
   }],
-  test: { include: ['test/**/*.test.ts'], environment: 'node', environmentOptions: { happyDOM: { settings: { disableCSSFileLoading: true } } } },
+  test: { include: ['test/**/*.test.ts'], environment: 'node', environmentOptions: { happyDOM: { settings: { disableCSSFileLoading: true, enableIframePageLoading: true } } } },
 });

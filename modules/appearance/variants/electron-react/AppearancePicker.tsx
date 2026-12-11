@@ -44,7 +44,6 @@ function PreviewApp({ theme, ui }: { theme: string; ui: string }) {
   )
 }
 
-const TILE_GRID = 'grid grid-cols-[repeat(auto-fill,minmax(8.25rem,1fr))] gap-1.5'
 const tile = (selected: boolean) => 'flex min-w-0 items-center gap-2 rounded-theme border px-1.5 py-1 text-left transition-colors hover:border-accent ' + (selected ? 'border-accent ring-1 ring-accent' : 'border-line')
 
 export function AppearancePicker() {
@@ -60,11 +59,11 @@ export function AppearancePicker() {
   const ui = hoverUi ?? kept.ui
   const shownUi = effectiveUi(ui)
   useEffect(() => { void ensureFonts?.(shownUi) }, [shownUi])
-  const groups = picker.themes(dark ? 'dark' : 'light').filter((g) => g.id !== 'device' || g.items.length)
+  const all = picker.themes()
+  const swatches = picker.themes(dark ? 'dark' : 'light').filter((t) => t.colors)
   const styles = picker.styles().map((x) => x.id === 'auto' ? { ...x, label: x.label || 'Match this computer' } : x)
   const hasAuto = styles.some((x) => x.id === 'auto')
   if (!hasAuto) styles.unshift({ id: 'auto', label: 'Match this computer', description: 'Uses the look that suits this computer.', font: '', isAuto: true })
-  const themeLabel = (id: string) => id === 'auto' ? 'Match this computer' : picker.themes().flatMap((g) => g.items).find((t) => t.id === id)?.label ?? id
   const matching = picker.matchingTheme(kept.ui)
   const keptStyle = styles.find((s) => s.id === kept.ui)
   const shownStyle = styles.find((s) => s.id === (hoverUi ?? kept.ui))
@@ -77,24 +76,19 @@ export function AppearancePicker() {
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="bt-panel-title mr-auto font-semibold">Colours</h2>
             <div role="group" aria-label="Light or dark" className="flex gap-1 text-xs">
-              {([true, false] as const).map((d) => <button key={String(d)} aria-pressed={dark === d} onClick={() => { setDark(d); const twin = picker.themes(d ? 'dark' : 'light').flatMap((g) => g.items).find((t) => t.id === kept.theme) ; if (!twin) { const cur = picker.themes().flatMap((g) => g.items).find((t) => t.id === kept.theme); const pair = cur && (resolveTheme(kept.theme) as { pair?: string }).pair; if (pair) picker.set({ theme: pair }) } }}
+              {([true, false] as const).map((d) => <button key={String(d)} aria-pressed={dark === d} onClick={() => { setDark(d); const pair = all.find((t) => t.id === kept.theme)?.pair; if (pair && all.find((t) => t.id === pair)?.dark === d) picker.set({ theme: pair }) }}
                 className={'rounded-full border px-2.5 py-0.5 ' + (dark === d ? 'border-accent text-accent' : 'border-line text-muted hover:text-fg')}>{d ? 'Dark' : 'Light'}</button>)}
             </div>
           </div>
           <p className="text-sm text-muted">Colours only: any colours work with any window style.</p>
-          {groups.map((g) => (
-            <div key={g.id} className="space-y-1.5">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted">{g.label}</h3>
-              <div role="radiogroup" aria-label={g.label} className={TILE_GRID} onMouseLeave={() => setHoverTheme(null)}>
-                {g.items.map((t) => (
-                  <button key={t.id} type="button" role="radio" aria-checked={kept.theme === t.id} title={t.note ? `${t.label}: ${t.note}` : t.label} className={tile(kept.theme === t.id)}
-                    onClick={() => choose(t)} onMouseEnter={() => setHoverTheme(t.id)} onFocus={() => setHoverTheme(t.id)} onBlur={() => setHoverTheme(null)}>
-                    {t.colors && <span className="flex h-5 w-9 shrink-0 overflow-hidden rounded border border-line/60" aria-hidden>{[t.colors.bg, t.colors.surface, t.colors.accent, t.colors.text].map((c, i) => <span key={i} className="h-full flex-1" style={{ background: c }} />)}</span>}
-                    <span className="min-w-0 flex-1 truncate text-xs font-medium">{t.label}</span>
-                    {kept.theme === t.id && <Icon name="check" size={12} className="shrink-0 text-accent" />}
-                  </button>))}
-              </div>
-            </div>))}
+          {/* colours are generic and unnamed: round swatches, no categories, no names (turbothemes PICKER.md) */}
+          <div role="radiogroup" aria-label="Colours" className="flex min-h-[3.5rem] flex-wrap content-start gap-3 p-1" onMouseLeave={() => setHoverTheme(null)}>
+            {swatches.map((t, i) => (
+              <button key={t.id} type="button" role="radio" aria-checked={kept.theme === t.id} aria-label={`Colour ${i + 1}`}
+                onClick={() => choose(t)} onMouseEnter={() => setHoverTheme(t.id)} onFocus={() => setHoverTheme(t.id)} onBlur={() => setHoverTheme(null)}
+                style={{ background: `linear-gradient(90deg, ${t.colors!.bg} 50%, ${t.colors!.accent} 50%)` }}
+                className={'h-9 w-9 shrink-0 rounded-full border-2 transition-shadow hover:border-accent ' + (kept.theme === t.id ? 'border-fg ring-2 ring-accent ring-offset-2 ring-offset-bg' : 'border-line')} />))}
+          </div>
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
             <button className="btn px-3 py-1" onClick={async () => { setPackMsg('Getting more looks…'); try { const r = await engine.packs.add('TurboNZL/turboengine-extras/themes-more/dist'); setPackMsg((r as { ok?: boolean; error?: string }).ok === false ? 'Could not get them: ' + ((r as { error?: string }).error ?? 'unknown') : 'More looks added.') } catch (e) { setPackMsg('Could not get them: ' + (e as Error).message) } }}>Get more looks</button>
             {packMsg && <span aria-live="polite">{packMsg}</span>}
@@ -105,7 +99,7 @@ export function AppearancePicker() {
           <h2 className="bt-panel-title font-semibold">Window style</h2>
           <p className="text-sm text-muted">Shape, type, depth and motion: how buttons, menus, dialogs and bars look and move. Colours stay as chosen above.</p>
           {matching && matching !== kept.theme && (
-            <button type="button" className="btn text-xs" onClick={() => picker.useMatchingTheme()} onMouseEnter={() => setHoverTheme(matching)} onMouseLeave={() => setHoverTheme(null)}>Use matching colours ({themeLabel(matching)})</button>)}
+            <button type="button" className="btn text-xs" onClick={() => picker.useMatchingTheme()} onMouseEnter={() => setHoverTheme(matching)} onMouseLeave={() => setHoverTheme(null)}>Use the colours made for this style</button>)}
           <div role="radiogroup" aria-label="Window style" className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-1.5" onMouseLeave={() => setHoverUi(null)}>
             {styles.map((s) => (
               <button key={s.id} type="button" role="radio" aria-checked={kept.ui === s.id} title={s.description} className={tile(kept.ui === s.id) + ' px-2.5 py-1.5'}
@@ -129,12 +123,12 @@ export function AppearancePicker() {
         <div className="rounded-theme border-2 border-dashed border-accent bg-accent/10 p-2">
           <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
             <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-accent px-2.5 py-0.5 font-bold uppercase tracking-wider text-accent-fg">Preview</span>
-            <span className="truncate font-medium">{themeLabel(theme)} + {styles.find((s) => s.id === ui)?.label}</span>
+            <span className="truncate font-medium">{styles.find((s) => s.id === ui)?.label}</span>
           </div>
           <PreviewApp theme={theme} ui={shownUi} />
           <p className="mt-1.5 text-center text-[11px] text-muted">Not the real window. Point at an option to try it, click to use it.</p>
         </div>
-        <p className="mt-2 text-xs text-muted">Now: <span className="font-medium text-fg">{themeLabel(kept.theme)}</span> + <span className="font-medium text-fg">{keptStyle?.label}</span></p>
+        <p className="mt-2 text-xs text-muted">Now: <span className="font-medium text-fg">{keptStyle?.label}</span></p>
       </div>
     </div>
   )

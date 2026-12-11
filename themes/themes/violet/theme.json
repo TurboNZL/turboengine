@@ -20,7 +20,6 @@
       "mutedFg": "228 24% 72%",
       "motif": "hills",
       "step": 1.1,
-      "group": "colour",
       "order": 160,
       "pair": "violet-light"
     },
@@ -39,7 +38,6 @@
       ],
       "motif": "hills",
       "mode": "light",
-      "group": "colour",
       "pair": "violet",
       "order": 1160
     }

@@ -75,11 +75,11 @@ export const listPalettes = (): Palette[] => need().palettes;
 export const getPalette = (id: ThemeId): Palette | undefined => need().byId.get(id);
 
 /** Every choice for the colour picker, special entries first: [{id:"auto"}, {id:"system"}, ...palettes]. */
-export function listThemes(): { id: string; label: string; dark: boolean | null; note?: string; group?: string; pair?: ThemeId }[] {
+export function listThemes(): { id: string; label: string; dark: boolean | null; note?: string; pair?: ThemeId }[] {
   const s = need();
   return [
     ...s.catalog.config.choices.theme.map((c: Choice) => ({ id: c.id, label: c.label, dark: null, note: c.note })),
-    ...s.palettes.map((p) => ({ id: p.id, label: p.label, dark: p.dark, note: p.note, group: p.group, pair: s.pairs.get(p.id) })),
+    ...s.palettes.map((p) => ({ id: p.id, label: p.label, dark: p.dark, note: p.note, pair: s.pairs.get(p.id) })),
   ];
 }
 

@@ -82,13 +82,13 @@ const lightVars = (s: PaletteSpec, bg: Hsl, primary: Hsl): Record<string, string
 export function buildPalette(spec: PaletteSpec): Palette {
   const bg = toHsl(spec.bg), primary = toHsl(spec.primary), dark = spec.mode === 'dark';
   return {
-    id: spec.id, label: spec.label, dark, bg, primary, motif: spec.motif, own: spec.own, note: spec.note, group: spec.group ?? 'colour',
+    id: spec.id, label: spec.label, dark, bg, primary, motif: spec.motif, own: spec.own, note: spec.note,
     wallpaper: spec.wallpaper ? { bg: spec.wallpaper.bg ? toHsl(spec.wallpaper.bg) : undefined, primary: spec.wallpaper.primary ? toHsl(spec.wallpaper.primary) : undefined } : undefined,
     vars: spec.own ? {} : dark ? darkVars(spec, bg, primary) : lightVars(spec, bg, primary),
   };
 }
 
-/** The tokens the stylesheets read (`hsl(var(--surface))` ...), translated from a palette's shadcn-style values. Empty for an own palette. */
+/** The tokens the stylesheets read (`hsl(var(--surface))` ...), translated from a palette's shadcn-style values. Empty for a hand-written palette. */
 export const tokens = (p: Palette): Record<string, string> => {
   const v = p.vars;
   if (!v.background) return {};

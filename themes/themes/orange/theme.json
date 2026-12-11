@@ -20,7 +20,6 @@
         "border": "#262626",
         "input": "#1d1d1d"
       },
-      "group": "inspired",
       "order": 410,
       "pair": "orange-light"
     },
@@ -33,7 +32,6 @@
       "onPrimary": "0 0% 100%",
       "motif": "waves",
       "mode": "light",
-      "group": "inspired",
       "pair": "orange",
       "order": 1410
     }

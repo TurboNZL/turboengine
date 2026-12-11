@@ -12,9 +12,10 @@ export interface ThemeOption {
   id: string; label: string; note?: string;
   /** true dark, false light, null for "auto" and "system" (they depend on the device) */
   dark: boolean | null;
+  /** the same colour in the other mode (the Light / Dark switch flips to it) */
+  pair?: string;
   colors: { bg: string; surface: string; accent: string; text: string } | null;
 }
-export interface ThemeGroup { id: 'device' | 'own' | 'colour' | 'inspired' | 'platform'; label: string; items: ThemeOption[] }
 
 export interface PickerState {
   /** the saved look */
@@ -26,18 +27,16 @@ export interface PickerState {
   revision: number;
 }
 
-export interface PickerOptions {
-  /** Labels of the theme groups; the defaults are English. */
-  groupLabels?: Partial<Record<ThemeGroup['id'], string>>;
-}
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+export interface PickerOptions {}
 
 export interface Picker {
   /** What a settings screen reads. A new object after every change. */
   getState(): PickerState;
   /** `fn` runs after every change of the look, of a preview or of the available themes. Returns an unsubscribe function. */
   subscribe(fn: () => void): () => void;
-  /** The palettes, grouped, the way the original app showed them. "auto" and "system" come first in the group "device". */
-  themes(filter?: 'all' | 'dark' | 'light'): ThemeGroup[];
+  /** Every colour, in one flat list (colours have no categories). "system" (follow the device's light or dark) comes first, with `dark: null` and no colours. */
+  themes(filter?: 'all' | 'dark' | 'light'): ThemeOption[];
   styles(): { id: string; label: string; description: string; font: string; effects?: string[]; isAuto: boolean }[];
   /** Changes part of the look and keeps it. */
   set(patch: Partial<Appearance>): void;
@@ -60,8 +59,6 @@ export interface Picker {
   resetLook(): void;
 }
 
-const GROUPS: [ThemeGroup['id'], string][] = [['device', 'Device'], ['own', 'Standard'], ['colour', 'Colours'], ['inspired', 'Games, apps & devices'], ['platform', 'Platforms']];
-
 const merge = (a: Appearance, p: Partial<Appearance> | null): Appearance => (p ? { ...a, ...p } : a);
 
 const css = (h: number, s: number, l: number) => `hsl(${h} ${s}% ${l}%)`;
@@ -81,7 +78,7 @@ function swatch(id: string): ThemeOption['colors'] {
  * The logic of a theme/look settings screen, with no markup: what to list, how to preview, how to keep a choice. Build any UI on it
  * (the `<turbo-themes-picker>` element is one), or use it from React with useSyncExternalStore(picker.subscribe, picker.getState).
  */
-export function createPicker(engine: TurboThemes, o: PickerOptions = {}): Picker {
+export function createPicker(engine: TurboThemes, _o: PickerOptions = {}): Picker {
   const listeners = new Set<() => void>();
   let previewPatch: Partial<Appearance> | null = null;
   let state: PickerState | null = null;
@@ -95,20 +92,12 @@ export function createPicker(engine: TurboThemes, o: PickerOptions = {}): Picker
   engine.onAppearance(() => { previewPatch = null; emit(); });
   onCatalog(emit);
 
-  const labels = Object.fromEntries(GROUPS.map(([id, l]) => [id, o.groupLabels?.[id] ?? l])) as Record<ThemeGroup['id'], string>;
-
   const self: Picker = {
     getState: () => (state ??= build()),
     subscribe(fn) { listeners.add(fn); return () => { listeners.delete(fn); }; },
     themes(filter = 'all') {
       const ok = (t: { dark: boolean | null }) => filter === 'all' || t.dark === null || (filter === 'dark') === t.dark;
-      const groups = new Map<ThemeGroup['id'], ThemeOption[]>(GROUPS.map(([id]) => [id, []]));
-      for (const t of listThemes()) {
-        if (!ok(t)) continue;
-        const g = (t.dark === null ? 'device' : (t.group ?? 'colour')) as ThemeGroup['id'];
-        groups.get(g)?.push({ id: t.id, label: t.label, note: t.note, dark: t.dark, colors: t.dark === null ? null : swatch(t.id) });
-      }
-      return GROUPS.map(([id]) => ({ id, label: labels[id], items: groups.get(id)! })).filter((g) => g.items.length);
+      return listThemes().filter(ok).map((t) => ({ id: t.id, label: t.label, note: t.note, dark: t.dark, pair: t.pair, colors: t.dark === null ? null : swatch(t.id) }));
     },
     styles: () => listStyles().map((s) => ({ id: s.id, label: s.label, description: s.description ?? '', font: s.font ?? 'system-ui', effects: (s as StyleDef).effects, isAuto: s.id === 'auto' })),
     set(patch) { engine.apply(merge(engine.appearance(), patch)); },

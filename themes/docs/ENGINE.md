@@ -38,7 +38,7 @@ const themes = start(options);
 
 ## For a settings screen
 
-`listThemes()` (palettes, with `"auto"` and `"system"` first; each has `group`: `own` / `colour` / `platform` / `inspired`, and `dark`), `listStyles()` (with `"auto"` first; `matching` names the palettes made for a style), `getPalette(id)`, `getStyle(id)`, `resolveTheme(id)`, `themeStyle(id)` (inline variables for a preview), `themeWallpaper(id)`, `deviceLook()` (what "auto" means here), `subscribe(fn)` / `getRevision()` (React: `useSyncExternalStore(subscribe, getRevision)`), wallpaper helpers `saveCustomWallpaper(file)` / `getCustomImage()` / `clearCustomWallpaper()`.
+`listThemes()` (palettes, with `"auto"` and `"system"` first; each has `dark` and `pair`; there are no categories), `listStyles()` (with `"auto"` first; `matching` names the palettes made for a style), `getPalette(id)`, `getStyle(id)`, `resolveTheme(id)`, `themeStyle(id)` (inline variables for a preview), `themeWallpaper(id)`, `deviceLook()` (what "auto" means here), `subscribe(fn)` / `getRevision()` (React: `useSyncExternalStore(subscribe, getRevision)`), wallpaper helpers `saveCustomWallpaper(file)` / `getCustomImage()` / `clearCustomWallpaper()`.
 
 Lower-level: `ensureFonts(styleId)` (load a style's fonts for a preview when `fonts: 'cdn'`), `applyAppearance`, `applyTheme`, `watchSystemTheme(get)` (re-apply when the OS switches light/dark), `checkForUpdates(source)`.
 
