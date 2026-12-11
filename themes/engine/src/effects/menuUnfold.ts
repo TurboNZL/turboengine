@@ -10,7 +10,7 @@ function unfold(menu: HTMLElement) {
   const W = menu.offsetWidth, H = menu.offsetHeight;
   if (!W || !H) return;
   // like the kit's dropdown, the surface swells out of the whole control (its own width and height, lying where the control is), not out of a point
-  const trig = document.querySelector<HTMLElement>('[data-open], [aria-expanded="true"]');
+  const trig = document.querySelector<HTMLElement>('[data-open], [aria-haspopup][aria-expanded="true"]');
   const M = menu.getBoundingClientRect();
   if (trig && !trig.contains(menu) && !menu.contains(trig) && M.width > 0) {
     const T = trig.getBoundingClientRect();

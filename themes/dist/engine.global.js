@@ -2859,7 +2859,7 @@ void main() {
     if (menu.hasAttribute("data-unfold")) return;
     const W = menu.offsetWidth, H = menu.offsetHeight;
     if (!W || !H) return;
-    const trig = document.querySelector('[data-open], [aria-expanded="true"]');
+    const trig = document.querySelector('[data-open], [aria-haspopup][aria-expanded="true"]');
     const M = menu.getBoundingClientRect();
     if (trig && !trig.contains(menu) && !menu.contains(trig) && M.width > 0) {
       const T = trig.getBoundingClientRect();
@@ -2932,7 +2932,7 @@ void main() {
   // engine/src/effects/glassNeck.ts
   var watcher4 = null;
   function trigger() {
-    return document.querySelector('[data-open], [aria-expanded="true"]');
+    return document.querySelector('[data-open], [aria-haspopup][aria-expanded="true"]');
   }
   var setups = /* @__PURE__ */ new WeakMap();
   var lastSetup = null;
