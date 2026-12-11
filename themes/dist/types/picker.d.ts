@@ -8,17 +8,14 @@ export interface ThemeOption {
     note?: string;
     /** true dark, false light, null for "auto" and "system" (they depend on the device) */
     dark: boolean | null;
+    /** the same colour in the other mode (the Light / Dark switch flips to it) */
+    pair?: string;
     colors: {
         bg: string;
         surface: string;
         accent: string;
         text: string;
     } | null;
-}
-export interface ThemeGroup {
-    id: 'device' | 'own' | 'colour' | 'inspired' | 'platform';
-    label: string;
-    items: ThemeOption[];
 }
 export interface PickerState {
     /** the saved look */
@@ -30,16 +27,14 @@ export interface PickerState {
     revision: number;
 }
 export interface PickerOptions {
-    /** Labels of the theme groups; the defaults are English. */
-    groupLabels?: Partial<Record<ThemeGroup['id'], string>>;
 }
 export interface Picker {
     /** What a settings screen reads. A new object after every change. */
     getState(): PickerState;
     /** `fn` runs after every change of the look, of a preview or of the available themes. Returns an unsubscribe function. */
     subscribe(fn: () => void): () => void;
-    /** The palettes, grouped, the way the original app showed them. "auto" and "system" come first in the group "device". */
-    themes(filter?: 'all' | 'dark' | 'light'): ThemeGroup[];
+    /** Every colour, in one flat list (colours have no categories). "system" (follow the device's light or dark) comes first, with `dark: null` and no colours. */
+    themes(filter?: 'all' | 'dark' | 'light'): ThemeOption[];
     styles(): {
         id: string;
         label: string;
@@ -77,4 +72,4 @@ export interface Picker {
  * The logic of a theme/look settings screen, with no markup: what to list, how to preview, how to keep a choice. Build any UI on it
  * (the `<turbo-themes-picker>` element is one), or use it from React with useSyncExternalStore(picker.subscribe, picker.getState).
  */
-export declare function createPicker(engine: TurboThemes, o?: PickerOptions): Picker;
+export declare function createPicker(engine: TurboThemes, _o?: PickerOptions): Picker;

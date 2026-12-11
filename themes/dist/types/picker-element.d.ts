@@ -5,24 +5,44 @@ export declare class TurboThemesPicker extends Base {
     private off;
     private busy;
     private open;
+    private moreOpen;
     private message;
+    /** which colours the swatches show; follows the kept colour until the user flips the switch */
+    private tone;
+    /** what the preview shows instead of the kept look, while the pointer or focus is on a choice */
+    private hover;
     private seen;
+    private frame;
+    private about;
     connectedCallback(): void;
     disconnectedCallback(): void;
     static get observedAttributes(): string[];
     attributeChangedCallback(): void;
-    private sections;
+    private wanted;
     private changed;
     private render;
     private panel;
+    private previewBox;
+    /** Writes the mock into the iframe once the iframe is in the page. */
+    private startFrame;
+    /** The iframe gets a copy of every stylesheet of the page (but the picker's own), so the mock wears the real look. */
+    private copyStyles;
+    private fit;
+    /** What the preview shows: the choice under the pointer, else the kept one. Hover changes only the preview, never the page. */
+    private drawPreview;
+    private describe;
+    private setHover;
+    /** A small generic app: a top bar, a list of pages, tiles, a card of rows, a menu and a bar with a slider. It names no app. */
+    private mock;
     private section;
-    private select;
-    /** The colours as round swatches with no text (the name is the tooltip and the accessible label): the default look of the colour choice. */
-    private swatchSection;
-    private themeSection;
-    private matchingButton;
-    private styleSection;
+    private tile;
+    private lookSection;
     private glassRow;
+    /** Some looks come with colours made for them. The button names no colour: colours have no names. */
+    private matchingButton;
+    private colourSection;
+    /** A round swatch with no text and no name: the colour's background and accent. */
+    private swatch;
     private wallpaperSection;
     private updatesSection;
 }

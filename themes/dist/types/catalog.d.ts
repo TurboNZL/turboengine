@@ -21,7 +21,6 @@ export declare function listThemes(): {
     label: string;
     dark: boolean | null;
     note?: string;
-    group?: string;
     pair?: ThemeId;
 }[];
 /** Every choice for the style picker, "Match this device" first. */

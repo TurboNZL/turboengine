@@ -5,7 +5,6 @@ export type Hsl = [number, number, number];
 /** "#rrggbb", "#rgb", an HSL triplet string ("222 47% 11%") or an [h, s, l] array. */
 export type ColorIn = string | Hsl;
 export type Motif = 'stars' | 'waves' | 'hills' | 'grid' | 'dots' | 'rays' | 'peaks';
-export type PaletteGroup = 'own' | 'colour' | 'platform' | 'inspired';
 export type ThemeId = string;
 export type UiStyleId = string;
 /** One colour palette, as written in themes/<folder>/theme.json. */
@@ -28,18 +27,17 @@ export interface PaletteSpec {
     overrides?: Partial<Record<'card' | 'popover' | 'secondary' | 'muted' | 'accent' | 'border' | 'input' | 'mutedFg' | 'fg', ColorIn>>;
     /** Extra variables by their shadcn-style name (positive, negative, ...), applied last. */
     vars?: Record<string, ColorIn>;
-    /** The app's own palette: its colours come from the palette.css next to the theme.json, not from this spec. */
+    /** Hand-written palette: its colours come from the palette.css next to the theme.json, not from this spec. */
     own?: boolean;
     /** The wallpaper uses these instead of bg/primary (Marshmallow's chrome is blue, its wallpaper pink). */
     wallpaper?: {
         bg?: ColorIn;
         primary?: ColorIn;
     };
-    /** Text shown next to the palette in a picker (the app's own palettes). */
+    /** A short description (a tooltip at most: pickers show colours without names). */
     note?: string;
     /** Where the colours come from. Documentation only. */
     source?: string;
-    group?: PaletteGroup;
     /** The same look in the other mode (a dark palette names its light twin and the other way round). Pickers use it for their Light / Dark switch. */
     pair?: ThemeId;
     order?: number;
@@ -51,7 +49,7 @@ export interface Palette {
     dark: boolean;
     bg: Hsl;
     primary: Hsl;
-    /** shadcn-style variable values (empty for an own palette). */
+    /** shadcn-style variable values (empty for a hand-written palette). */
     vars: Record<string, string>;
     motif: Motif;
     own?: boolean;
@@ -60,7 +58,6 @@ export interface Palette {
         primary?: Hsl;
     };
     note?: string;
-    group: PaletteGroup;
 }
 export interface FontNeed {
     package: string;
