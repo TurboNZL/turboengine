@@ -13,6 +13,7 @@ import { defaultLook, setHostInfo } from './device.ts';
 import { BUILTIN, bundleSource, currentBundle, forgetStored, installBundle, loadStored, reinstall } from './bundle.ts';
 import { installPack, listPacks, parsePackRef, removePack, type PackInfo, type PackResult } from './pack.ts';
 import { applyAppearance, watchSystemTheme } from './apply.ts';
+import { forgetEffects, startStoredEffects } from './effectsStore.ts';
 import { checkDue, checkForUpdates, lastChecked, type UpdateResult } from './updater.ts';
 import { githubSource, type Source } from './source.ts';
 import { subscribe } from './catalog.ts';
@@ -90,6 +91,7 @@ export function start(o: StartOptions = {}): TurboThemes {
 
   const stored = loadStored();
   if (stored) installBundle(stored, 'downloaded'); else installBundle(BUILTIN, 'builtin');
+  void startStoredEffects();
   persisting = !!o.persist;
   const saved = persisting ? readSaved() : null;
   const initial = saved ?? o.appearance ?? (persisting ? defaultLook() : undefined);
@@ -121,7 +123,7 @@ export function start(o: StartOptions = {}): TurboThemes {
     onAppearance(fn) { appearanceListeners.add(fn); return () => { appearanceListeners.delete(fn); }; },
     picker: () => createPicker(engine),
     update,
-    resetToBuiltin() { forgetStored(); installBundle(BUILTIN, 'builtin'); },
+    resetToBuiltin() { forgetStored(); forgetEffects(); installBundle(BUILTIN, 'builtin'); },
     setSource(s) { source = s; },
     packs: {
       list: listPacks,

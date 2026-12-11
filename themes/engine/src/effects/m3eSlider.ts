@@ -4,7 +4,7 @@
  * The input stays the real control (keyboard, forms, the app's value); an overlay drawn from three spans replaces its track and handle. The look draws the parts in
  * CSS (`.bt-m3s`); this file only places the overlay and feeds it the value (`--f`, `--W`), the label text and the held state.
  */
-import { getStyle } from '../catalog.ts';
+import { getStyle } from './host.ts';
 
 const SELECTOR = 'input.bt-range:not(.bt-range-v):not([aria-label="Seek"])';
 type Inst = { dispose: () => void };

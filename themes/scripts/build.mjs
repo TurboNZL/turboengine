@@ -6,6 +6,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { build, transform } from 'esbuild';
 import { buildThemes, root, src } from './lib/themes.mjs';
+import { hashText } from '../engine/src/hash.ts';
 
 const check = process.argv.includes('--check');
 const dist = path.join(src, 'dist');
@@ -28,6 +29,12 @@ if (check) {
 try { const old = JSON.parse(fs.readFileSync(path.join(dist, 'manifest.json'), 'utf8')); if (old.hash === themes.manifest.hash) themes.manifest.built = old.built; } catch { /* first build */ }
 fs.rmSync(dist, { recursive: true, force: true });
 fs.mkdirSync(dist, { recursive: true });
+// the scripted effects as a module apps can download (see engine/src/effectsStore.ts): its hash goes into the manifest next to the themes'
+const effectsOut = await build({ entryPoints: [path.join(root, 'engine/src/effects/standalone.ts')], bundle: true, format: 'esm', target: 'es2022', minify: !noMin, legalComments: 'none', logLevel: 'warning', write: false });
+const effectsCode = effectsOut.outputFiles[0].text;
+const effectsApi = Number(/EFFECTS_API = (\d+)/.exec(fs.readFileSync(path.join(root, 'engine/src/effects/index.ts'), 'utf8'))?.[1]);
+themes.manifest.effects = { file: 'effects.js', hash: hashText(effectsCode), api: effectsApi };
+fs.writeFileSync(path.join(dist, 'effects.js'), effectsCode);
 fs.writeFileSync(path.join(dist, 'themes.json'), themes.catalogText);
 fs.writeFileSync(path.join(dist, 'themes.css'), themes.css);
 fs.writeFileSync(path.join(dist, 'manifest.json'), JSON.stringify(themes.manifest, null, 2) + '\n');

@@ -5,5 +5,10 @@
   "files": {
     "catalog": "themes.json",
     "css": "themes.css"
+  },
+  "effects": {
+    "file": "effects.js",
+    "hash": "vo23tnpl73",
+    "api": 1
   }
 }

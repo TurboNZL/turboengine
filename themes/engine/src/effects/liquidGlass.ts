@@ -22,7 +22,7 @@
  * never set and the style falls back to frosted glass with the same rim highlight and motion.
  */
 
-import { options } from '../options.ts';
+import { options } from './host.ts';
 
 const NS = 'http://www.w3.org/2000/svg';
 

@@ -1,7 +1,8 @@
 /** Where the updater reads the built themes from: a folder holding manifest.json, themes.json and themes.css. */
 export interface Source {
     describe: string;
-    fetchText(file: string): Promise<string>;
+    fetchText(file: string): Promise<string>; /** From TurboNZL's own repositories: the only source whose scripted effects (code) the engine will run. */
+    trusted?: boolean;
 }
 export interface GithubSourceOptions {
     /** "owner/repo" */

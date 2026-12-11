@@ -4,6 +4,7 @@ import { BUILTIN, currentBundle, installBundle, store, type Bundle } from './bun
 import { hashText } from './hash.ts';
 import { safeGet, safeSet, storageKey } from './options.ts';
 import type { Source } from './source.ts';
+import { updateEffects } from './effectsStore.ts';
 
 export type UpdateStatus = 'updated' | 'current' | 'engine-too-old' | 'failed';
 
@@ -26,14 +27,18 @@ const fetchBundle = async (source: Source): Promise<{ manifest: Manifest; catalo
 /** Downloads the newest themes and switches to them. Never throws: a failed update leaves the current themes alone. */
 export async function checkForUpdates(source: Source, o: { retryDelayMs?: number } = {}): Promise<UpdateResult> {
   const result = await tryUpdate(source, o);
+  if (result.status !== 'engine-too-old' && lastHead) await updateEffects(source, lastHead);
   // a failed check (offline, rate limited) does not count: the next start tries again instead of waiting out the interval
   if (result.status !== 'failed') safeSet(storageKey('themesChecked'), String(Date.now()));
   return result;
 }
 
+let lastHead: Manifest | null = null;
 async function tryUpdate(source: Source, o: { retryDelayMs?: number }): Promise<UpdateResult> {
+  lastHead = null;
   try {
     const head = JSON.parse(await source.fetchText('manifest.json')) as Manifest;
+    lastHead = head;
     if (head.apiVersion > API_VERSION) return { status: 'engine-too-old', message: 'These themes need a newer turbothemes engine. Update the turbothemes package in this app.' };
     if (head.hash === currentBundle().manifest.hash) return { status: 'current', message: 'Themes are up to date.' };
 

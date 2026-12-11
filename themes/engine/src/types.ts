@@ -112,6 +112,8 @@ export interface Manifest {
   /** Human readable build time, for the "last updated" line. */
   built: string;
   files: { catalog: string; css: string };
+  /** The scripted effects as a downloadable module (dist/effects.js), so effect fixes reach apps like theme fixes do. Older engines ignore this. */
+  effects?: { file: string; hash: string; api: number };
 }
 
 /** What the picker in an app stores and passes to apply(). */

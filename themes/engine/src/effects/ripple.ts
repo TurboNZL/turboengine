@@ -1,4 +1,4 @@
-import { getStyle } from '../catalog.ts';
+import { getStyle } from './host.ts';
 
 /**
  * Material "ink" ripple: a circle grows from the touch point over buttons, tabs and menu entries. It runs for the styles that list
