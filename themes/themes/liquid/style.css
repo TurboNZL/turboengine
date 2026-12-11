@@ -429,18 +429,25 @@ html[data-ui="liquid"][data-mode="light"] .bt-select, html[data-ui="liquid"][dat
 /* the highlighted row is concentric with the menu: the menu's corner minus its padding */
 html[data-glass="real"][data-ui="liquid"] .bt-menu :is([role="menuitem"], [role="option"]) { border-radius: calc(var(--menu-r, 28px) - 10px); }
 
-/* a lit texture rolls round the rim of the docks and bars like a conveyor belt: along the top it travels one way, along the bottom the other (the sidebar's two long edges run up and down) */
+/* a lit texture rolls round the rim of the docks and bars, slowly and without a pattern you can count: two bands of different lengths (1130 and 770 px) slide at different speeds, so the lights drift in and out of step and never repeat evenly.
+   Along the top it travels one way, along the bottom the other (the sidebar's two long edges run up and down). Only the two long edges carry light (a layer meeting another at the middle of an end showed a seam). */
 html[data-ui="liquid"] :is(.bt-side, .bt-player, .bt-tabbar).bt-shell::after {
   content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; padding: 2px;
-  --belt: repeating-linear-gradient(105deg, transparent 0 26px, rgb(0 0 0 / 0.35) 40px, rgb(110 190 255 / 0.55) 51px, rgb(255 255 255 / 0.95) 58px, rgb(255 140 200 / 0.5) 68px, rgb(255 255 255 / 0.15) 84px, transparent 110px 170px); /* the light and, either side of it, a dark and a coloured fringe: the edge bends light where the highlight passes, and the bend travels with it */
-  background: var(--belt) 0 0 / 340px 8px repeat-x, var(--belt) 0 100% / 340px 8px repeat-x; /* only the two long edges carry light: a layer filling half the height met the other at the middle of each end and showed a seam there */
+  --beltA: linear-gradient(105deg, transparent 0 80px, rgb(255 255 255 / 0.9) 112px, rgb(255 255 255 / 0.12) 168px, transparent 236px 520px, rgb(255 255 255 / 0.5) 566px, transparent 628px 790px, rgb(255 255 255 / 0.8) 836px, rgb(255 255 255 / 0.1) 906px, transparent 970px);
+  --beltB: linear-gradient(105deg, transparent 0 140px, rgb(255 255 255 / 0.55) 176px, rgb(255 255 255 / 0.08) 224px, transparent 280px 470px, rgb(255 255 255 / 0.7) 500px, transparent 560px);
+  background: var(--beltA) 0 0 / 1130px 8px repeat-x, var(--beltB) 0 0 / 770px 8px repeat-x, var(--beltA) 0 100% / 1130px 8px repeat-x, var(--beltB) 0 100% / 770px 8px repeat-x;
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  animation: lg-belt 5s linear infinite;
+  animation: lg-belt 28s linear infinite;
 }
-html[data-ui="liquid"] .bt-side.bt-shell::after { background: var(--belt) 0 0 / 8px 340px repeat-y, var(--belt) 100% 0 / 8px 340px repeat-y; --belt: repeating-linear-gradient(15deg, transparent 0 26px, rgb(0 0 0 / 0.35) 40px, rgb(110 190 255 / 0.55) 51px, rgb(255 255 255 / 0.95) 58px, rgb(255 140 200 / 0.5) 68px, rgb(255 255 255 / 0.15) 84px, transparent 110px 170px); animation-name: lg-belt-v; }
-@keyframes lg-belt { to { background-position: 340px 0, -340px 100%; } }
-@keyframes lg-belt-v { to { background-position: 0 340px, 100% -340px; } }
+html[data-ui="liquid"] .bt-side.bt-shell::after {
+  --beltA: linear-gradient(15deg, transparent 0 80px, rgb(255 255 255 / 0.9) 112px, rgb(255 255 255 / 0.12) 168px, transparent 236px 520px, rgb(255 255 255 / 0.5) 566px, transparent 628px 790px, rgb(255 255 255 / 0.8) 836px, rgb(255 255 255 / 0.1) 906px, transparent 970px);
+  --beltB: linear-gradient(15deg, transparent 0 140px, rgb(255 255 255 / 0.55) 176px, rgb(255 255 255 / 0.08) 224px, transparent 280px 470px, rgb(255 255 255 / 0.7) 500px, transparent 560px);
+  background: var(--beltA) 0 0 / 8px 1130px repeat-y, var(--beltB) 0 0 / 8px 770px repeat-y, var(--beltA) 100% 0 / 8px 1130px repeat-y, var(--beltB) 100% 0 / 8px 770px repeat-y;
+  animation-name: lg-belt-v;
+}
+@keyframes lg-belt { to { background-position: 1130px 0, 770px 0, -1130px 100%, -770px 100%; } }
+@keyframes lg-belt-v { to { background-position: 0 1130px, 0 770px, 100% -1130px, 100% -770px; } }
 @media (prefers-reduced-motion: reduce) { html[data-ui="liquid"] :is(.bt-side, .bt-player, .bt-tabbar).bt-shell::after { animation: none; } }
 
 /* Health and other status bars, modelled on the kit's slider: a groove of glass with a lit capsule fill, and small stat tiles with a specular top edge */

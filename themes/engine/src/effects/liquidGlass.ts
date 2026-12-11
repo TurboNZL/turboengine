@@ -264,6 +264,24 @@ export function cornerRadius(el: Element): number {
   return Number.isFinite(settled) ? settled : parseFloat(cs.borderTopLeftRadius) || 0;
 }
 
+/** The bars that carry the rim light (themes/liquid `lg-belt`): their glass bends light a little more and a little less as the light rolls past. */
+const BELT_SHAPES = '.bt-side.bt-shell, .bt-player.bt-shell, .bt-tabbar.bt-shell';
+/** The strength of the bend over one pass of the belt, as fractions of its resting value: slow swells, not a regular pulse (the rim light itself is irregular). */
+const BREATH = [1, 1.1, 1.24, 1.3, 1.16, 1.02, 0.92, 0.96, 1.08, 1.22, 1.12, 0.98];
+/** Same length as the belt's cycle (28 s), in a dozen steps: a smooth animation of a filter's scale would re-render it every frame, which is the expensive part. */
+const BREATH_SECONDS = 28;
+function breathe(lens: Lens & { breathing?: boolean }) {
+  if (lens.breathing || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  lens.breathing = true;
+  for (const { el: d, base } of lens.bases) {
+    const a = document.createElementNS(NS, 'animate');
+    a.setAttribute('attributeName', 'scale'); a.setAttribute('calcMode', 'discrete');
+    a.setAttribute('dur', `${BREATH_SECONDS}s`); a.setAttribute('repeatCount', 'indefinite');
+    a.setAttribute('values', BREATH.map((k) => (base * k).toFixed(2)).join(';'));
+    d.appendChild(a);
+  }
+}
+
 function apply(el: HTMLElement, settled = false) {
   // layout size, not getBoundingClientRect: that one includes transforms, so an element animating in would look like a new shape every frame
   const w = el.offsetWidth, h = el.offsetHeight;
@@ -303,6 +321,7 @@ function apply(el: HTMLElement, settled = false) {
     el.removeAttribute('data-lens-pending');
     // dialogs ease the lens in; a menu or flyout is small and short-lived, so it gets the full lens at once (easing it in showed a plain shape that then changed after the entrance animation)
     if (first && unique && el.matches('.bt-window')) materialize(el, lens);
+    if (el.matches(BELT_SHAPES)) breathe(lens);
   });
 }
 
