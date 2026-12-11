@@ -341,8 +341,8 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 [data-ui="expressive"] .bt-tile:hover .bt-cover:not([data-kind="artist"]) { border-radius: 40% 40% 28px 28px / 28px 28px 28px 28px; }
 [data-ui="expressive"] .bt-tile:active .bt-cover:not([data-kind="artist"]) { border-radius: 14px; transform: scale(0.97); }
 /* chips and tabs: a pill that squares off when chosen, then springs back round while it is held */
-[data-ui="expressive"] .chip { border-radius: 9999px; transition: border-radius var(--ex-fast-ms) var(--ex-fast), background-color 200ms; }
-[data-ui="expressive"] .chip:hover { border-radius: 12px; }
+[data-ui="expressive"] .chip { border-radius: 1.1rem; transition: border-radius var(--ex-fast-ms) var(--ex-fast), background-color 200ms; }
+[data-ui="expressive"] .chip:hover { border-radius: 0.7rem; }
 [data-ui="expressive"] .chip:active { border-radius: 8px; transform: scale(0.96); }
 /* checkboxes and switches change shape as they change state */
 [data-ui="expressive"] input[type="checkbox"] { transition: border-radius var(--ex-fast-ms) var(--ex-fast), background-color 160ms; }
@@ -626,3 +626,8 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 [data-ui="expressive"] .bt-range[style*="--p0"]:not(.bt-range-v)::-moz-range-track { background: linear-gradient(to right, var(--rng-track) 0 min(var(--p0, 50%), var(--p, 50%)), var(--rng-fill) min(var(--p0, 50%), var(--p, 50%)) max(var(--p0, 50%), var(--p, 50%)), var(--rng-track) max(var(--p0, 50%), var(--p, 50%)) 100%); border-radius: 9999px; }
 [data-ui="expressive"] .bt-range[style*="--p0"]:not(.bt-range-v)::-webkit-slider-thumb { width: 1.2rem; height: 1.2rem; margin-top: calc((var(--rng-h) - 1.2rem) / 2); border-radius: 9999px; background: var(--rng-fill); box-shadow: none; border: 0; }
 [data-ui="expressive"] .bt-range[style*="--p0"]:not(.bt-range-v)::-moz-range-thumb { width: 1.2rem; height: 1.2rem; border-radius: 9999px; background: var(--rng-fill); border: 0; }
+
+/* Checkboxes in Material 3 Expressive's own form: an outlined 2dp-corner box that fills with the accent when checked (not a glass bubble) */
+[data-ui="expressive"] input[type="checkbox"] { border-radius: 5px; border: 2px solid hsl(var(--fg) / 0.6); background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+[data-ui="expressive"] input[type="checkbox"]:checked { background: hsl(var(--accent)); border-color: hsl(var(--accent)); border-radius: 8px; }
+[data-ui="expressive"] input[type="checkbox"]:hover:not(:disabled) { border-color: hsl(var(--fg) / 0.9); }
