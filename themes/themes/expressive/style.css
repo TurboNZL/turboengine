@@ -60,8 +60,7 @@
 [data-ui="expressive"] .bt-btngroup > .btn { border-radius: var(--ex-inner) !important; }
 [data-ui="expressive"] .bt-btngroup > .btn:first-child { border-radius: var(--ex-outer) var(--ex-inner) var(--ex-inner) var(--ex-outer) !important; }
 [data-ui="expressive"] .bt-btngroup > .btn:last-child { border-radius: var(--ex-inner) var(--ex-outer) var(--ex-outer) var(--ex-inner) !important; }
-[data-ui="expressive"] .bt-btngroup > .btn:active { padding-inline: 1.55rem; border-radius: 12px !important; }
-[data-ui="expressive"] .bt-btngroup > .btn:last-child:active { padding-inline: 0.7rem !important; }
+[data-ui="expressive"] .bt-btngroup > .btn:active { border-radius: 12px !important; }
 /* sliders: a thick track in two parts with a gap around a narrow vertical handle (the expressive slider) */
 @property --gap { syntax: "<length>"; inherits: true; initial-value: 0.55rem; }
 @property --d { syntax: "<length>"; inherits: true; initial-value: 0.5rem; }
@@ -401,7 +400,6 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 [data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:not(:first-child):not(:last-child):is(:hover, :active, [aria-pressed="true"]) { --tp-l: var(--tp-r); --tp-rr: var(--tp-r); }
 [data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:first-child:has(+ .btn:not(:last-child):is(:hover, :active, [aria-pressed="true"])) { --tp-rr: var(--tp-r); }
 [data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:not(:first-child):not(:last-child):is(:hover, :active, [aria-pressed="true"]) + .btn.btn:last-child { --tp-l: var(--tp-r); }
-[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:last-child:is([data-open], [aria-expanded="true"]) { padding-inline: 1.25rem !important; }
 [data-ui="expressive"] .bt-triplay > .btn:last-child svg { transition: transform var(--ex-def-ms) var(--ex-def); }
 [data-ui="expressive"] .bt-triplay > .btn:last-child:is([data-open], [aria-expanded="true"]) svg { transform: rotate(180deg); }
 
@@ -490,7 +488,7 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 [data-ui="expressive"] .bt-ptransport > .btn:active, [data-ui="expressive"] .bt-ptransport > .btn:hover:active { border-radius: 6px !important; transform: scale(0.95); }
 
 /* the chosen button of a switch group (Covers / List) grows wider; other looks keep both the same size */
-[data-ui="expressive"] .bt-btngroup > .btn[aria-pressed="true"] { padding-inline: 1.25rem !important; transition: padding var(--ex-def-ms) var(--ex-def), border-radius var(--ex-fast-ms) var(--ex-fast), background-color var(--ex-eff-ms) var(--ex-eff); }
+[data-ui="expressive"] .bt-btngroup > .btn[aria-pressed="true"] { transition: border-radius var(--ex-fast-ms) var(--ex-fast), background-color var(--ex-eff-ms) var(--ex-eff); }
 
 /* the soft, rounded face of Android's Expressive players (Google Sans Flex with its ROND axis at 100) for the places that carry a song: the player bar, the full-screen player and card titles.
    Page headings keep the wide Roboto Flex. The app has to bundle the font (TurboMusic: @fontsource-variable/google-sans-flex/rond.css); without it these fall back to the normal face. */
@@ -606,3 +604,19 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 [data-ui="expressive"] .btn.bt-add:not(.btn-ghost)[aria-expanded="true"] { border-radius: 12px; }
 [data-ui="expressive"] .btn.bt-add:not(.btn-ghost) > svg { transition: transform var(--ex-fast-ms) var(--ex-fast); }
 [data-ui="expressive"] .btn.bt-add:not(.btn-ghost)[aria-expanded="true"] > svg { transform: rotate(135deg); }
+
+/* Add (owner, 2026-12-11): a round button; while its menu is open it collapses to the plus (turned into a cross) on a squircle that keeps turning, and it all runs backwards when the menu closes. The shape is drawn on ::before so the cross stays upright. */
+[data-ui="expressive"] .btn.bt-add:not(.btn-ghost) { position: relative; isolation: isolate; background: transparent !important; box-shadow: none !important; overflow: visible; transition: padding var(--ex-def-ms) var(--ex-def), min-width var(--ex-def-ms) var(--ex-def); }
+[data-ui="expressive"] .btn.bt-add:not(.btn-ghost)::before { content: ''; position: absolute; inset: 0; z-index: -1; background: hsl(var(--accent)); border-radius: 9999px; box-shadow: 0 4px 14px hsl(var(--accent) / 0.3); transition: border-radius var(--ex-eff-ms) var(--ex-eff), box-shadow var(--ex-eff-ms) var(--ex-eff); }
+[data-ui="expressive"] .btn.bt-add:not(.btn-ghost):active::before { border-radius: 8px; }
+[data-ui="expressive"] .btn.bt-add:not(.btn-ghost) > span { display: inline-block; max-width: 6rem; overflow: hidden; white-space: nowrap; transition: max-width var(--ex-def-ms) var(--ex-def), opacity 160ms, margin var(--ex-def-ms) var(--ex-def); }
+[data-ui="expressive"] .btn.bt-add:not(.btn-ghost)[aria-expanded="true"] { padding-inline: 0.8rem !important; min-width: 0; }
+[data-ui="expressive"] .btn.bt-add:not(.btn-ghost)[aria-expanded="true"] > span { max-width: 0; opacity: 0; margin-left: -0.5rem; }
+[data-ui="expressive"] .btn.bt-add:not(.btn-ghost)[aria-expanded="true"]::before { border-radius: 36%; animation: ex-add-spin 6s linear infinite; }
+@keyframes ex-add-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { [data-ui="expressive"] .btn.bt-add:not(.btn-ghost)[aria-expanded="true"]::before { animation: none; } }
+
+/* a drop-down inside a connected group: when its list is open its corners tighten and its neighbours' touching corners follow, like every other state of the group */
+[data-ui="expressive"] .bt-btngroup > .bt-select[aria-expanded="true"] { border-radius: 6px !important; }
+[data-ui="expressive"] .bt-btngroup > :has(+ .bt-select[aria-expanded="true"]) { border-top-right-radius: 6px !important; border-bottom-right-radius: 6px !important; }
+[data-ui="expressive"] .bt-btngroup > .bt-select[aria-expanded="true"] + * { border-top-left-radius: 6px !important; border-bottom-left-radius: 6px !important; }
