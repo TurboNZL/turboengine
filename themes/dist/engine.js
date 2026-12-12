@@ -8006,7 +8006,7 @@ function applyAppearance(a) {
     requestAnimationFrame(() => requestAnimationFrame(() => root2.removeAttribute("data-switching")));
   }
   root2.dataset.ui = next;
-  root2.dataset.glass = next === "liquid" || next === "expressive" || a.glass === "real" ? "real" : "clear";
+  root2.dataset.glass = next === "liquid" ? a.glass === "clear" ? "clear" : "real" : next === "expressive" ? "real" : "clear";
   root2.dataset.neck = next === "liquid" || a.neck ? "on" : "off";
   ensureFonts(root2.dataset.ui);
   syncEffects(root2.dataset.ui);
@@ -8832,7 +8832,7 @@ var TurboThemesPicker = class extends Base {
     grid.addEventListener("mouseleave", () => this.setHover({ ui: null }));
     for (const s of p.styles()) grid.append(this.tile(s.label, s.id === cur.ui, () => this.changed({ ui: s.id }), () => this.setHover({ ui: s.id }), () => this.setHover({ ui: null })));
     const ui = effectiveUi(cur.ui);
-    const glass = ui === "liquid" || ui === "expressive" ? this.glassRow(cur.glass ?? "clear") : null;
+    const glass = ui === "liquid" ? this.glassRow(cur.glass ?? "real") : null;
     return this.section("Look", "The shape, type and motion of everything. Hover to preview, click to keep.", grid, glass, this.matchingButton());
   }
   glassRow(v) {
