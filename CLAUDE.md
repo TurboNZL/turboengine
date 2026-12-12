@@ -71,4 +71,8 @@ App domain code (a music library, a budget) belongs in the app.
 ## Feedback toolbar (2026-12-08)
 `modules/feedback-toolbar` is a small draw-and-note overlay (switch in Settings) that uploads a session to a private repo (`TurboNZL/turbofeedback`, folder per app and per session). Optional; see its `MODULE.md`.
 
+`modules/diagnostics-recipe` (from TurboViewer, 2026-12-12) pairs with it: an opt-in report whose measurements are a JSON recipe in the app's public repo, so a session can ask a device a new question without a build. Data only, never code; no page text in a report. See its `MODULE.md`.
+
+Picker (2026-12-12): the Clear/Real glass switch shows on Liquid Glass only and is honoured there (Real by default); Expressive keeps its reference version.
+
 **Pack moved (2026-12-08):** the "More looks" pack now lives in `TurboNZL/turboengine-extras` (`themes-more/dist`, rebuilt by CI there with this repo's `build-pack.mjs`; the repo must be public for apps to download it). The copy in this repo is kept only so installed apps that baked in the old path keep working; do not edit it.

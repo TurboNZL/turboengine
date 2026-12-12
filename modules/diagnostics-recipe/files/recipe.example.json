@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "note": "What the opt-in report measures. Data only: count, tags, attrNames, srcHost, rect, style, shape.",
+  "probes": [
+    { "id": "buttons", "measure": "count", "selector": "button" },
+    { "id": "imgHosts", "measure": "srcHost", "selector": "img" },
+    { "id": "headerBox", "measure": "rect", "selector": "header", "pages": ["home"] },
+    { "id": "cardLook", "measure": "style", "selector": ".card", "props": ["border-radius", "background-color"] },
+    { "id": "dataShape", "measure": "shape", "data": "home", "depth": 6 }
+  ]
+}

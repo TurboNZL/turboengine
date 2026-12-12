@@ -364,7 +364,8 @@ export class TurboThemesPicker extends Base {
     grid.addEventListener('mouseleave', () => this.setHover({ ui: null }));
     for (const s of p.styles()) grid.append(this.tile(s.label, s.id === cur.ui, () => this.changed({ ui: s.id }), () => this.setHover({ ui: s.id }), () => this.setHover({ ui: null })));
     const ui = effectiveUi(cur.ui);
-    const glass = ui === 'liquid' || ui === 'expressive' ? this.glassRow(cur.glass ?? 'clear') : null;
+    // the Clear/Real glass choice belongs to Liquid Glass only (TurboViewer owner, 2026-12-12: it showed on other looks too)
+    const glass = ui === 'liquid' ? this.glassRow(cur.glass ?? 'real') : null;
     return this.section('Look', 'The shape, type and motion of everything. Hover to preview, click to keep.', grid, glass, this.matchingButton());
   }
 

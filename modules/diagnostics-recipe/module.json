@@ -1,0 +1,8 @@
+{
+  "name": "diagnostics-recipe",
+  "title": "Updatable diagnostics reports: what an opt-in report measures is a JSON recipe in the app's repo",
+  "optional": true,
+  "summary": "Ask a device a new question without a new build: a coding session edits diagnostics/recipe.json in the app's public repo, the owner taps Update what the report measures, uses the app, and sends a report (with the feedback-toolbar's token and repo). A recipe is data, never code: probes count elements, list tag and attribute names, read picture hosts, a few layout numbers and styles, and the key-name shape of the app's data. Nothing returned can carry page text. Vanilla TypeScript, no framework. Pairs with feedback-toolbar.",
+  "source": { "repo": "TurboNZL/turboviewer", "ref": "round 12, 2026-12-12 (src/core/recipe.ts, extension/native.js runRecipe)" },
+  "files": ["src/recipe.ts", "recipe.example.json", "test/recipe.test.ts"]
+}

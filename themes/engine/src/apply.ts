@@ -20,8 +20,8 @@ export function applyAppearance(a: Appearance) {
     requestAnimationFrame(() => requestAnimationFrame(() => root.removeAttribute('data-switching')));
   }
   root.dataset.ui = next;
-  // Liquid Glass has one glass now (Clear's texture, Real's look): the old Clear/Real choice is gone there. Other looks keep the setting (Expressive uses it for its version).
-  root.dataset.glass = next === 'liquid' || next === 'expressive' || a.glass === 'real' ? 'real' : 'clear';
+  // The Clear/Real choice is Liquid Glass's (the picker shows it only there; Real is the default). Expressive keeps its reference version; other looks have no glass.
+  root.dataset.glass = next === 'liquid' ? (a.glass === 'clear' ? 'clear' : 'real') : next === 'expressive' ? 'real' : 'clear';
   root.dataset.neck = next === 'liquid' || a.neck ? 'on' : 'off'; // Liquid Glass: a menu swells out of its button (menuUnfold.ts) and stays joined to it by a gooey neck (glassNeck.ts); other looks opt in
   ensureFonts(root.dataset.ui);
   syncEffects(root.dataset.ui);
