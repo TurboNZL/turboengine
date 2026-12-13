@@ -62,8 +62,10 @@ New apps without pull requests use the direct-push variant (see "Pull requests")
 ## Server apps and ports
 `docs/SERVER_APPS.md` is the standard for building and hosting a server app (native service the TurboMusic way, or Docker the TurboKeep way). `docs/PORTS.md` is the **port registry**: port numbers must be unique on a machine, never default to 8080 or another common port, take the next free number from 47800-47999 when creating a server app and add its row in the same commit, and make the port a setting (`<APP>_PORT`).
 
-## Themes: six looks, ten swatches, one trusted pack (2026-12-08)
-`themes/` is now the small default set: six looks (Liquid Glass is the default, Play, Jam, Groove, Wired, Expressive) and ten colour swatches shown without text. Everything else lives in the trusted pack `themes-more/` (built by `pnpm build:pack` in `themes/`, committed as `themes-more/dist`), which any app adds with `engine.packs.add('TurboNZL/turboengine-extras/themes-more/dist')`. Anyone's public repo can be a pack too; only TurboNZL's skips the restricted-CSS check (`themes/docs/PACKS.md`). The old open/full split is gone (`themes-open/` is stale, do not use it).
+## Themes: six looks, ten swatches (renamed 2026-12-13)
+`themes/` is the default set: six looks named as people see them, with the same ids: Liquid Glass (`liquid`, the default), Play (`play`), Jam (`jam`), Groove (`groove`), Wired (`wired`), Expressive (`expressive`), and ten colour swatches shown without text. The old ids `ytmusic`, `spotify`, `zune`, `holo` are only a shim (`legacyUi` in `themes/engine/src/device.ts`) so saved settings keep working; never write them in new code. The rule from "Naming" applies: when a look is renamed, the folder, the id, the selectors, the tests and the docs change with it.
+
+**No app and no session may hardcode an extras pack.** Nothing in this repository, in the modules or in an app that uses turbothemes may name, bundle, auto-add, seed or "recommend" the `turboengine-extras` / `themes-more` pack: no constant, no default, no button that installs it, no example that names it, no first-run step. Extra looks are something the user installs by typing a repository into the "Extra looks" field (`engine.packs.add(userInput)`), and nothing else. If an app needs a look, it goes in `themes/themes/` here. A session that finds such a reference removes it and says so. (`themes-more/` in this repo is a legacy copy kept for old installs; do not edit it and do not point anything at it.)
 
 ## Not here
 App domain code (a music library, a budget) belongs in the app.
@@ -75,4 +77,3 @@ App domain code (a music library, a budget) belongs in the app.
 
 Picker (2026-12-12): the Clear/Real glass switch shows on Liquid Glass only and is honoured there (Real by default); Expressive keeps its reference version.
 
-**Pack moved (2026-12-08):** the "More looks" pack now lives in `TurboNZL/turboengine-extras` (`themes-more/dist`, rebuilt by CI there with this repo's `build-pack.mjs`; the repo must be public for apps to download it). The copy in this repo is kept only so installed apps that baked in the old path keep working; do not edit it.

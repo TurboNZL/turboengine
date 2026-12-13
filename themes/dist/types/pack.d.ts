@@ -12,13 +12,6 @@
 import type { Catalog, Manifest } from './types.ts';
 /** GitHub owners whose packs are trusted. Compared without case: GitHub names are case-insensitive. */
 export declare const TRUSTED_OWNERS: readonly string[];
-/** Packs this project publishes, for a "browse" list in a settings screen. Trusted by their owner. */
-export declare const OFFICIAL_PACKS: readonly {
-    repo: string;
-    dir: string;
-    label: string;
-    description: string;
-}[];
 export interface PackRef {
     repo: string;
     ref?: string;

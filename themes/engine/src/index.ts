@@ -9,7 +9,7 @@
  */
 import type { Appearance, DeviceInfo } from './types.ts';
 import { setOptions, type Options } from './options.ts';
-import { defaultLook, setHostInfo } from './device.ts';
+import { defaultLook, legacyUi, setHostInfo } from './device.ts';
 import { BUILTIN, bundleSource, currentBundle, forgetStored, installBundle, loadStored, reinstall } from './bundle.ts';
 import { installPack, listPacks, parsePackRef, removePack, type PackInfo, type PackResult } from './pack.ts';
 import { applyAppearance, watchSystemTheme } from './apply.ts';
@@ -161,7 +161,7 @@ export const getEngine = (): TurboThemes => {
 };
 
 function readSaved(): Appearance | null {
-  try { const a = JSON.parse(safeGet(storageKey('appearance')) ?? 'null') as Appearance | null; return a && typeof a.theme === 'string' && typeof a.ui === 'string' ? a : null; } catch { return null; }
+  try { const a = JSON.parse(safeGet(storageKey('appearance')) ?? 'null') as Appearance | null; return a && typeof a.theme === 'string' && typeof a.ui === 'string' ? { ...a, ui: legacyUi(a.ui) } : null; } catch { return null; }
 }
 
 export { applyAppearance, watchSystemTheme } from './apply.ts';
@@ -169,10 +169,10 @@ export { githubSource, urlSource, type Source, type GithubSourceOptions } from '
 export { checkForUpdates, type UpdateResult, type UpdateStatus } from './updater.ts';
 export { getRevision, subscribe, getCatalog, getPalette, getStyle, listPalettes, listStyles, listThemes, counterpartOf, isTheme, isUiStyle } from './catalog.ts';
 export { resolveTheme, themeStyle, applyTheme } from './theme.ts';
-export { detectLook, deviceLook, effectiveTheme, effectiveUi, setHostInfo } from './device.ts';
+export { detectLook, deviceLook, effectiveTheme, effectiveUi, legacyUi, setHostInfo } from './device.ts';
 export { themeWallpaper, applyWallpaper, getCustomImage, saveCustomWallpaper, clearCustomWallpaper } from './wallpaper.ts';
 export { ensureFonts } from './fonts.ts';
-export { OFFICIAL_PACKS, TRUSTED_OWNERS, isTrusted, parsePackRef, type PackInfo, type PackResult } from './pack.ts';
+export { TRUSTED_OWNERS, isTrusted, parsePackRef, type PackInfo, type PackResult } from './pack.ts';
 export { checkPackCss } from './packCss.ts';
 export { createPicker, type Picker, type PickerOptions, type PickerState, type ThemeOption } from './picker.ts';
 export { definePicker } from './picker-element.ts';

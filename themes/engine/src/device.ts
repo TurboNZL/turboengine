@@ -40,7 +40,10 @@ export const resetDeviceLook = () => { cached = null; };
 export const prefersDark = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches;
 
 /** Old saved settings may still say "auto" (it was "Match this device"). It now means the default look: Liquid Glass, TurboMusic dark. */
-export const effectiveUi = (ui: string): string => (ui === 'auto' ? config().defaults.ui : ui);
+/** Styles were renamed to their frontend names (2026-12-13). A saved or app-held old id still works and means the new one. */
+const LEGACY_UI: Record<string, string> = { ytmusic: 'play', spotify: 'jam', zune: 'groove', holo: 'wired' };
+export const legacyUi = (ui: string): string => LEGACY_UI[ui] ?? ui;
+export const effectiveUi = (ui: string): string => (ui === 'auto' ? config().defaults.ui : legacyUi(ui));
 export const effectiveTheme = (theme: string): string => (theme === 'auto' ? config().defaults.theme : theme);
 /** The look a fresh install starts with and "reset" returns to: Liquid Glass in TurboMusic dark. Never depends on the device. */
 export const defaultLook = (): { theme: string; ui: string } => {

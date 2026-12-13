@@ -36,10 +36,10 @@ Colours are generic and stand alone: no palette belongs to an app or a look, and
 | Name | id | Pairs with | Effects | What it is |
 |---|---|---|---|---|
 | Liquid Glass | `liquid` | — | liquid-glass | Apple's Liquid Glass: translucent floating bars that bend the light behind them, rim highlights, springy press and morphing menus. |
-| Wired | `holo` | — | — | Ice Cream Sandwich to KitKat: black and cyan, square flat controls, an action bar with a blue rule, underlined tabs and fields, blue-titled dialogs in Roboto. |
-| Groove | `zune` | — | — | Black with huge light lowercase titles, boxless content, white outlined controls and one orange accent that marks where you are. |
-| Jam | `spotify` | — | — | Black canvas with floating rounded dark panels, bold muted navigation, green pill buttons, tiles that lighten on hover and a white round play button. |
-| Play | `ytmusic` | — | — | Flat near-black pages, pill chips and search, rounded thumbnails, a rounded grey highlight on the current page and a red progress bar. |
+| Wired | `wired` | — | — | Ice Cream Sandwich to KitKat: black and cyan, square flat controls, an action bar with a blue rule, underlined tabs and fields, blue-titled dialogs in Roboto. |
+| Groove | `groove` | — | — | Black with huge light lowercase titles, boxless content, white outlined controls and one orange accent that marks where you are. |
+| Jam | `jam` | — | — | Black canvas with floating rounded dark panels, bold muted navigation, green pill buttons, tiles that lighten on hover and a white round play button. |
+| Play | `play` | — | — | Flat near-black pages, pill chips and search, rounded thumbnails, a rounded grey highlight on the current page and a red progress bar. |
 | Expressive | `expressive` | — | m3e-slider | Material 3 Expressive: oversized rounded shapes that squash to a square on press, springy motion, chunky controls, bold type and strong tonal colour in Roboto Flex-style weights. |
 
 ## "Match this device"

@@ -19,10 +19,6 @@ import { safeGet, safeSet, storageKey } from './options.ts';
 /** GitHub owners whose packs are trusted. Compared without case: GitHub names are case-insensitive. */
 export const TRUSTED_OWNERS: readonly string[] = ['TurboNZL'];
 
-/** Packs this project publishes, for a "browse" list in a settings screen. Trusted by their owner. */
-export const OFFICIAL_PACKS: readonly { repo: string; dir: string; label: string; description: string }[] = [
-  { repo: 'TurboNZL/turboengine-extras', dir: 'themes-more/dist', label: 'More looks', description: 'The looks that left the default set: Windows, macOS, GNOME, KDE, Material 3, Fortnite, Minecraft, the editors and the rest of the colours.' },
-];
 
 export interface PackRef { repo: string; ref?: string; dir?: string }
 interface StoredPack { repo: string; ref: string; dir: string; trusted: boolean; manifest: Manifest; catalog: Catalog; css: string; added: number }

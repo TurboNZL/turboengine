@@ -1,11 +1,11 @@
-[data-ui="holo"] .bt-wf-close:is(:hover, :focus-visible) { background: color-mix(in srgb, currentColor 22%, transparent); color: inherit; }
-[data-ui="holo"] .bt-wf-btn { --wf-r: 9999px; width: 1.7rem; height: 1.7rem; }
-[data-ui="holo"] { --page-in: bt-fade 120ms linear backwards; }
+[data-ui="wired"] .bt-wf-close:is(:hover, :focus-visible) { background: color-mix(in srgb, currentColor 22%, transparent); color: inherit; }
+[data-ui="wired"] .bt-wf-btn { --wf-r: 9999px; width: 1.7rem; height: 1.7rem; }
+[data-ui="wired"] { --page-in: bt-fade 120ms linear backwards; }
 /* ================== Android Holo (4.0 to 4.4) ==================
  * Holo is flat and sharp: black (or white) surfaces, 2 px corners, a cyan #33b5e5 / #0099cc accent, an action bar with a
  * 2 px blue rule, tabs and text fields that are underlined rather than boxed, and dialogs whose title and divider are blue.
  * (Android's design guide names blue as the standard accent, with #33b5e5 and its darker complement #0099cc.) */
-[data-ui="holo"] {
+[data-ui="wired"] {
   --radius: 2px; --ctl-r: 2px; --card-r: 2px; --win-r: 2px; --menu-r: 2px; --nav-r: 0; --chip-r: 2px; --in-r: 0;
   --font: Roboto, "Noto Sans", "Droid Sans", "Segoe UI", system-ui, sans-serif; --title-font: var(--font);
   --dur: 150ms; --ease: cubic-bezier(0.4, 0, 0.2, 1);
@@ -34,7 +34,7 @@
   --rng-appearance: none; --rng-h: 2px; --rng-r: 0; --rng-track: color-mix(in srgb, hsl(var(--fg)) 28%, transparent); --rng-fill: hsl(var(--accent));
   --rng-tw: 0.9rem; --rng-th: 0.9rem; --rng-tr: 9999px; --rng-thumb: hsl(var(--accent)); --rng-ts: 0 0 0 6px hsl(var(--accent) / 0.25);
 }
-[data-ui="holo"] .btn:active:not(:disabled) { background: hsl(var(--accent)); color: hsl(var(--accent-fg)); }
-[data-ui="holo"] .bt-titlebar svg { display: none; }
-[data-ui="holo"] .bt-tab[aria-current="page"] { box-shadow: inset 0 -3px 0 hsl(var(--accent)); }
-[data-ui="holo"] .bt-top .input { box-shadow: inset 0 -1px 0 color-mix(in srgb, hsl(var(--fg)) 45%, transparent); }
+[data-ui="wired"] .btn:active:not(:disabled) { background: hsl(var(--accent)); color: hsl(var(--accent-fg)); }
+[data-ui="wired"] .bt-titlebar svg { display: none; }
+[data-ui="wired"] .bt-tab[aria-current="page"] { box-shadow: inset 0 -3px 0 hsl(var(--accent)); }
+[data-ui="wired"] .bt-top .input { box-shadow: inset 0 -1px 0 color-mix(in srgb, hsl(var(--fg)) 45%, transparent); }

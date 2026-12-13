@@ -12,13 +12,13 @@ beforeEach(() => { localStorage.clear(); document.head.innerHTML = ''; document.
 
 describe('persistence', () => {
   it('remembers the look when asked to, and applies it at the next start', async () => {
-    let { engine } = await launch({ persist: true, appearance: { theme: 'violet', ui: 'ytmusic' } });
-    expect(engine.appearance()).toMatchObject({ theme: 'violet', ui: 'ytmusic' });
-    engine.apply({ theme: 'cyan', ui: 'spotify' });
+    let { engine } = await launch({ persist: true, appearance: { theme: 'violet', ui: 'play' } });
+    expect(engine.appearance()).toMatchObject({ theme: 'violet', ui: 'play' });
+    engine.apply({ theme: 'cyan', ui: 'jam' });
     expect(JSON.parse(localStorage.getItem('turbothemes.appearance')!)).toMatchObject({ theme: 'cyan' });
-    ({ engine } = await launch({ persist: true, appearance: { theme: 'violet', ui: 'ytmusic' } }));
-    expect(engine.appearance()).toMatchObject({ theme: 'cyan', ui: 'spotify' }); // saved beats the default
-    expect(document.documentElement.dataset.ui).toBe('spotify');
+    ({ engine } = await launch({ persist: true, appearance: { theme: 'violet', ui: 'play' } }));
+    expect(engine.appearance()).toMatchObject({ theme: 'cyan', ui: 'jam' }); // saved beats the default
+    expect(document.documentElement.dataset.ui).toBe('jam');
   });
   it('starts on the dark default when nothing is given', async () => {
     const { engine } = await launch({ persist: true });
@@ -49,26 +49,26 @@ describe('the headless picker', () => {
     const { engine, picker } = await launch({ appearance: { theme: 'violet', ui: 'liquid' } });
     const seen = vi.fn();
     picker.subscribe(seen);
-    picker.set({ ui: 'spotify' });
-    expect(engine.appearance()).toMatchObject({ theme: 'violet', ui: 'spotify' });
-    expect(document.documentElement.dataset.ui).toBe('spotify');
-    expect(picker.getState().appearance.ui).toBe('spotify');
+    picker.set({ ui: 'jam' });
+    expect(engine.appearance()).toMatchObject({ theme: 'violet', ui: 'jam' });
+    expect(document.documentElement.dataset.ui).toBe('jam');
+    expect(picker.getState().appearance.ui).toBe('jam');
     expect(seen).toHaveBeenCalled();
   });
 
   it('previews without keeping, and goes back', async () => {
     const { picker } = await launch({ persist: true, appearance: { theme: 'violet', ui: 'liquid' } });
-    picker.preview({ ui: 'zune' });
-    expect(document.documentElement.dataset.ui).toBe('zune');
-    expect(picker.getState()).toMatchObject({ previewing: true, shown: { ui: 'zune' }, appearance: { ui: 'liquid' } });
-    expect(JSON.parse(localStorage.getItem('turbothemes.appearance')!)?.ui).not.toBe('zune');
+    picker.preview({ ui: 'groove' });
+    expect(document.documentElement.dataset.ui).toBe('groove');
+    expect(picker.getState()).toMatchObject({ previewing: true, shown: { ui: 'groove' }, appearance: { ui: 'liquid' } });
+    expect(JSON.parse(localStorage.getItem('turbothemes.appearance')!)?.ui).not.toBe('groove');
     picker.preview(null);
     expect(document.documentElement.dataset.ui).toBe('liquid');
     expect(picker.getState().previewing).toBe(false);
   });
 
   it('a look is not tied to a colour: no matching colours are offered', async () => {
-    const { picker } = await launch({ appearance: { theme: 'violet', ui: 'ytmusic' } });
+    const { picker } = await launch({ appearance: { theme: 'violet', ui: 'play' } });
     expect(picker.matchingTheme()).toBeNull();
     picker.set({ ui: 'liquid' });
     expect(picker.matchingTheme()).toBeNull();
@@ -88,7 +88,7 @@ describe('the headless picker', () => {
   });
 
   it('resets the look to the default', async () => {
-    const { picker } = await launch({ appearance: { theme: 'violet', ui: 'ytmusic', wallpaper: true } });
+    const { picker } = await launch({ appearance: { theme: 'violet', ui: 'play', wallpaper: true } });
     picker.resetLook();
     expect(picker.getState().appearance).toMatchObject({ theme: 'purple', ui: 'liquid', wallpaper: false });
   });
@@ -155,11 +155,11 @@ describe('<turbo-themes-picker>', () => {
     const { engine } = await launch({ picker: true, persist: true, appearance: { theme: 'violet', ui: 'liquid' } });
     const p = tag();
     const changed = vi.fn(); p.addEventListener('tt-change', changed);
-    const spotify = tiles(p).find((b) => b.textContent === p.picker.styles().find((s) => s.id === 'spotify')!.label)!;
+    const spotify = tiles(p).find((b) => b.textContent === p.picker.styles().find((s) => s.id === 'jam')!.label)!;
     spotify.dispatchEvent(new Event('mouseenter'));
-    expect(previewHtml(p).dataset.ui).toBe('spotify');
+    expect(previewHtml(p).dataset.ui).toBe('jam');
     expect(document.documentElement.dataset.ui).toBe('liquid'); // the page did not change
-    expect(p.querySelector('.tt-about')!.textContent).toMatch(new RegExp(p.picker.styles().find((s) => s.id === 'spotify')!.label));
+    expect(p.querySelector('.tt-about')!.textContent).toMatch(new RegExp(p.picker.styles().find((s) => s.id === 'jam')!.label));
     spotify.dispatchEvent(new Event('mouseleave'));
     expect(previewHtml(p).dataset.ui).toBe('liquid');
     const cyan = swatches(p).find((d) => d.dataset.theme === 'cyan')!;
@@ -168,10 +168,10 @@ describe('<turbo-themes-picker>', () => {
     expect(previewHtml(p).style.getPropertyValue('--bg')).not.toBe('');
     expect(document.documentElement.dataset.theme).toBe('violet');
     spotify.click();
-    expect(engine.appearance().ui).toBe('spotify');
-    expect(document.documentElement.dataset.ui).toBe('spotify');
+    expect(engine.appearance().ui).toBe('jam');
+    expect(document.documentElement.dataset.ui).toBe('jam');
     expect(changed).toHaveBeenCalledTimes(1);
-    expect((changed.mock.calls[0][0] as CustomEvent).detail).toMatchObject({ ui: 'spotify' });
+    expect((changed.mock.calls[0][0] as CustomEvent).detail).toMatchObject({ ui: 'jam' });
     expect(p.querySelector('.tt-tile[aria-checked="true"]')!.textContent).toBe(spotify.textContent);
   });
 
@@ -195,7 +195,7 @@ describe('<turbo-themes-picker>', () => {
   });
 
   it('does not offer matching colours for a look: colours stand alone', async () => {
-    await launch({ picker: true, appearance: { theme: 'violet', ui: 'ytmusic' } });
+    await launch({ picker: true, appearance: { theme: 'violet', ui: 'play' } });
     const p = tag();
     expect([...p.querySelectorAll('button')].some((x) => /matching colours|made for this look/i.test(x.textContent ?? ''))).toBe(false);
   });

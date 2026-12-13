@@ -53,7 +53,6 @@ export function AppearancePicker() {
   const [hoverTheme, setHoverTheme] = useState<string | null>(null)
   const [hoverUi, setHoverUi] = useState<string | null>(null)
   const [dark, setDark] = useState(() => resolveTheme(st.appearance.theme).dark)
-  const [packMsg, setPackMsg] = useState('')
   const kept = st.appearance
   const theme = hoverTheme ?? kept.theme
   const ui = hoverUi ?? kept.ui
@@ -88,10 +87,6 @@ export function AppearancePicker() {
                 onClick={() => choose(t)} onMouseEnter={() => setHoverTheme(t.id)} onFocus={() => setHoverTheme(t.id)} onBlur={() => setHoverTheme(null)}
                 style={{ background: `linear-gradient(90deg, ${t.colors!.bg} 50%, ${t.colors!.accent} 50%)` }}
                 className={'h-9 w-9 shrink-0 rounded-full border-2 transition-shadow hover:border-accent ' + (kept.theme === t.id ? 'border-fg ring-2 ring-accent ring-offset-2 ring-offset-bg' : 'border-line')} />))}
-          </div>
-          <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-            <button className="btn px-3 py-1" onClick={async () => { setPackMsg('Getting more looks…'); try { const r = await engine.packs.add('TurboNZL/turboengine-extras/themes-more/dist'); setPackMsg((r as { ok?: boolean; error?: string }).ok === false ? 'Could not get them: ' + ((r as { error?: string }).error ?? 'unknown') : 'More looks added.') } catch (e) { setPackMsg('Could not get them: ' + (e as Error).message) } }}>Get more looks</button>
-            {packMsg && <span aria-live="polite">{packMsg}</span>}
           </div>
         </section>
 

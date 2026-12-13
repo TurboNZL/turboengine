@@ -2,7 +2,7 @@ import { getEngine } from './index.ts';
 import type { Picker, ThemeOption } from './picker.ts';
 import type { Appearance } from './types.ts';
 import { enhanceSelects } from './select.ts';
-import { effectiveUi, prefersDark } from './device.ts';
+import { effectiveUi, legacyUi, prefersDark } from './device.ts';
 import { resolveTheme, themeStyle } from './theme.ts';
 
 /**
@@ -362,7 +362,7 @@ export class TurboThemesPicker extends Base {
     const grid = el('div', { class: 'tt-tiles', role: 'radiogroup' });
     grid.setAttribute('aria-label', 'Look');
     grid.addEventListener('mouseleave', () => this.setHover({ ui: null }));
-    for (const s of p.styles()) grid.append(this.tile(s.label, s.id === cur.ui, () => this.changed({ ui: s.id }), () => this.setHover({ ui: s.id }), () => this.setHover({ ui: null })));
+    for (const s of p.styles()) grid.append(this.tile(s.label, s.id === legacyUi(cur.ui), () => this.changed({ ui: s.id }), () => this.setHover({ ui: s.id }), () => this.setHover({ ui: null })));
     const ui = effectiveUi(cur.ui);
     // the Clear/Real glass choice belongs to Liquid Glass only (TurboViewer owner, 2026-12-12: it showed on other looks too)
     const glass = ui === 'liquid' ? this.glassRow(cur.glass ?? 'real') : null;

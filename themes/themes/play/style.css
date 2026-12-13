@@ -2,7 +2,7 @@
  * Flat near-black pages (#030303), no panels: the side bar and the page share one surface, pill chips and a pill search with a thin outline,
  * rounded 12 px thumbnails, a rounded grey highlight (#272727) on the current page, a white "subscribe"-style primary pill and a red progress
  * bar. Read off a YouTube screenshot; Roboto is YouTube's face. */
-[data-ui="ytmusic"] {
+[data-ui="play"] {
   --radius: 12px; --ctl-r: 18px; --card-r: 12px; --win-r: 16px; --menu-r: 12px; --nav-r: 10px; --chip-r: 8px; --in-r: 9999px;
   --font: "Roboto", "YouTube Sans", Arial, sans-serif; --title-font: var(--font);
   --dur: 120ms; --ease: ease-out;
@@ -26,15 +26,15 @@
   --rng-appearance: none; --rng-h: 3px; --rng-r: 0; --rng-border: 0 solid transparent; --rng-track: color-mix(in srgb, hsl(var(--fg)) 25%, transparent); --rng-fill: hsl(var(--accent));
   --rng-tw: 13px; --rng-th: 13px; --rng-tr: 9999px; --rng-thumb: hsl(var(--accent)); --rng-tb: 0 solid transparent; --rng-ts: none;
 }
-[data-ui="ytmusic"] .bt-shell { -webkit-backdrop-filter: none; backdrop-filter: none; }
-[data-ui="ytmusic"] .bt-nav { font-weight: 400; font-size: 0.875rem; padding-block: 0.6rem; }
-[data-ui="ytmusic"] .bt-nav[aria-current="page"] { font-weight: 500; }
-[data-ui="ytmusic"] .bt-brand { font-weight: 700; letter-spacing: -0.02em; }
-[data-ui="ytmusic"] .chip { background: color-mix(in srgb, hsl(var(--fg)) 10%, transparent); font-weight: 500; }
-[data-ui="ytmusic"] .chip[class*="bg-accent"] { background: hsl(var(--fg)); color: hsl(var(--bg)); }
-[data-ui="ytmusic"] .bt-top .input { background: hsl(var(--bg)); }
-[data-ui="ytmusic"] .bt-cover { border-radius: 12px; }
-[data-ui="ytmusic"] .bt-cover[data-kind="artist"] { border-radius: 9999px; }
-[data-ui="ytmusic"] .bt-tile { background: transparent; border: 0; }
-[data-ui="ytmusic"] .card { background: hsl(var(--surface)); }
-[data-ui="ytmusic"] main h1 { font-weight: 700; font-size: 1.75rem; }
+[data-ui="play"] .bt-shell { -webkit-backdrop-filter: none; backdrop-filter: none; }
+[data-ui="play"] .bt-nav { font-weight: 400; font-size: 0.875rem; padding-block: 0.6rem; }
+[data-ui="play"] .bt-nav[aria-current="page"] { font-weight: 500; }
+[data-ui="play"] .bt-brand { font-weight: 700; letter-spacing: -0.02em; }
+[data-ui="play"] .chip { background: color-mix(in srgb, hsl(var(--fg)) 10%, transparent); font-weight: 500; }
+[data-ui="play"] .chip[class*="bg-accent"] { background: hsl(var(--fg)); color: hsl(var(--bg)); }
+[data-ui="play"] .bt-top .input { background: hsl(var(--bg)); }
+[data-ui="play"] .bt-cover { border-radius: 12px; }
+[data-ui="play"] .bt-cover[data-kind="artist"] { border-radius: 9999px; }
+[data-ui="play"] .bt-tile { background: transparent; border: 0; }
+[data-ui="play"] .card { background: hsl(var(--surface)); }
+[data-ui="play"] main h1 { font-weight: 700; font-size: 1.75rem; }

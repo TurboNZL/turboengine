@@ -62,7 +62,7 @@ export function ExtraLooks() {
     <div className="space-y-3">
       <div>
         <h3 className="text-sm font-semibold">Extra looks</h3>
-        <p className="text-xs text-muted">Paste a theme pack as <span className="font-mono">Author/Repo/Folder</span> (for example <span className="font-mono">TurboNZL/turboengine-extras/themes-more/dist</span>). Its looks and colours then show up in the lists above. Packs only add looks; they cannot change your defaults.</p>
+        <p className="text-xs text-muted">Paste a theme pack as <span className="font-mono">Author/Repo/Folder</span>. Its looks and colours then show up in the lists above. Packs only add looks; they cannot change your defaults.</p>
       </div>
       <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); void add(); }}>
         <input className="input min-w-0 flex-1 font-mono text-sm" value={repo} onChange={(e) => setRepo(e.target.value)} placeholder="Author/Repo/Folder" aria-label="Theme pack, as Author/Repo/Folder" spellCheck={false} autoCapitalize="off" />

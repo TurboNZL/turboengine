@@ -21,7 +21,7 @@ function remote(change: (c: Catalog, css: string) => { catalog?: Partial<Catalog
 
 const newer = () => remote((c, css) => ({
   catalog: { palettes: [...c.palettes, { id: 'zzz-new', label: 'Brand new', mode: 'dark', bg: '#101010', primary: '#ff00aa', motif: 'dots', order: 99999 }] },
-  css: css + '\n[data-ui="ytmusic"] .btn { outline: 1px solid red; }',
+  css: css + '\n[data-ui="play"] .btn { outline: 1px solid red; }',
 }));
 
 /** The engine keeps state in module variables, so each "launch" of the app gets fresh modules. */
@@ -36,13 +36,13 @@ afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 describe('start', () => {
   it('puts the built-in themes to work and applies the look', async () => {
     const t = await launch();
-    t.start({ appearance: { theme: 'violet', ui: 'ytmusic', glass: 'clear' }, autoUpdate: false, fonts: 'none' });
+    t.start({ appearance: { theme: 'violet', ui: 'play', glass: 'clear' }, autoUpdate: false, fonts: 'none' });
     const style = document.getElementById('turbothemes-css') as HTMLStyleElement;
     expect(style.textContent).toBe(builtin.css);
     const root = document.documentElement;
     expect(root.dataset.theme).toBe('violet');
     expect(root.dataset.mode).toBe('dark');
-    expect(root.dataset.ui).toBe('ytmusic');
+    expect(root.dataset.ui).toBe('play');
     expect(root.dataset.glass).toBe('clear');
     expect(root.style.getPropertyValue('--bg')).toMatch(/^\d+ \d+% [\d.]+%$/);
     expect(t.listThemes()[0].id).toBe('system');
@@ -74,7 +74,7 @@ describe('start', () => {
 describe('the themes updater', () => {
   it('downloads newer themes, switches to them live and remembers them', async () => {
     const t = await launch();
-    const engine = t.start({ appearance: { theme: 'zzz-new', ui: 'ytmusic' }, autoUpdate: false, fonts: 'none', source: false });
+    const engine = t.start({ appearance: { theme: 'zzz-new', ui: 'play' }, autoUpdate: false, fonts: 'none', source: false });
     expect(document.documentElement.dataset.theme).toBe('purple'); // not known yet
     const seen = vi.fn();
     t.subscribe(seen);
@@ -254,16 +254,16 @@ describe('where updates come from', () => {
 describe('fonts, wallpaper and effects', () => {
   it('loads a style\'s fonts from the CDN when asked, once, and not when the app bundles its own', async () => {
     let t = await launch();
-    t.start({ appearance: { theme: 'purple', ui: 'ytmusic' }, autoUpdate: false, source: false });
+    t.start({ appearance: { theme: 'purple', ui: 'play' }, autoUpdate: false, source: false });
     const links = [...document.querySelectorAll('link[data-turbothemes-font]')].map((l) => (l as HTMLLinkElement).href);
     expect(links).toContain('https://cdn.jsdelivr.net/npm/@fontsource/roboto@5/400.css');
     const before = links.length;
-    t.applyAppearance({ theme: 'purple', ui: 'ytmusic' });
+    t.applyAppearance({ theme: 'purple', ui: 'play' });
     expect(document.querySelectorAll('link[data-turbothemes-font]').length).toBe(before);
 
     document.head.innerHTML = '';
     t = await launch();
-    t.start({ appearance: { theme: 'purple', ui: 'ytmusic' }, autoUpdate: false, source: false, fonts: 'none' });
+    t.start({ appearance: { theme: 'purple', ui: 'play' }, autoUpdate: false, source: false, fonts: 'none' });
     expect(document.querySelectorAll('link[data-turbothemes-font]').length).toBe(0);
   });
 

@@ -2,7 +2,7 @@
  * The desktop app's 2024-26 layout (read off a screenshot): a black canvas, the library and the main view as separate rounded dark panels
  * with 8 px gaps, bold muted navigation that turns white, pill search and chips, green pill actions, tiles that lighten on hover,
  * a white round play button. Pair it with the Spotify colours. Circular is Spotify's own face; Figtree stands in for it. */
-[data-ui="spotify"] {
+[data-ui="jam"] {
   --radius: 8px; --ctl-r: 9999px; --card-r: 8px; --win-r: 12px; --menu-r: 4px; --nav-r: 6px; --chip-r: 9999px; --in-r: 9999px;
   --font: "Albert Sans", "Circular Std", "Spotify Mix", "Helvetica Neue", Helvetica, Arial, sans-serif; --title-font: var(--font);
   --dur: 150ms; --ease: ease-out;
@@ -26,22 +26,22 @@
   --rng-appearance: none; --rng-h: 4px; --rng-r: 9999px; --rng-border: 0 solid transparent; --rng-track: color-mix(in srgb, hsl(var(--fg)) 28%, transparent); --rng-fill: hsl(var(--fg));
   --rng-tw: 12px; --rng-th: 12px; --rng-tr: 9999px; --rng-thumb: hsl(var(--fg)); --rng-tb: 0 solid transparent; --rng-ts: 0 2px 4px rgb(0 0 0 / 0.5);
 }
-[data-ui="spotify"] .bt-shell { -webkit-backdrop-filter: none; backdrop-filter: none; }
-[data-ui="spotify"] .bt-side.bt-shell { margin: 8px 0 0 8px; border-radius: 8px; }
+[data-ui="jam"] .bt-shell { -webkit-backdrop-filter: none; backdrop-filter: none; }
+[data-ui="jam"] .bt-side.bt-shell { margin: 8px 0 0 8px; border-radius: 8px; }
 @media (min-width: 768px) {
-  [data-ui="spotify"] main { margin: 8px 8px 0 0; border-radius: 8px; background: hsl(var(--surface)); } }
-[data-ui="spotify"] main { background: hsl(var(--surface)); }
-[data-ui="spotify"] .bt-top { background: linear-gradient(to bottom, color-mix(in srgb, hsl(var(--accent)) 14%, hsl(var(--surface))), hsl(var(--surface))); }
-[data-ui="spotify"] .bt-nav { font-weight: 700; color: hsl(var(--muted)); }
-[data-ui="spotify"] .bt-nav:hover, [data-ui="spotify"] .bt-nav[aria-current="page"] { color: hsl(var(--fg)); }
-[data-ui="spotify"] .bt-brand { font-weight: 800; }
-[data-ui="spotify"] main h1 { font-weight: 800; font-size: 2rem; letter-spacing: -0.02em; }
-[data-ui="spotify"] .chip { background: hsl(var(--raised)); font-weight: 500; }
-[data-ui="spotify"] .bt-tile, [data-ui="spotify"] .bt-cap { transition: background-color var(--dur) var(--ease); }
-[data-ui="spotify"] .bt-tile { padding: 12px; border-radius: 8px; background: transparent; }
-[data-ui="spotify"] .bt-tile:hover { background: hsl(var(--hover)); }
-[data-ui="spotify"] .bt-cover { border-radius: 6px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.5); }
-[data-ui="spotify"] .bt-cover[data-kind="artist"] { border-radius: 9999px; }
-[data-ui="spotify"] .bt-player .btn-accent { background: hsl(var(--fg)); color: hsl(var(--bg)); border-radius: 9999px; }
-[data-ui="spotify"] .bt-player .btn-accent:hover { transform: scale(1.06); background: hsl(var(--fg)); }
-[data-ui="spotify"] .bt-range:hover { --rng-fill: hsl(var(--accent)); }
+  [data-ui="jam"] main { margin: 8px 8px 0 0; border-radius: 8px; background: hsl(var(--surface)); } }
+[data-ui="jam"] main { background: hsl(var(--surface)); }
+[data-ui="jam"] .bt-top { background: linear-gradient(to bottom, color-mix(in srgb, hsl(var(--accent)) 14%, hsl(var(--surface))), hsl(var(--surface))); }
+[data-ui="jam"] .bt-nav { font-weight: 700; color: hsl(var(--muted)); }
+[data-ui="jam"] .bt-nav:hover, [data-ui="jam"] .bt-nav[aria-current="page"] { color: hsl(var(--fg)); }
+[data-ui="jam"] .bt-brand { font-weight: 800; }
+[data-ui="jam"] main h1 { font-weight: 800; font-size: 2rem; letter-spacing: -0.02em; }
+[data-ui="jam"] .chip { background: hsl(var(--raised)); font-weight: 500; }
+[data-ui="jam"] .bt-tile, [data-ui="jam"] .bt-cap { transition: background-color var(--dur) var(--ease); }
+[data-ui="jam"] .bt-tile { padding: 12px; border-radius: 8px; background: transparent; }
+[data-ui="jam"] .bt-tile:hover { background: hsl(var(--hover)); }
+[data-ui="jam"] .bt-cover { border-radius: 6px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.5); }
+[data-ui="jam"] .bt-cover[data-kind="artist"] { border-radius: 9999px; }
+[data-ui="jam"] .bt-player .btn-accent { background: hsl(var(--fg)); color: hsl(var(--bg)); border-radius: 9999px; }
+[data-ui="jam"] .bt-player .btn-accent:hover { transform: scale(1.06); background: hsl(var(--fg)); }
+[data-ui="jam"] .bt-range:hover { --rng-fill: hsl(var(--accent)); }

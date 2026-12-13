@@ -29,7 +29,7 @@ describe('the built themes', () => {
   it('keeps every style matching palettes that exist', () => {
     const ids = new Set(catalog.palettes.map((p) => p.id));
     for (const s of catalog.styles) for (const id of Object.values(s.matching ?? {})) expect(ids.has(id), `${s.id} -> ${id}`).toBe(true);
-    expect(catalog.styles.map((x) => x.id).sort()).toEqual(['expressive', 'holo', 'liquid', 'spotify', 'ytmusic', 'zune']);
+    expect(catalog.styles.map((x) => x.id).sort()).toEqual(['expressive', 'groove', 'jam', 'liquid', 'play', 'wired']);
   });
 
   it('only scopes each style and palette CSS to itself', () => {
@@ -66,11 +66,11 @@ describe('a theme author\'s mistakes are caught by the build', () => {
   };
 
   it('refuses CSS that is not scoped to its own style', async () => {
-    const msg = await broken((d) => fs.appendFileSync(path.join(d, 'themes/ytmusic/style.css'), '\n.btn { color: red; }\n'));
-    expect(msg).toMatch(/ytmusic\/style\.css.*not scoped/s);
+    const msg = await broken((d) => fs.appendFileSync(path.join(d, 'themes/play/style.css'), '\n.btn { color: red; }\n'));
+    expect(msg).toMatch(/play\/style\.css.*not scoped/s);
   });
   it('refuses CSS that is scoped to somebody else\'s style', async () => {
-    const msg = await broken((d) => fs.appendFileSync(path.join(d, 'themes/ytmusic/style.css'), '\n[data-ui="spotify"] .btn { color: red; }\n'));
+    const msg = await broken((d) => fs.appendFileSync(path.join(d, 'themes/play/style.css'), '\n[data-ui="jam"] .btn { color: red; }\n'));
     expect(msg).toMatch(/not scoped/);
   });
   it('refuses Tailwind syntax', async () => {
@@ -82,8 +82,8 @@ describe('a theme author\'s mistakes are caught by the build', () => {
     expect(msg).toMatch(/folder is "violet"/);
   });
   it('refuses a style that names a palette that does not exist', async () => {
-    const msg = await broken((d) => { const f = path.join(d, 'themes/ytmusic/theme.json'); const j = JSON.parse(fs.readFileSync(f, 'utf8')); j.style.matching = { light: 'ytmusic-night', dark: 'ytmusic-night' }; fs.writeFileSync(f, JSON.stringify(j)); });
-    expect(msg).toMatch(/palette "ytmusic-night", which does not exist/);
+    const msg = await broken((d) => { const f = path.join(d, 'themes/play/theme.json'); const j = JSON.parse(fs.readFileSync(f, 'utf8')); j.style.matching = { light: 'play-night', dark: 'ytmusic-night' }; fs.writeFileSync(f, JSON.stringify(j)); });
+    expect(msg).toMatch(/palette "play-night", which does not exist/);
   });
   it('refuses a duplicate palette id', async () => {
     const msg = await broken((d) => { const f = path.join(d, 'themes/cyan/theme.json'); fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('"id": "cyan",\n      "label"', '"id": "violet",\n      "label"')); });
