@@ -129,6 +129,20 @@ input[type='radio']:checked { background: var(--chk-radio-on-bg); border-color: 
 input[type='checkbox']:checked::after, input[type='radio']:checked::after { transform: scale(1); }
 input[type='checkbox']:focus-visible, input[type='radio']:focus-visible { outline: none; box-shadow: var(--chk-focus); }
 input[type='checkbox']:disabled, input[type='radio']:disabled { opacity: 0.45; cursor: not-allowed; }
+/* A switch: a checkbox with role="switch" is drawn as a track and a knob, in the style's own checkbox colours (--chk-*), so EVERY look has one (before, only
+   Liquid Glass "Real" drew a switch and every other style showed a tick box). Sizes: --sw-w / --sw-h. Liquid Glass "Real" still paints its glass switch over this
+   (its [data-gc] rules hide the track and the knob). The radius and the knob use !important because several styles reshape every checkbox on press or when checked. */
+input[type='checkbox'][role='switch'] { width: var(--sw-w, 2.5rem); height: var(--sw-h, 1.4rem); border-radius: 9999px !important; }
+input[type='checkbox'][role='switch']::after { inset: auto; top: 50%; left: 0.2rem; width: calc(var(--sw-h, 1.4rem) - 0.5rem); height: calc(var(--sw-h, 1.4rem) - 0.5rem); margin-top: calc((var(--sw-h, 1.4rem) - 0.5rem) / -2); border-radius: 9999px; -webkit-mask: none; mask: none; transform: none; background: hsl(var(--muted)); transition: left var(--dur) var(--ease), background-color var(--dur) var(--ease), transform var(--dur) var(--ease); }
+input[type='checkbox'][role='switch']:checked::after { left: calc(100% - var(--sw-h, 1.4rem) + 0.3rem); background: var(--chk-on-fg); transform: none; }
+input[type='checkbox'][role='switch']:active::after { transform: scale(1.12); }
+/* In-page tabs (Overview / Top / Activity ...): the strip and one tab each. A style may restyle them through --tabs-* later; until then they read the tokens. */
+.bt-tabs { display: flex; gap: var(--tabs-gap, 0.25rem); overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid hsl(var(--line)); }
+.bt-tabs::-webkit-scrollbar { display: none; }
+.bt-pagetab { appearance: none; -webkit-appearance: none; flex: none; background: none; border: 0; border-bottom: var(--tabs-bar, 2px) solid transparent; margin-bottom: -1px; padding: var(--tabs-pad, 0.65rem 0.9rem); font: inherit; font-weight: 600; white-space: nowrap; color: hsl(var(--muted)); cursor: pointer; transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease); }
+.bt-pagetab:hover { color: hsl(var(--fg)); }
+.bt-pagetab[aria-selected='true'] { color: hsl(var(--fg)); border-bottom-color: hsl(var(--accent)); }
+.bt-pagetab:focus-visible { outline: 2px solid hsl(var(--accent)); outline-offset: -2px; }
 /* a long button label wraps on a narrow screen instead of pushing the page sideways */
 .btn { max-width: 100%; }
 @media (max-width: 640px) {

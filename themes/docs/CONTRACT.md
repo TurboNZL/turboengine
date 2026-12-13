@@ -30,6 +30,8 @@ With Tailwind, `turbothemes/tailwind` turns these into `bg-surface`, `text-muted
 | `.input` (also `select.input`) | text fields |
 | `.card` `.chip` | a bordered surface, a small pill |
 | `input[type=checkbox]` `input[type=radio]` | drawn by the style, nothing to add |
+| `input[type=checkbox][role=switch]` | a switch (track and knob in the style's checkbox colours; Liquid Glass "Real" draws its glass switch; sizes `--sw-w` `--sw-h`) |
+| `.bt-tabs` + `.bt-pagetab` with `aria-selected="true"` | in-page tabs (a strip and one tab each; `--tabs-gap` `--tabs-bar` `--tabs-pad`) |
 | `.bt-range` (`.bt-range-v`, `.bt-hit`) | sliders (`--p: 40%` is the filled part), the box a slider can be grabbed in |
 | `.bt-window` `.bt-titlebar` `.bt-close` `.bt-body` `.bt-footer` `.bt-backdrop` | a dialog |
 | `.bt-menu` + `role="menuitem"` / `role="option"` | pop-up menus and drop-downs |
