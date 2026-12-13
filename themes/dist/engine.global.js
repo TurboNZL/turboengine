@@ -8069,8 +8069,16 @@ ${[...RIDE, "--glass-list-lit"].map((name) => `@property ${name}{syntax:'*';inhe
   }
 
   // engine/src/apply.ts
+  function followedTheme(a) {
+    if (!a.follow || a.theme === "system" || a.theme === "auto") return a.theme;
+    const own = getPalette(a.theme), twin = counterpartOf(a.theme);
+    const want = prefersDark();
+    if (own && own.dark === want) return a.theme;
+    const t = twin ? getPalette(twin) : void 0;
+    return t && t.dark === want ? twin : a.theme;
+  }
   function applyAppearance(a) {
-    applyTheme(a.theme);
+    applyTheme(followedTheme(a));
     const root2 = document.documentElement;
     const d = config().defaults;
     const ui = effectiveUi(a.ui);
@@ -8092,7 +8100,7 @@ ${[...RIDE, "--glass-list-lit"].map((name) => `@property ${name}{syntax:'*';inhe
     watching = true;
     window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
       const a = get2();
-      if (a.theme === "system" || a.theme === "auto") applyAppearance(a);
+      if (a.theme === "system" || a.theme === "auto" || a.follow) applyAppearance(a);
     });
   }
 
@@ -8952,8 +8960,8 @@ html, body { margin: 0; background: transparent; }
       for (const t of ["dark", "light"]) sw.append(el2("span", { class: tone === t ? "tt-on" : "" }, icon2(t === "dark" ? "moon" : "sun"), t === "dark" ? "Dark" : "Light"));
       sw.addEventListener("click", flip);
       const follow = el2("button", { class: "tt-follow", type: "button", textContent: "Follow my device's light or dark" });
-      follow.setAttribute("aria-pressed", String(cur.theme === "system"));
-      follow.addEventListener("click", () => this.changed({ theme: "system" }));
+      follow.setAttribute("aria-pressed", String(!!cur.follow || cur.theme === "system"));
+      follow.addEventListener("click", () => this.changed({ follow: !(cur.follow || cur.theme === "system"), ...cur.theme === "system" ? { theme: all.find((t) => t.dark === prefersDark() && t.colors)?.id ?? cur.theme } : {} }));
       const wrap = el2("div", { class: "tt-swatches", role: "radiogroup" });
       wrap.setAttribute("aria-label", "Colours");
       wrap.addEventListener("mouseleave", () => this.setHover({ theme: null }));

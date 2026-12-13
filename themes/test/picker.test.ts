@@ -146,7 +146,8 @@ describe('<turbo-themes-picker>', () => {
     const p = tag('sections="theme"');
     const b = [...p.querySelectorAll<HTMLButtonElement>('.tt-follow')].find((x) => /Follow my device/.test(x.textContent ?? ''))!;
     b.click();
-    expect(engine.appearance().theme).toBe('system');
+    expect(engine.appearance().theme).toBe('violet'); // the colour stays; only light/dark follows the device
+    expect(engine.appearance().follow).toBe(true);
     expect(p.querySelector('.tt-follow')!.getAttribute('aria-pressed')).toBe('true');
   });
 

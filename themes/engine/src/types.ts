@@ -122,6 +122,8 @@ export interface Appearance {
   glass?: 'clear' | 'real';
   /** Liquid Glass: a strand of glass joins a button to the menu it opens (an approximation of the kit's neck; off by default) */
   neck?: boolean;
+  /** Follow the device's light/dark setting while keeping the chosen colour: the palette's light or dark twin is worn (unlike theme "system", which swaps in the default colours) */
+  follow?: boolean;
   wallpaper?: boolean;
   wallpaperDarkness?: number;
   wallpaperCustom?: boolean;

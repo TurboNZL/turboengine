@@ -2,7 +2,7 @@ import { getEngine } from './index.ts';
 import type { Picker, ThemeOption } from './picker.ts';
 import type { Appearance } from './types.ts';
 import { enhanceSelects } from './select.ts';
-import { effectiveUi } from './device.ts';
+import { effectiveUi, prefersDark } from './device.ts';
 import { resolveTheme, themeStyle } from './theme.ts';
 
 /**
@@ -404,8 +404,9 @@ export class TurboThemesPicker extends Base {
     for (const t of ['dark', 'light'] as const) sw.append(el('span', { class: tone === t ? 'tt-on' : '' }, icon(t === 'dark' ? 'moon' : 'sun'), t === 'dark' ? 'Dark' : 'Light'));
     sw.addEventListener('click', flip);
     const follow = el('button', { class: 'tt-follow', type: 'button', textContent: "Follow my device's light or dark" });
-    follow.setAttribute('aria-pressed', String(cur.theme === 'system'));
-    follow.addEventListener('click', () => this.changed({ theme: 'system' }));
+    follow.setAttribute('aria-pressed', String(!!cur.follow || cur.theme === 'system'));
+    // keeps the chosen colour and only follows light/dark (it used to switch to the default colours, which people read as a bug)
+    follow.addEventListener('click', () => this.changed({ follow: !(cur.follow || cur.theme === 'system'), ...(cur.theme === 'system' ? { theme: all.find((t) => t.dark === prefersDark() && t.colors)?.id ?? cur.theme } : {}) }));
     const wrap = el('div', { class: 'tt-swatches', role: 'radiogroup' });
     wrap.setAttribute('aria-label', 'Colours');
     wrap.addEventListener('mouseleave', () => this.setHover({ theme: null }));

@@ -1,14 +1,24 @@
 import type { Appearance } from './types.ts';
-import { config, isUiStyle } from './catalog.ts';
-import { effectiveUi } from './device.ts';
+import { config, counterpartOf, getPalette, isUiStyle } from './catalog.ts';
+import { effectiveUi, prefersDark } from './device.ts';
 import { applyTheme } from './theme.ts';
 import { applyWallpaper } from './wallpaper.ts';
 import { syncEffects } from './effects/index.ts';
 import { ensureFonts } from './fonts.ts';
 
 /** Applies the whole look (colour palette, UI style, glass, wallpaper) to the page. Cheap enough to call on every change. */
+/** With "follow my device" on, the chosen colour's light or dark twin that matches the device (the colour itself stays). */
+export function followedTheme(a: Appearance): string {
+  if (!a.follow || a.theme === 'system' || a.theme === 'auto') return a.theme;
+  const own = getPalette(a.theme), twin = counterpartOf(a.theme);
+  const want = prefersDark();
+  if (own && own.dark === want) return a.theme;
+  const t = twin ? getPalette(twin) : undefined;
+  return t && t.dark === want ? twin! : a.theme;
+}
+
 export function applyAppearance(a: Appearance) {
-  applyTheme(a.theme);
+  applyTheme(followedTheme(a));
   const root = document.documentElement;
   const d = config().defaults;
   const ui = effectiveUi(a.ui);
@@ -36,6 +46,6 @@ export function watchSystemTheme(get: () => Appearance) {
   watching = true;
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
     const a = get();
-    if (a.theme === 'system' || a.theme === 'auto') applyAppearance(a);
+    if (a.theme === 'system' || a.theme === 'auto' || a.follow) applyAppearance(a);
   });
 }
