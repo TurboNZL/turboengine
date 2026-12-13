@@ -175,7 +175,7 @@ export function enhanceSelect(sel: HTMLSelectElement): void {
     query = '';
     search = list.filter((r) => !r.heading).length > SEARCH_FROM ? el('input', { class: 'input ts-search', type: 'text', placeholder: 'Search…', 'aria-label': 'Search the list', autocomplete: 'off', spellcheck: 'false' }) : null;
     // inside the floating picker the list must sit above the picker's own panel
-    menu = el('div', { class: `bt-menu themed-select-menu tk-pop${sel.closest('turbo-themes-picker') ? ' ts-in-picker' : ''}`, role: 'listbox', 'aria-label': sel.getAttribute('aria-label') ?? undefined }, search ? el('div', { class: 'ts-searchbox' }, search) : null, el('div', { class: 'ts-list' }));
+    menu = el('div', { class: `bt-menu bt-popover themed-select-menu tk-pop${sel.closest('turbo-themes-picker') ? ' ts-in-picker' : ''}`, role: 'listbox', 'aria-label': sel.getAttribute('aria-label') ?? undefined }, search ? el('div', { class: 'ts-searchbox' }, search) : null, el('div', { class: 'ts-list' }));
     menu.addEventListener('keydown', key);
     search?.addEventListener('input', () => { query = search!.value; draw(); });
     document.body.append(menu);
