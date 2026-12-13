@@ -20,6 +20,8 @@ export interface FeedbackOptions {
   /** Extra facts about how the app looks right now (look, colours, size); stored with the notes of each page. */
   context?: () => Record<string, string>;
   storageKey?: string;
+  /** Called when Discard is pressed with no marks: the toolbar has nothing to throw away, so the app closes it (switches it off). */
+  onClose?: () => void;
 }
 
 const css = `
@@ -230,7 +232,7 @@ export function createFeedback(o: FeedbackOptions) {
     b('Undo', false, () => { const i = session.marks.map((m) => m.page).lastIndexOf(page()); if (i < 0) return; session.marks.splice(i, 1); save(); redraw(); });
     bar.append(el('span', 'fb-count', `${count()} mark${count() === 1 ? '' : 's'}`));
     b('Send', false, () => void send());
-    b('Discard', false, () => { if (!count() || confirm('Throw away this feedback draft?')) { stopOverlay(); session = emptySession(o.app); save(); redraw(); } });
+    b('Discard', false, () => { if (!count() && !session.general?.trim() && o.onClose) { stopOverlay(); o.onClose(); return; } if (!count() || confirm('Throw away this feedback draft?')) { stopOverlay(); session = emptySession(o.app); save(); redraw(); } });
   }
 
   // pressing the toolbar must not count as a press outside the page's own menus and popovers (they listen on the window and would close before you can pick them): by then the toolbar's own handlers have run, so the press stops at the document

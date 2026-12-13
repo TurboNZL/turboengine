@@ -8450,6 +8450,8 @@ function enhanceSelects(root2 = document) {
 var SECTIONS = ["ui", "theme", "wallpaper", "updates"];
 var W = 760;
 var H = 430;
+var PW = 340;
+var PH = 680;
 var COVERS = ["#6d28d9", "#0e7490", "#b45309", "#be185d"];
 var STYLE_ID2 = "turbothemes-picker-css";
 var CSS3 = `
@@ -8461,6 +8463,13 @@ turbo-themes-picker .tt-view { position: sticky; top: 0; z-index: 1; align-self:
 @container (min-width: 44rem) {
   turbo-themes-picker .tt-main.tt-has-preview { grid-template-columns: minmax(0, 1fr) minmax(0, 25rem); gap: 1.5rem; }
   turbo-themes-picker .tt-main.tt-has-preview > .tt-view { order: 2; top: 0.75rem; max-width: none; padding: 0; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+@container (max-width: 43.99rem) {
+  turbo-themes-picker .tt-main.tt-has-preview { grid-template-columns: minmax(0, 1fr) 8.75rem; gap: 0.75rem; align-items: start; }
+  turbo-themes-picker .tt-main.tt-has-preview > .tt-view { order: 2; top: 0.5rem; max-width: none; padding: 0; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  turbo-themes-picker .tt-main.tt-has-preview .tt-about { font-size: 0.6875rem; min-height: 0; }
+  turbo-themes-picker .tt-main.tt-has-preview { --tt-pad: 0.35rem; }
+  turbo-themes-picker .tt-main.tt-has-preview .tt-tile { padding-left: 0.3rem; padding-right: 0.3rem; font-size: 0.8125rem; min-width: 0; }
 }
 turbo-themes-picker .tt-frame-box { width: 100%; overflow: hidden; border-radius: var(--radius, 8px); }
 turbo-themes-picker .tt-frame-box > iframe { display: block; border: 0; pointer-events: none; transform-origin: 0 0; }
@@ -8518,6 +8527,10 @@ html, body { margin: 0; background: transparent; }
 .tt-mock .m-head { display: flex; align-items: center; justify-content: space-between; }
 .tt-mock h2 { margin: 0; font-size: 20px; font-weight: 700; }
 .tt-mock .m-btns { display: flex; gap: 6px; }
+.tt-mock.tt-tall { width: ${PW}px; height: ${PH}px; }
+.tt-mock .m-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tt-mock .m-tabs { flex: none; display: flex; justify-content: space-around; padding: 8px 6px 14px; position: static; }
+.tt-mock .m-tabs .bt-tab { font-size: 13px; padding: 6px 8px; }
 .tt-mock .m-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .tt-mock .m-cover { aspect-ratio: 5 / 3; border-radius: var(--radius); }
 .tt-mock .m-cap { margin-top: 6px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -8718,13 +8731,29 @@ var TurboThemesPicker = class extends Base {
       d.head.insertBefore(c, own);
     });
   }
+  shape = "wide";
+  wantShape() {
+    return this.clientWidth > 0 && this.clientWidth < 704 ? "tall" : "wide";
+  }
   fit() {
     const f = this.frame;
     const box = f?.parentElement;
     if (!f || !box) return;
-    const scale = Math.min(1, Math.max(0.3, (box.clientWidth || W * 0.4) / W));
+    const want = this.wantShape();
+    if (want !== this.shape) {
+      this.shape = want;
+      const d = f.contentDocument;
+      if (d?.body) {
+        d.body.replaceChildren(this.mock(d));
+        this.drawPreview();
+      }
+    }
+    const tall = this.shape === "tall", w = tall ? PW : W, h = tall ? PH : H;
+    f.style.width = `${w}px`;
+    f.style.height = `${h}px`;
+    const scale = Math.min(1, Math.max(0.2, (box.clientWidth || w * 0.4) / w));
     f.style.transform = `scale(${scale})`;
-    box.style.height = `${Math.round(H * scale)}px`;
+    box.style.height = `${Math.round(h * scale)}px`;
   }
   /** What the preview shows: the choice under the pointer, else the kept one. Hover changes only the preview, never the page. */
   drawPreview() {
@@ -8759,6 +8788,7 @@ var TurboThemesPicker = class extends Base {
   }
   /** A small generic app: a top bar, a list of pages, tiles, a card of rows, a menu and a bar with a slider. It names no app. */
   mock(d) {
+    if (this.shape === "tall") return this.mockTall(d);
     const m = (tag, cls = "", text) => {
       const n = d.createElement(tag);
       if (cls) n.className = cls;
@@ -8812,6 +8842,46 @@ var TurboThemesPicker = class extends Base {
     bar.append(art, now, range, m("span", "btn btn-accent", "Pause"));
     const root2 = m("div", "tt-mock");
     root2.append(top, mid, bar);
+    return root2;
+  }
+  /** The same generic app as a phone: a top bar, a heading, tiles and a card of rows, and a bottom tab bar. */
+  mockTall(d) {
+    const m = (tag, cls = "", text) => {
+      const n = d.createElement(tag);
+      if (cls) n.className = cls;
+      if (text) n.textContent = text;
+      return n;
+    };
+    const top = m("div", "bt-top m-top");
+    top.append(m("span", "m-name", "App"), m("div", "input m-search", "Search"));
+    const head = m("div", "m-head");
+    head.append(m("h2", "", "Library"), m("span", "btn btn-accent", "Open"));
+    const grid = m("div", "m-grid m-grid-2");
+    ["First", "Second", "Third", "Fourth"].forEach((t, i) => {
+      const cover = m("div", "m-cover");
+      cover.style.background = `linear-gradient(135deg, ${COVERS[i]}, ${COVERS[(i + 1) % 4]}99)`;
+      const c = m("div");
+      c.append(cover, m("div", "m-cap", t));
+      grid.append(c);
+    });
+    const card = m("div", "card");
+    [["First item", "A short note", "9.4"], ["Second item", "Another note", "8.7"], ["Third item", "One more", "8.1"]].forEach(([t, s, n], i) => {
+      const text = m("div", "m-grow");
+      text.append(m("div", "", t), m("div", "m-small", s));
+      const row = m("div", i === 0 ? "bt-row bt-row-current" : "bt-row");
+      row.append(text, m("span", "m-num", n));
+      card.append(row);
+    });
+    const body = m("div", "m-body");
+    body.append(head, grid, card);
+    const bar = m("div", "bt-tabbar bt-shell m-tabs");
+    ["Home", "Library", "Explore", "Stats"].forEach((p, i) => {
+      const n = m("span", "bt-tab", p);
+      if (i === 1) n.setAttribute("aria-current", "page");
+      bar.append(n);
+    });
+    const root2 = m("div", "tt-mock tt-tall");
+    root2.append(top, body, bar);
     return root2;
   }
   // ---- the choices -------------------------------------------------------------------------------------------------------------------

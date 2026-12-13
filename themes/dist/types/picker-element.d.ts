@@ -27,6 +27,8 @@ export declare class TurboThemesPicker extends Base {
     private startFrame;
     /** The iframe gets a copy of every stylesheet of the page (but the picker's own), so the mock wears the real look. */
     private copyStyles;
+    private shape;
+    private wantShape;
     private fit;
     /** What the preview shows: the choice under the pointer, else the kept one. Hover changes only the preview, never the page. */
     private drawPreview;
@@ -34,6 +36,8 @@ export declare class TurboThemesPicker extends Base {
     private setHover;
     /** A small generic app: a top bar, a list of pages, tiles, a card of rows, a menu and a bar with a slider. It names no app. */
     private mock;
+    /** The same generic app as a phone: a top bar, a heading, tiles and a card of rows, and a bottom tab bar. */
+    private mockTall;
     private section;
     private tile;
     private lookSection;
