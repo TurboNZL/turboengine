@@ -1,14 +1,14 @@
 {
   "apiVersion": 2,
-  "hash": "1md1nmrh697",
-  "built": "2026-12-13T07:28:21.331Z",
+  "hash": "qupu5jyeou",
+  "built": "2026-12-14T16:27:40.359Z",
   "files": {
     "catalog": "themes.json",
     "css": "themes.css"
   },
   "effects": {
     "file": "effects.js",
-    "hash": "fd4x5khvf9",
+    "hash": "1qkig0oukfa",
     "api": 1
   }
 }
