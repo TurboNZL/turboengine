@@ -4,9 +4,9 @@ This repo is the main framework for TurboNZL apps, delivered as a reference and 
 
 ## TurboSuite rules (owner, 2026-12-14; every app follows these)
 - **Dates:** "1 Mar 2026" wherever people read them, "2026/03/01" in the backend.
-- **App versions:** `2026.MM.Patch`, year and month of the build, then a patch number. It is time-based on purpose: a session cannot judge what counts as a major update, and natural time can. A Kubuntu `.deb` install shows `turbomusic-2026` and drops what follows the dots, which suits it. (The pipeline today writes the month without a leading zero, `vYYYY.M.N`; whether the owner wants `03` is still to be asked.)
+- **App versions:** `2026.M.Patch`, year and month of the build with no leading zero (`2026.3.4`, not `2026.03.4`; owner confirmed 2026-12-14), then a patch number. It is time-based on purpose: a session cannot judge what counts as a major update, and natural time can. A Kubuntu `.deb` install shows `turbomusic-2026` and drops what follows the dots, which suits it. The release pipeline writes it as `vYYYY.M.N`.
 - **Plugin versions** are semantic (`1.2.0`).
-- **Android app ids:** `turbonzl.{appname}.android`, signed with an engine signing key from this repository where possible. An app that changes its id makes users reinstall and lose local data, so ask the owner before moving an existing app.
+- **Android app ids:** `turbonzl.{appname}.android`, signed with the TurboSuite key kept in this repository (`signing/README.md`: encrypted file, one passphrase secret per app; the owner makes it once with `scripts/make-android-key.sh`). An app that changes its id makes users reinstall and lose local data, so ask the owner before moving an existing app.
 - **Commits:** sessions working on an app edit and commit locally, and push at handoff time.
 - **Visual parity** is one of the engine's main goals: an app that starts with or moves to the engine uses its styling hooks (`.btn .card .bt-*`, the theme tokens), not its own look.
 - **Promote to a module:** when an app builds a feature that could be app-agnostic, ask the owner whether it should become an engine module. Each module lists the apps that depend on it, and that list can be pulled from each app's `.turboengine.json`.

@@ -11,6 +11,22 @@ import { incompatibility, isOn, manifestProblems, parseSource, sourceLabel, type
 import { listenDebug } from './debug.ts';
 // the app's own facts (built-in plugins, its name and look, the shared UI): plugins/host.ts is not part of the engine module
 import { APP, BUILT_IN, SOURCE_EXAMPLE, UI } from './host.ts';
+import * as hostModule from './host.ts';
+
+/**
+ * Optional, from host.ts (`export const CODE_STORE`): where a downloaded plugin's code is kept when the page may not import a
+ * Blob URL (a browser extension's page, any page with a strict script CSP). `active()` says whether it can be used right now;
+ * when the host has none, or it is not active, the code is kept in localStorage and imported from a Blob URL as before.
+ */
+export interface PluginCodeStore {
+  active(): boolean;
+  /** Keeps the plugin where `url()` can import it; throws with a message for the person when it cannot. */
+  keep(manifest: PluginManifest, code: string): Promise<void>;
+  /** An address `import()` may load; `version` changes with every download (the module cache is per address). */
+  url(id: string, version: string): string;
+  drop(id: string): Promise<void>;
+}
+const codeStore = (): PluginCodeStore | null => { const s = (hostModule as { CODE_STORE?: PluginCodeStore | null }).CODE_STORE; return s && s.active() ? s : null; };
 
 /** A downloaded plugin as kept on this device. Its code is stored separately (it can be large). */
 export interface InstalledPlugin { manifest: PluginManifest; source: PluginSource; installedAt: string }
@@ -72,6 +88,8 @@ export function pluginRows(st: State = usePlugins.getState()): PluginRow[] {
 function toast(text: string) {
   const d = document.createElement('div');
   d.className = 'card bt-panel fixed bottom-24 left-1/2 z-[2147483002] -translate-x-1/2 px-4 py-2 text-sm shadow-lg';
+  // the same place in inline style too, so apps without these utility classes (TurboViewer's plain CSS) still show it at the bottom
+  d.style.cssText = 'position:fixed;bottom:6rem;left:50%;transform:translateX(-50%);z-index:2147483002;padding:.5rem 1rem;font-size:.875rem';
   d.setAttribute('role', 'status'); d.textContent = text;
   document.body.append(d); setTimeout(() => d.remove(), 3500);
 }
@@ -92,9 +110,14 @@ const host: PluginHost = { api: PLUGIN_API, React, ReactDOM, app: APP, debug: { 
 async function loadInstalled(i: InstalledPlugin): Promise<TurboPlugin | null> {
   const id = i.manifest.id;
   const have = usePlugins.getState().loaded[id]; if (have) return have;
-  const code = localStorage.getItem(codeKey(id));
-  if (!code) { bump({ errors: { ...usePlugins.getState().errors, [id]: 'Its code is missing on this device. Remove it and download it again.' } }); return null; }
-  const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+  const store = codeStore();
+  let url: string;
+  if (store) url = store.url(id, i.installedAt);
+  else {
+    const code = localStorage.getItem(codeKey(id));
+    if (!code) { bump({ errors: { ...usePlugins.getState().errors, [id]: 'Its code is missing on this device. Remove it and download it again.' } }); return null; }
+    url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+  }
   try {
     const mod = await import(/* @vite-ignore */ url) as { default?: (h: PluginHost) => TurboPlugin };
     if (typeof mod.default !== 'function') throw new Error('its module has no default export');
@@ -106,7 +129,7 @@ async function loadInstalled(i: InstalledPlugin): Promise<TurboPlugin | null> {
   } catch (e) {
     bump({ errors: { ...usePlugins.getState().errors, [id]: `Could not load: ${(e as Error).message}` } });
     return null;
-  } finally { URL.revokeObjectURL(url); }
+  } finally { if (url.startsWith('blob:')) URL.revokeObjectURL(url); }
 }
 
 /** Makes sure a downloaded plugin's module is loaded (for its page), without switching it on. */
@@ -167,7 +190,9 @@ export async function installPlugin(input: string, opts: { token?: string; trust
   let code: string;
   try { code = (await getText(src.owner, src.repo, at(manifest.entry ?? 'index.js'), opts.token || undefined, src.ref)).text; }
   catch (e) { return { ok: false, message: (e as Error).message }; }
-  try { localStorage.setItem(codeKey(manifest.id), code); } catch { return { ok: false, message: 'There is no room left on this device to keep it.' }; }
+  const store = codeStore();
+  if (store) { try { await store.keep(manifest, code); } catch (e) { return { ok: false, message: (e as Error).message }; } }
+  else { try { localStorage.setItem(codeKey(manifest.id), code); } catch { return { ok: false, message: 'There is no room left on this device to keep it.' }; } }
   stop(manifest.id);
   const st = usePlugins.getState();
   const loaded = { ...st.loaded }; delete loaded[manifest.id];
@@ -183,7 +208,9 @@ export function removePlugin(id: string) {
   const installed = st.installed.filter((i) => i.manifest.id !== id);
   const loaded = { ...st.loaded }; delete loaded[id];
   const saved = { ...st.saved }; delete saved[id];
-  try { localStorage.removeItem(codeKey(id)); } catch { /* gone anyway */ }
+  const store = codeStore();
+  if (store) void store.drop(id).catch(() => undefined);
+  else { try { localStorage.removeItem(codeKey(id)); } catch { /* gone anyway */ } }
   writeJson(INSTALLED_KEY, installed); writeJson(ON_KEY, saved); bump({ installed, loaded, saved });
 }
 
