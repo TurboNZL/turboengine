@@ -1,7 +1,6 @@
 // @vitest-environment happy-dom
-import fs from 'node:fs';
 import path from 'node:path';
-import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { checkPackCss } from '../engine/src/packCss.ts';
 import { isTrusted, parsePackRef } from '../engine/src/pack.ts';
 
@@ -57,11 +56,18 @@ describe('who is trusted, and what an address means', () => {
 });
 
 describe('installing a pack', () => {
-  const dist = path.resolve(import.meta.dirname, '../../themes-more/dist');
+  // a small pack built here from test/fixtures/pack (the real "More looks" pack lives in TurboNZL/turboengine-extras)
+  const fixture = path.resolve(import.meta.dirname, 'fixtures/pack');
+  const built: Record<string, string> = {};
   const files: Record<string, string> = {};
+  beforeAll(async () => {
+    const { buildThemes } = await import('../scripts/lib/themes.mjs');
+    const b = await buildThemes({ dir: fixture, pack: true });
+    built['themes.json'] = b.catalogText; built['themes.css'] = b.css; built['manifest.json'] = JSON.stringify(b.manifest, null, 2) + '\n';
+  });
   beforeEach(() => {
     localStorage.clear(); document.head.innerHTML = '';
-    for (const f of ['manifest.json', 'themes.json', 'themes.css']) files[f] = fs.readFileSync(path.join(dist, f), 'utf8');
+    Object.assign(files, built);
     vi.stubGlobal('fetch', async (url: string) => {
       const m = /raw\.githubusercontent\.com\/([^/]+\/[^/]+)\/[^/]+\/(.+)\/([^/]+)$/.exec(url);
       const name = m?.[3] ?? '';
@@ -75,12 +81,12 @@ describe('installing a pack', () => {
     const engine = await launch();
     const t = await import('../engine/src/index.ts');
     const before = t.listStyles().length;
-    const r = await engine.packs.add('TurboNZL/turboengine/themes-more/dist');
+    const r = await engine.packs.add('TurboNZL/turboengine-extras/themes-more/dist');
     expect(r.ok, r.message).toBe(true);
     expect(r.message).toMatch(/trusted/);
-    expect(t.listStyles().length).toBeGreaterThan(before + 20);
+    expect(t.listStyles().length).toBeGreaterThan(before);
     expect(t.listStyles().some((s) => s.id === 'win11')).toBe(true);
-    expect(engine.packs.list()[0]).toMatchObject({ repo: 'TurboNZL/turboengine', trusted: true });
+    expect(engine.packs.list()[0]).toMatchObject({ repo: 'TurboNZL/turboengine-extras', trusted: true });
     expect(document.getElementById('turbothemes-packs-css')?.textContent).toMatch(/data-ui="?win11/);
     engine.apply({ theme: 'nord', ui: 'win11' });
     expect(document.documentElement.dataset.ui).toBe('win11');
@@ -89,7 +95,7 @@ describe('installing a pack', () => {
     const again = await launch();
     expect(again.packs.list().length).toBe(1);
     expect((await import('../engine/src/index.ts')).listStyles().some((s) => s.id === 'win11')).toBe(true);
-    expect(again.packs.remove('turbonzl/TurboEngine')).toBe(true);
+    expect(again.packs.remove('turbonzl/TurboEngine-Extras')).toBe(true);
     expect((await import('../engine/src/index.ts')).listStyles().some((s) => s.id === 'win11')).toBe(false);
     expect(document.getElementById('turbothemes-packs-css')).toBeNull();
   });
@@ -105,14 +111,14 @@ describe('installing a pack', () => {
   it('refuses a pack whose files were changed after it was built, and one that clashes with built-in ids', async () => {
     const engine = await launch();
     files['themes.css'] += '/* tampered */';
-    expect((await engine.packs.add('TurboNZL/turboengine/themes-more/dist')).message).toMatch(/checksum/);
-    files['themes.css'] = fs.readFileSync(path.join(dist, 'themes.css'), 'utf8');
+    expect((await engine.packs.add('TurboNZL/turboengine-extras/themes-more/dist')).message).toMatch(/checksum/);
+    files['themes.css'] = built['themes.css'];
     const builtin = (await import('virtual:builtin')).default;
-    const cat = JSON.parse(files['themes.json']); cat.palettes[0].id = builtin.catalog.palettes[0].id;
+    const cat = JSON.parse(files['themes.json']); cat.palettes[cat.palettes.length - 1].id = builtin.catalog.palettes[0].id; // not the pack's default colours
     const { hashText } = await import('../engine/src/hash.ts');
     files['themes.json'] = JSON.stringify(cat);
     const man = JSON.parse(files['manifest.json']); man.hash = hashText(files['themes.json'] + '\n' + files['themes.css']); files['manifest.json'] = JSON.stringify(man);
-    const r = await engine.packs.add('TurboNZL/turboengine/themes-more/dist');
+    const r = await engine.packs.add('TurboNZL/turboengine-extras/themes-more/dist');
     expect(r.ok).toBe(false);
     expect(r.message).toMatch(/already exist/);
   });

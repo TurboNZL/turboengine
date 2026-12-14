@@ -23,7 +23,7 @@ One look for all of the owner's apps (TurboNZL, GitHub). Two halves, on purpose:
 | Engine vs theme | A new scripted effect, a new hook class in `base.css`, or a new theme.json field needs an engine release (and maybe an `API_VERSION` bump). Everything else is a theme change. |
 
 ## The open pack (DELETED 2026-12-08)
-`../themes-open/` was a generated, stripped-down copy of this package for apps that are sold (no brand names or trade dress; see its README). It is built by this package's scripts with `TURBOTHEMES_SRC=../themes-open`. A new theme here is not in the open pack unless `themes-open/make.py` lists it.
+`themes-open/` (a stripped-down pack for apps that are sold) is gone, and since 2026-12-14 so is its build workflow. Extra looks (`themes-more`) live in `TurboNZL/turboengine-extras`, built there with `scripts/build-pack.mjs`; `pnpm build:pack <folder>` builds any pack folder.
 
 ## Layout
 ```

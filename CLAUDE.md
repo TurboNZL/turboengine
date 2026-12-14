@@ -2,6 +2,18 @@
 
 This repo is the main framework for TurboNZL apps, delivered as a reference and template, not a library. Keep it that way. Its concepts began in TurboMusic; the engine is now the common source and no app is privileged over another.
 
+## TurboSuite rules (owner, 2026-12-14; every app follows these)
+- **Dates:** "1 Mar 2026" wherever people read them, "2026/03/01" in the backend.
+- **App versions:** `2026.MM.Patch`, year and month of the build, then a patch number. It is time-based on purpose: a session cannot judge what counts as a major update, and natural time can. A Kubuntu `.deb` install shows `turbomusic-2026` and drops what follows the dots, which suits it. (The pipeline today writes the month without a leading zero, `vYYYY.M.N`; whether the owner wants `03` is still to be asked.)
+- **Plugin versions** are semantic (`1.2.0`).
+- **Android app ids:** `turbonzl.{appname}.android`, signed with an engine signing key from this repository where possible. An app that changes its id makes users reinstall and lose local data, so ask the owner before moving an existing app.
+- **Commits:** sessions working on an app edit and commit locally, and push at handoff time.
+- **Visual parity** is one of the engine's main goals: an app that starts with or moves to the engine uses its styling hooks (`.btn .card .bt-*`, the theme tokens), not its own look.
+- **Promote to a module:** when an app builds a feature that could be app-agnostic, ask the owner whether it should become an engine module. Each module lists the apps that depend on it, and that list can be pulled from each app's `.turboengine.json`.
+- **Docs flow in:** documentation of app-specific work (such as taking a module into TurboMusic) is pulled INTO the engine by workflows, so the engine never falls behind.
+- **Pairing:** P2P device pairing follows TurboViewer's model; server-linked pairing follows TurboMusic's model and its popup, once each app has finished the changes the owner listed for it.
+- **Fixing engine features:** when an app needs to fix a feature that belongs to the engine, the fix is made app-agnostic here, while the feature still feels part of the app.
+
 ## Principles
 1. **Code that works beats code that is general.** Modules are copies of files that already run in a real app (TurboMusic first). Do not rewrite them into abstractions; do not add configuration nobody has needed. Provenance goes in `module.json` (`source.repo`, `source.ref`).
 2. **Apps pin, they do not track.** An app records `.turboengine.json` (`engine.ref`, the modules it uses, `moved` paths). Upgrading is a deliberate act: run `node scripts/engine-diff.mjs <app> --show`, port what is wanted, update `ref`.
@@ -65,7 +77,7 @@ New apps without pull requests use the direct-push variant (see "Pull requests")
 ## Themes: six looks, ten swatches (renamed 2026-12-13)
 `themes/` is the default set: six looks named as people see them, with the same ids: Liquid Glass (`liquid`, the default), Play (`play`), Jam (`jam`), Groove (`groove`), Wired (`wired`), Expressive (`expressive`), and ten colour swatches shown without text. The old ids `ytmusic`, `spotify`, `zune`, `holo` are only a shim (`legacyUi` in `themes/engine/src/device.ts`) so saved settings keep working; never write them in new code. The rule from "Naming" applies: when a look is renamed, the folder, the id, the selectors, the tests and the docs change with it.
 
-**No app and no session may hardcode an extras pack.** Nothing in this repository, in the modules or in an app that uses turbothemes may name, bundle, auto-add, seed or "recommend" the `turboengine-extras` / `themes-more` pack: no constant, no default, no button that installs it, no example that names it, no first-run step. Extra looks are something the user installs by typing a repository into the "Extra looks" field (`engine.packs.add(userInput)`), and nothing else. If an app needs a look, it goes in `themes/themes/` here. A session that finds such a reference removes it and says so. (`themes-more/` in this repo is a legacy copy kept for old installs; do not edit it and do not point anything at it.)
+**No app and no session may hardcode an extras pack.** Nothing in this repository, in the modules or in an app that uses turbothemes may name, bundle, auto-add, seed or "recommend" the `turboengine-extras` / `themes-more` pack: no constant, no default, no button that installs it, no example that names it, no first-run step. Extra looks are something the user installs by typing a repository into the "Extra looks" field (`engine.packs.add(userInput)`), and nothing else. If an app needs a look, it goes in `themes/themes/` here. A session that finds such a reference removes it and says so. (The extra looks, `themes-more/`, live only in `TurboNZL/turboengine-extras` since 2026-12-14 and are built there with this repo's `themes/scripts/build-pack.mjs`; this repo has no copy.)
 
 ## Not here
 App domain code (a music library, a budget) belongs in the app.
