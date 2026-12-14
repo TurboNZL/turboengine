@@ -199,6 +199,12 @@ export async function installPlugin(input: string, opts: { token?: string; trust
   const installed = [...st.installed.filter((i) => i.manifest.id !== manifest.id), { manifest, source: src, installedAt: new Date().toISOString() }];
   writeJson(INSTALLED_KEY, installed); bump({ installed, loaded });
   const why = incompatibility(manifest.api);
+  // a plugin that was switched on runs the version just downloaded at once (the old one was stopped above)
+  if (!why && isOn(st.saved, manifest.id, false)) {
+    const p = await loadInstalled(installed[installed.length - 1]);
+    if (p) start(p);
+    return { ok: true, id: manifest.id, message: `Downloaded ${manifest.name} ${manifest.version} and restarted it.` };
+  }
   return { ok: true, id: manifest.id, message: why ? `Downloaded ${manifest.name}, but it cannot be switched on: ${why}` : `Downloaded ${manifest.name} ${manifest.version}. Switch it on below.` };
 }
 
