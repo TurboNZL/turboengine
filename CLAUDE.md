@@ -91,3 +91,6 @@ Plugins (2026-12-14): `modules/plugins` is the plugin system (Settings > Plugins
 
 Picker (2026-12-12): the Clear/Real glass switch shows on Liquid Glass only and is honoured there (Real by default); Expressive keeps its reference version.
 
+
+## Sync between devices (owner, 2026-12-15)
+`p2p-sync` (from TurboViewer) is opt in, and it is the standard for P2P sync in engine apps: an app that syncs device to device takes it rather than inventing its own. `device-pairing` stays the server-linked one (TurboMusic's code).

@@ -1,0 +1,19 @@
+{
+  "name": "p2p-sync",
+  "title": "P2P sync on the local network",
+  "optional": true,
+  "standard": "The standard for device-to-device sync in engine apps (no server). Server-linked apps use device-pairing instead.",
+  "summary": "Two devices on the same Wi-Fi swap their data sealed with a fresh 12-character code: ask/accept pairing, UDP and /24 discovery, QR link, AES-GCM payload, and a list of paired devices with Sync now and Forget.",
+  "source": { "repo": "TurboNZL/turboviewer", "ref": "424b516b6aac34454424ea3147f896ea2be68216" },
+  "requires": [],
+  "usedBy": ["turboviewer"],
+  "files": [
+    "apps/web/src/lib/p2pSync.ts",
+    "apps/web/test/p2pSync.test.ts"
+  ],
+  "examples": [
+    "apps/android/app/src/main/java/app/example/android/LanSync.java",
+    "apps/android/app/src/main/java/app/example/android/LanClient.java",
+    "apps/android/app/src/main/java/app/example/android/Policy.java"
+  ]
+}
