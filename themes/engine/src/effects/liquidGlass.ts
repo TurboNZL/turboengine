@@ -27,7 +27,8 @@ import { options } from './host.ts';
 const NS = 'http://www.w3.org/2000/svg';
 
 /** Floating chrome that is glass in Apple's design: the navigation layer, menus, dialogs and the controls in the bars. */
-const TARGETS = '.bt-side, .bt-player, .bt-tabbar, .bt-menu, .bt-window';
+// .bt-glasspanel: any panel an app wants in the dock's glass (lens and fill), without the bars' moving rim light
+const TARGETS = '.bt-side, .bt-player, .bt-tabbar, .bt-menu, .bt-window, .bt-glasspanel';
 /** Elements that animate their lens when they appear (they get a filter of their own). */
 const MATERIALIZE = '.bt-menu, .bt-window';
 

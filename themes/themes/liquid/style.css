@@ -96,7 +96,7 @@ html[data-ui="liquid"][data-mode="light"]:not([data-wallpaper="on"]) body {
     radial-gradient(40rem 30rem at 30% 60%, hsl(var(--good) / 0.16), transparent 60%);
 }
 /* ---- glass surfaces: sidebar, player, tab bar, menus, dialogs ---- */
-:is(html, div)[data-ui="liquid"] .bt-side, :is(html, div)[data-ui="liquid"] .bt-player, :is(html, div)[data-ui="liquid"] .bt-tabbar, :is(html, div)[data-ui="liquid"] .bt-menu, :is(html, div)[data-ui="liquid"] .bt-window {
+:is(html, div)[data-ui="liquid"] .bt-side, :is(html, div)[data-ui="liquid"] .bt-player, :is(html, div)[data-ui="liquid"] .bt-tabbar, :is(html, div)[data-ui="liquid"] .bt-menu, :is(html, div)[data-ui="liquid"] .bt-window, :is(html, div)[data-ui="liquid"] .bt-glasspanel {
   background: var(--lg-spec, none) center / 100% 100% no-repeat, var(--lg-sheen), var(--lg-fill);
   -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
   backdrop-filter: blur(var(--lg-blur)) var(--lg-filter, saturate(1)) saturate(var(--lg-sat)) brightness(var(--lg-bright));
@@ -206,7 +206,7 @@ html[data-ui="liquid"][data-mode="light"]:not([data-wallpaper="on"]) body {
 html[data-ui="liquid"] ::selection { background: hsl(var(--accent) / 0.4); }
 @media (prefers-reduced-transparency: reduce) {
   [data-ui="liquid"] { --lg-fill: hsl(var(--surface) / 0.96); --lg-fill-strong: hsl(var(--surface)); --lg-sheen: none; --card-bg: hsl(var(--surface)); }
-  :is(html, div)[data-ui="liquid"] .bt-side, :is(html, div)[data-ui="liquid"] .bt-player, :is(html, div)[data-ui="liquid"] .bt-tabbar, :is(html, div)[data-ui="liquid"] .bt-menu, :is(html, div)[data-ui="liquid"] .bt-window, :is(html, div)[data-ui="liquid"] .btn, :is(html, div)[data-ui="liquid"] .card, :is(html, div)[data-ui="liquid"] .bt-top .input, :is(html, div)[data-ui="liquid"] .bt-backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  :is(html, div)[data-ui="liquid"] .bt-side, :is(html, div)[data-ui="liquid"] .bt-player, :is(html, div)[data-ui="liquid"] .bt-tabbar, :is(html, div)[data-ui="liquid"] .bt-menu, :is(html, div)[data-ui="liquid"] .bt-window, :is(html, div)[data-ui="liquid"] .bt-glasspanel, :is(html, div)[data-ui="liquid"] .btn, :is(html, div)[data-ui="liquid"] .card, :is(html, div)[data-ui="liquid"] .bt-top .input, :is(html, div)[data-ui="liquid"] .bt-backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 [data-ui="liquid"] { --player-in: lg-bar-in 420ms var(--ease) both; --player-out: lg-bar-out 260ms cubic-bezier(0.5, 0, 0.75, 0) both; --player-ms: 260ms; --pop-out: lg-menu-out 200ms cubic-bezier(0.5, 0, 0.75, 0) both; --pop-ms: 200ms; }
 [data-ui="liquid"] { --page-in: bt-page-glass 340ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
