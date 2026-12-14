@@ -644,3 +644,6 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 [data-ui="expressive"] .bt-sortctl.bt-sortctl > .bt-select[aria-expanded="true"] { border-radius: var(--ex-outer) 6px 6px var(--ex-outer) !important; }
 /* a shape change never moves the buttons beside it: pressed and open buttons do not scale inside a group */
 [data-ui="expressive"] .bt-btngroup > :is(.btn, .bt-select):is(:active, [aria-expanded="true"], [data-open]) { transform: none !important; }
+
+/* artist pictures take the shape of the tile they sit in (a soft squircle), not a circle inside it */
+[data-ui="expressive"] .bt-cover[data-kind="artist"] { border-radius: 28% !important; }
