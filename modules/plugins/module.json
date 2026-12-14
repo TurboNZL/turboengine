@@ -1,0 +1,16 @@
+{
+  "name": "plugins",
+  "title": "Plugins: download, switch on and open plugin pages from Settings",
+  "optional": true,
+  "summary": "A Plugins tab in Settings: a downloader (Author/Repo/Folder, like theme packs), a featured list from the app's repository, an On/Off switch and a page per plugin. Plugins get the app's React, themed Section/Select, the app's name and look, a preview address in another look, and the app's debug breadcrumbs. App-specific facts live in the app's own plugins/host.ts.",
+  "source": { "repo": "TurboNZL/turbomusic", "ref": "5807032cd9fb3b6df0fd23ede14a8e840a239a8e" },
+  "files": [
+    "apps/web/src/plugins/api.ts",
+    "apps/web/src/plugins/pluginsPure.ts",
+    "apps/web/src/plugins/github.ts",
+    "apps/web/src/plugins/registry.ts",
+    "apps/web/src/plugins/debug.ts",
+    "apps/web/src/components/PluginsTab.tsx",
+    "apps/web/test/plugins.test.ts"
+  ]
+}

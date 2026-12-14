@@ -16,3 +16,6 @@ Draw on the running app, drop numbered pins with a note, and send the session to
 ## Gotchas (2026-12-08)
 - Pen strokes used to live only on the input canvas, so Undo/Discard changed the saved marks but the drawing stayed visible, and strokes vanished when drawing stopped. A persistent `fb-view` canvas now paints saved strokes and element outlines; the input canvas is wiped after each stroke. Use `redraw()` after any change to marks.
 - **Select** mode: hover outlines the element under the pointer, a click saves an `element` mark (rect, a short selector like `h1#t`, and a note) and swallows the click so the app does not react. Esc leaves the mode.
+
+## TurboMusic (2026-12-14)
+TurboMusic no longer builds this toolbar in: it downloads it as a plugin through the `plugins` module (see TurboMusic's `docs/development/PLUGINS.md`). That plugin version adds an owner mark beside the session's own mark in `notes.md` (`3. ✅ [owner: not done] text`); a coding session that finds an owner mark that differs from its own reassesses its own mark and leaves the owner's alone.

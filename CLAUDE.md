@@ -75,5 +75,7 @@ App domain code (a music library, a budget) belongs in the app.
 
 `modules/diagnostics-recipe` (from TurboViewer, 2026-12-12) pairs with it: an opt-in report whose measurements are a JSON recipe in the app's public repo, so a session can ask a device a new question without a build. Data only, never code; no page text in a report. See its `MODULE.md`.
 
+Plugins (2026-12-14): `modules/plugins` is the plugin system (Settings > Plugins: downloader, featured list, a page per plugin, `PLUGIN_API` 2). Everything app-specific (built-in plugins, where the featured list lives, the app's name and look, an embed/preview address) is in the app's own `plugins/host.ts`, which the module does not copy. Module code names no plugin and no extras repository; featured plugins are listed only in each app's `plugins/store.json`. TurboMusic dropped its built-in feedback toolbar for a downloadable plugin and no longer uses `modules/feedback-toolbar` directly.
+
 Picker (2026-12-12): the Clear/Real glass switch shows on Liquid Glass only and is honoured there (Real by default); Expressive keeps its reference version.
 
