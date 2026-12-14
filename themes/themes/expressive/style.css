@@ -610,8 +610,9 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 [data-ui="expressive"] .btn.bt-add:not(.btn-ghost)::before { content: ''; position: absolute; inset: 0; z-index: -1; background: hsl(var(--accent)); border-radius: 9999px; box-shadow: 0 4px 14px hsl(var(--accent) / 0.3); transition: border-radius var(--ex-eff-ms) var(--ex-eff), box-shadow var(--ex-eff-ms) var(--ex-eff); }
 [data-ui="expressive"] .btn.bt-add:not(.btn-ghost):active::before { border-radius: 8px; }
 [data-ui="expressive"] .btn.bt-add:not(.btn-ghost) > span { display: inline-block; max-width: 6rem; overflow: hidden; white-space: nowrap; transition: max-width var(--ex-def-ms) var(--ex-def), opacity 160ms, margin var(--ex-def-ms) var(--ex-def); }
-[data-ui="expressive"] .btn.bt-add:not(.btn-ghost)[aria-expanded="true"] { padding-inline: 0.8rem !important; min-width: 0; }
-[data-ui="expressive"] .btn.bt-add:not(.btn-ghost)[aria-expanded="true"] > span { max-width: 0; opacity: 0; margin-left: -0.5rem; }
+/* the Add button is a circle (icon only) open or shut, so opening its menu never moves it or its neighbours; only its shape changes */
+[data-ui="expressive"] .btn.bt-add:not(.btn-ghost) { padding-inline: 0 !important; width: 2.5rem; min-width: 2.5rem; height: 2.5rem; justify-content: center; }
+[data-ui="expressive"] .btn.bt-add:not(.btn-ghost) > span { max-width: 0; opacity: 0; margin-left: -0.5rem; }
 [data-ui="expressive"] .btn.bt-add:not(.btn-ghost)[aria-expanded="true"]::before { border-radius: 36%; animation: ex-add-spin 6s linear infinite; }
 @keyframes ex-add-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { [data-ui="expressive"] .btn.bt-add:not(.btn-ghost)[aria-expanded="true"]::before { animation: none; } }
@@ -631,3 +632,15 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 [data-ui="expressive"] input[type="checkbox"] { border-radius: 5px; border: 2px solid hsl(var(--fg) / 0.6); background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 [data-ui="expressive"] input[type="checkbox"]:checked { background: hsl(var(--accent)); border-color: hsl(var(--accent)); border-radius: 8px; }
 [data-ui="expressive"] input[type="checkbox"]:hover:not(:disabled) { border-color: hsl(var(--fg) / 0.9); }
+
+/* Connected groups (not the Triplay, which has its own): the touching corners of a button's neighbours always match that button's
+   own inner corners, while it is hovered, pressed or has its menu open (they used to catch up only after the pointer left). */
+[data-ui="expressive"] .bt-btngroup.bt-btngroup:not(.bt-triplay) > :is(.btn, .bt-select):hover + :is(.btn, .bt-select) { border-top-left-radius: 12px !important; border-bottom-left-radius: 12px !important; }
+[data-ui="expressive"] .bt-btngroup.bt-btngroup:not(.bt-triplay) > :is(.btn, .bt-select):has(+ :is(.btn, .bt-select):hover) { border-top-right-radius: 12px !important; border-bottom-right-radius: 12px !important; }
+[data-ui="expressive"] .bt-btngroup.bt-btngroup:not(.bt-triplay) > :is(.btn, .bt-select):is(:active, [aria-expanded="true"], [data-open]) + :is(.btn, .bt-select) { border-top-left-radius: 6px !important; border-bottom-left-radius: 6px !important; }
+[data-ui="expressive"] .bt-btngroup.bt-btngroup:not(.bt-triplay) > :is(.btn, .bt-select):has(+ :is(.btn, .bt-select):is(:active, [aria-expanded="true"], [data-open])) { border-top-right-radius: 6px !important; border-bottom-right-radius: 6px !important; }
+/* the sort select keeps its outer (left) corners round while hovered or open: only the join changes */
+[data-ui="expressive"] .bt-sortctl.bt-sortctl > .bt-select:hover { border-radius: var(--ex-outer) 12px 12px var(--ex-outer) !important; }
+[data-ui="expressive"] .bt-sortctl.bt-sortctl > .bt-select[aria-expanded="true"] { border-radius: var(--ex-outer) 6px 6px var(--ex-outer) !important; }
+/* a shape change never moves the buttons beside it: pressed and open buttons do not scale inside a group */
+[data-ui="expressive"] .bt-btngroup > :is(.btn, .bt-select):is(:active, [aria-expanded="true"], [data-open]) { transform: none !important; }
