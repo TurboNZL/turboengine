@@ -399,6 +399,10 @@ html[data-ui="expressive"] body { background-color: var(--ex-s0); }
 [data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:last-child { --tp-l: var(--tp-s); }
 [data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:not(:first-child):not(:last-child):is(:hover, :active, [aria-pressed="true"]) { --tp-l: var(--tp-r); --tp-rr: var(--tp-r); }
 [data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:first-child:has(+ .btn:not(:last-child):is(:hover, :active, [aria-pressed="true"])) { --tp-rr: var(--tp-r); }
+/* the app also marks the group (data-mid) while Shuffle is hovered, focused or on: the neighbours follow at once without waiting for :has() */
+[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay[data-mid] > .btn.btn:first-child { --tp-rr: var(--tp-r); }
+[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay[data-mid] > .btn.btn:not(:first-child):not(:last-child) { --tp-l: var(--tp-r); --tp-rr: var(--tp-r); }
+[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay[data-mid] > .btn.btn:last-child { --tp-l: var(--tp-r); }
 [data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:not(:first-child):not(:last-child):is(:hover, :active, [aria-pressed="true"]) + .btn.btn:last-child { --tp-l: var(--tp-r); }
 [data-ui="expressive"] .bt-triplay > .btn:last-child svg { transition: transform var(--ex-def-ms) var(--ex-def); }
 [data-ui="expressive"] .bt-triplay > .btn:last-child:is([data-open], [aria-expanded="true"]) svg { transform: rotate(180deg); }
