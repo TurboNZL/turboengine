@@ -68,24 +68,12 @@
 [data-ui="expressive"] .bt-range::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--rng-fill) 0 calc(var(--x) - var(--d) - 0.3rem), transparent calc(var(--x) - var(--d) - 0.3rem) calc(var(--x) + var(--d) + 0.3rem), var(--rng-track) calc(var(--x) + var(--d) + 0.3rem)); border-radius: 9999px; }
 [data-ui="expressive"] .bt-range::-moz-range-track { background: linear-gradient(to right, var(--rng-fill) 0 calc(var(--x) - var(--d) - 0.3rem), transparent calc(var(--x) - var(--d) - 0.3rem) calc(var(--x) + var(--d) + 0.3rem), var(--rng-track) calc(var(--x) + var(--d) + 0.3rem)); border-radius: 9999px; }
 /* the playback bar is the wavy progress indicator: the played part waves (and stops waving while paused), a gap, a vertical handle, a gap, the flat rest */
-[data-ui="expressive"] .bt-range[aria-label="Seek"] { --rng-h: 1.1rem; --gap: 0.45rem; }
-[data-ui="expressive"] .bt-range[aria-label="Seek"]::-webkit-slider-runnable-track {
-  background: linear-gradient(to right, var(--rng-fill) calc(var(--x) - var(--gap)), transparent calc(var(--x) - var(--gap)) calc(var(--x) + var(--gap)), var(--rng-track) calc(var(--x) + var(--gap)));
-  border-radius: 0;
-  /* top layer: the flat rest, drawn as a 4px line after the gap; lower layers: the wave tile kept to the played part */
-  -webkit-mask-image: linear-gradient(to right, transparent var(--x), #000 var(--x)), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='18'%3E%3Cpath d='M-14 9 Q-7 2 0 9 T14 9 T28 9 T42 9' fill='none' stroke='black' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E"), linear-gradient(to right, #000 calc(var(--x) - var(--gap)), transparent calc(var(--x) - var(--gap)));
-  mask-image: linear-gradient(to right, transparent var(--x), #000 var(--x)), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='18'%3E%3Cpath d='M-14 9 Q-7 2 0 9 T14 9 T28 9 T42 9' fill='none' stroke='black' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E"), linear-gradient(to right, #000 calc(var(--x) - var(--gap)), transparent calc(var(--x) - var(--gap)));
-  mask-size: 100% 4px, 40px 10px, 100% 100%;
-  mask-repeat: no-repeat, repeat-x, no-repeat;
-  mask-position: 0 center, 0 0, 0 0;
-  mask-composite: add, intersect;
-  -webkit-mask-composite: source-over, source-in;
-  animation: ex-wave 1s linear infinite;
-}
-[data-ui="expressive"] .bt-range[aria-label="Seek"] { --gap: 0.72rem; --d: 0.45rem; background: radial-gradient(circle var(--d) at var(--x) 50%, var(--rng-fill) calc(var(--d) - 1.1px), transparent var(--d)) center / 100% 1.6rem no-repeat; transition: --gap 320ms var(--ex-def, cubic-bezier(.34,1.3,.64,1)), --d 320ms var(--ex-def, cubic-bezier(.34,1.3,.64,1)); }
-[data-ui="expressive"] .bt-range[aria-label="Seek"]:active { --d: 0.62rem; --gap: 0.06rem; }
-[data-ui="expressive"] .bt-range[aria-label="Seek"]::-webkit-slider-thumb { width: 0; height: 1.6rem; margin-top: calc((1.1rem - 1.6rem) / 2); background: transparent; box-shadow: none; border: 0; }
-[data-ui="expressive"] .bt-range[aria-label="Seek"]::-moz-range-track { background: var(--rng-fill); }
+
+
+
+
+
+
 /* cards, tiles and menu rows move on the default spatial spring */
 [data-ui="expressive"] .bt-tile .bt-cover { transition: border-radius var(--ex-def-ms) var(--ex-def); }
 [data-ui="expressive"] .bt-tile:hover .bt-cover { border-radius: 28px; }
@@ -96,7 +84,7 @@
 [data-ui="expressive"] .bt-nav { font-weight: 500; transition: border-radius var(--ex-fast-ms) var(--ex-fast), background-color var(--ex-eff-ms) var(--ex-eff); }
 [data-ui="expressive"] .bt-menu:not(.bt-popover) > *, [data-ui="expressive"] .bt-menu:not(.bt-popover) > [data-glass-list] > * { transition: border-radius var(--ex-fast-ms) var(--ex-fast), background-color var(--ex-eff-ms) var(--ex-eff); }
 [data-ui="expressive"] .bt-menu:not(.bt-popover) > *:hover, [data-ui="expressive"] .bt-menu:not(.bt-popover) > [data-glass-list] > *:hover { border-radius: 12px; }
-@media (prefers-reduced-motion: reduce) { [data-ui="expressive"] .bt-range[aria-label="Seek"]::-webkit-slider-runnable-track { animation: none; } }
+
 
 /* ---- the music player (shapes after the look of Android's expressive music players: a tonal rounded card, round tonal transport, a play button that is a circle while paused and a squircle while playing) ---- */
 [data-ui="expressive"] .bt-player { margin: 0 0.75rem 0.5rem; border-radius: 28px; overflow: hidden; border-top: 0; }
@@ -267,30 +255,12 @@ html[data-ui="expressive"][data-wallpaper="on"] .bt-top { background-color: tran
 /* (owner, 14 Dec) the wavy played part is cut by a circle round the handle, a negative space in the handle's shape, with no extra dot; when paused the flat bar keeps a ROUND end. Older note: the wave used to end in a ROUND cap that sits on the wave's own height (the wave is anchored to its end, so only the phase decides where the end is),
    and the gap round the handle follows the handle's real size: --ge is the radius of the dot, or of the whole cookie on hover. */
 @property --ph { syntax: "<number>"; inherits: true; initial-value: 0; }
-[data-ui="expressive"] .bt-range[aria-label="Seek"] { --ge: max(var(--cr), calc(var(--L) + var(--lr))); --rg: 0.3rem; --cap: 0px; --xc: calc(var(--x) - var(--ge) - var(--rg) - var(--cap)); --xi: calc(var(--x) + var(--ge) + var(--rg) + var(--bar) / 2); }
-[data-ui="expressive"] .bt-range[aria-label="Seek"]:not([data-playing]) { --cap: calc(var(--bar) / 2); }
-[data-ui="expressive"] .bt-range[aria-label="Seek"]::-webkit-slider-runnable-track {
-  --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='10'%3E%3Cpath d='M-20 5 Q-10 2 0 5 Q10 8 20 5 Q30 2 40 5 Q50 8 60 5' fill='none' stroke='black' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E");
-  -webkit-mask-image: radial-gradient(circle var(--cap) at var(--xc) calc(50% + 1.5px * sin(calc(var(--ph) / 40 * 1turn))), #000 calc(var(--cap) - 0.6px), transparent var(--cap)), radial-gradient(circle calc(var(--bar) / 2) at var(--xi) 50%, #000 calc(var(--bar) / 2 - 0.6px), transparent calc(var(--bar) / 2)), linear-gradient(to right, transparent var(--xi), #000 var(--xi)), linear-gradient(#000, #000), var(--wave), radial-gradient(circle calc(var(--ge) + var(--rg)) at var(--x) 50%, transparent calc(calc(var(--ge) + var(--rg)) - 0.6px), #000 calc(var(--ge) + var(--rg))), linear-gradient(to right, #000 var(--x), transparent var(--x));
-  mask-image: radial-gradient(circle var(--cap) at var(--xc) calc(50% + 1.5px * sin(calc(var(--ph) / 40 * 1turn))), #000 calc(var(--cap) - 0.6px), transparent var(--cap)), radial-gradient(circle calc(var(--bar) / 2) at var(--xi) 50%, #000 calc(var(--bar) / 2 - 0.6px), transparent calc(var(--bar) / 2)), linear-gradient(to right, transparent var(--xi), #000 var(--xi)), linear-gradient(#000, #000), var(--wave), radial-gradient(circle calc(var(--ge) + var(--rg)) at var(--x) 50%, transparent calc(calc(var(--ge) + var(--rg)) - 0.6px), #000 calc(var(--ge) + var(--rg))), linear-gradient(to right, #000 var(--x), transparent var(--x));
-  mask-size: auto, auto, 100% var(--bar), var(--xc) 0px, 40px 10px, 100% 100%, 100% 100%;
-  -webkit-mask-size: auto, auto, 100% var(--bar), var(--xc) 0px, 40px 10px, 100% 100%, 100% 100%;
-  mask-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat-x, no-repeat, no-repeat;
-  -webkit-mask-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat-x, no-repeat, no-repeat;
-  mask-position: 0 0, 0 0, 0 center, 0 center, calc(var(--xc) + var(--ph) * 1px) center, 0 0, 0 0;
-  -webkit-mask-position: 0 0, 0 0, 0 center, 0 center, calc(var(--xc) + var(--ph) * 1px) center, 0 0, 0 0;
-  mask-composite: add, add, add, add, intersect, intersect, add;
-  -webkit-mask-composite: source-over, source-over, source-over, source-over, source-in, source-in, source-over;
-  transition: mask-size 520ms var(--ex-def), -webkit-mask-size 520ms var(--ex-def);
-  animation: ex-wave 1s linear infinite;
-}
-[data-ui="expressive"] .bt-range[aria-label="Seek"]:not([data-playing])::-webkit-slider-runnable-track {
-  mask-size: auto, auto, 100% var(--bar), var(--xc) var(--bar), 40px 0.5px, 100% 100%, 100% 100%;
-  -webkit-mask-size: auto, auto, 100% var(--bar), var(--xc) var(--bar), 40px 0.5px, 100% 100%, 100% 100%;
-  animation: ex-wave 1s linear 1;
-}
+
+
+
+
 @keyframes ex-wave { to { --ph: 40; } }
-@media (prefers-reduced-motion: reduce) { [data-ui="expressive"] .bt-range[aria-label="Seek"]::-webkit-slider-runnable-track { animation: none; transition: none; } }
+
 
 /* ---- button shapes ----
    Radii are FINITE on purpose. A 9999px corner is clamped to half the height by the browser, so animating from 9999px to 16px spends nearly the whole
@@ -410,25 +380,10 @@ html[data-ui="expressive"][data-wallpaper="on"] .bt-top { background-color: tran
 [data-ui="expressive"] .bt-triplay > .btn:last-child:is([data-open], [aria-expanded="true"]) svg { transform: rotate(180deg); }
 
 /* Seek: the bar thickens on hover (independent of the handle) and the handle turns into a nine-lobed cookie, back to a circle while held. */
-[data-ui="expressive"] .bt-range[aria-label="Seek"] {
-  --bar: 4px; --cr: var(--d); --L: 0px; --lr: 0.1px;
-  transition: --gap 320ms cubic-bezier(.34,1.3,.64,1), --d 320ms cubic-bezier(.34,1.3,.64,1), --cr 360ms var(--ex-def), --L 360ms var(--ex-def), --lr 360ms var(--ex-def);
-  background:
-    radial-gradient(circle calc(var(--lr)) at calc(var(--x) + var(--L) * 1.000) calc(50% + var(--L) * 0.000), var(--rng-fill) calc(var(--lr) - 1px), transparent var(--lr)),
-    radial-gradient(circle calc(var(--lr)) at calc(var(--x) + var(--L) * 0.766) calc(50% + var(--L) * 0.643), var(--rng-fill) calc(var(--lr) - 1px), transparent var(--lr)),
-    radial-gradient(circle calc(var(--lr)) at calc(var(--x) + var(--L) * 0.174) calc(50% + var(--L) * 0.985), var(--rng-fill) calc(var(--lr) - 1px), transparent var(--lr)),
-    radial-gradient(circle calc(var(--lr)) at calc(var(--x) + var(--L) * -0.500) calc(50% + var(--L) * 0.866), var(--rng-fill) calc(var(--lr) - 1px), transparent var(--lr)),
-    radial-gradient(circle calc(var(--lr)) at calc(var(--x) + var(--L) * -0.940) calc(50% + var(--L) * 0.342), var(--rng-fill) calc(var(--lr) - 1px), transparent var(--lr)),
-    radial-gradient(circle calc(var(--lr)) at calc(var(--x) + var(--L) * -0.940) calc(50% + var(--L) * -0.342), var(--rng-fill) calc(var(--lr) - 1px), transparent var(--lr)),
-    radial-gradient(circle calc(var(--lr)) at calc(var(--x) + var(--L) * -0.500) calc(50% + var(--L) * -0.866), var(--rng-fill) calc(var(--lr) - 1px), transparent var(--lr)),
-    radial-gradient(circle calc(var(--lr)) at calc(var(--x) + var(--L) * 0.174) calc(50% + var(--L) * -0.985), var(--rng-fill) calc(var(--lr) - 1px), transparent var(--lr)),
-    radial-gradient(circle calc(var(--lr)) at calc(var(--x) + var(--L) * 0.766) calc(50% + var(--L) * -0.643), var(--rng-fill) calc(var(--lr) - 1px), transparent var(--lr)),
-    radial-gradient(circle var(--cr) at var(--x) 50%, var(--rng-fill) calc(var(--cr) - 1px), transparent var(--cr)) center / 100% 1.6rem no-repeat;
-  background-size: 100% 1.6rem; background-repeat: no-repeat; background-position: center;
-}
-[data-ui="expressive"] .bt-range[aria-label="Seek"]:hover:not(:active) { --bar: 8px; }
-[data-ui="expressive"] .bt-range[aria-label="Seek"][data-near]:not(:active) { --cr: calc(var(--d) * 0.8); --L: calc(var(--d) * 0.7); --lr: calc(var(--d) * 0.46); }
-[data-ui="expressive"] .bt-range[aria-label="Seek"]:active { --bar: 8px; }
+
+
+
+
 
 /* the Reference player is a darker tonal pill that matches the dock instead of the bright primary container */
 
@@ -540,10 +495,10 @@ html[data-ui="expressive"][data-wallpaper="on"] .bt-top { background-color: tran
 [data-ui="expressive"] :is(.card, .bt-window, .bt-menu) h2 { font-size: 1.15rem; line-height: 1.25; font-weight: 700; font-stretch: 100%; font-variation-settings: "wdth" 100; }
 
 /* Seek: the bar thickness eases, and while the handle is held it keeps changing between circle and cookie */
-[data-ui="expressive"] .bt-range[aria-label="Seek"] { transition: --bar 260ms var(--ex-def), --gap 320ms cubic-bezier(.34,1.3,.64,1), --d 320ms cubic-bezier(.34,1.3,.64,1), --cr 360ms var(--ex-def), --L 360ms var(--ex-def), --lr 360ms var(--ex-def); }
-@keyframes ex-playful { 0%, 100% { --cr: calc(var(--d) * 0.8); --L: calc(var(--d) * 0.7); --lr: calc(var(--d) * 0.46); } 50% { --cr: var(--d); --L: 0px; --lr: 0.1px; } }
-[data-ui="expressive"] .bt-range[aria-label="Seek"]:active { animation: ex-playful 1.1s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { [data-ui="expressive"] .bt-range[aria-label="Seek"]:active { animation: none; } }
+
+
+
+
 
 /* the Add button is on screen nearly everywhere, so it gets the most playful shapes: the plus spins a half turn and swells while the menu is open, the button squares off into a squircle, and it wobbles back to a pill when it closes */
 
@@ -588,35 +543,10 @@ html[data-ui="expressive"][data-wallpaper="on"] .bt-top { background-color: tran
 }
 
 /* Seek (2026-12-10): the bar is carved by a ring around the thumb (negative space) and each end is a round cap that follows the wave; it grows on hover through one registered length only; pointer cursor like the other looks. */
-[data-ui="expressive"] .bt-range[aria-label="Seek"] {
-  --bar: 6px; cursor: pointer;
-  --hole: calc(max(var(--cr), calc(var(--L) + var(--lr))) + 0.3rem);
-  --xc: calc(var(--x) - var(--hole) - var(--bar) / 2); --xi: calc(var(--x) + var(--hole) + var(--bar) / 2);
-  transition: --bar 160ms var(--ex-def), --gap 320ms cubic-bezier(.34,1.3,.64,1), --d 320ms cubic-bezier(.34,1.3,.64,1), --cr 360ms var(--ex-def), --L 360ms var(--ex-def), --lr 360ms var(--ex-def);
-}
-[data-ui="expressive"] .bt-range[aria-label="Seek"]:hover, [data-ui="expressive"] .bt-range[aria-label="Seek"]:active { --bar: 10px; }
-[data-ui="expressive"] .bt-range[aria-label="Seek"]::-webkit-slider-runnable-track {
-  /* (owner, three times) the wavy played part and the flat rest are both cut by a CIRCLE round the handle, a negative space in the handle's shape; no round caps, no extra dot.
-     Layers, top to bottom: the circle's outside (intersect), the flat rest (add), the flat played bar for when paused (add), the wave tile (intersect), the clip to the played part.
-     Result = ring AND (rest OR flat OR (wave AND clip)). */
-  --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='16'%3E%3Cpath d='M-20 8 Q-10 5 0 8 Q10 11 20 8 Q30 5 40 8 Q50 11 60 8' fill='none' stroke='black' stroke-width='6'/%3E%3C/svg%3E");
-  --ring: calc(var(--hole) + var(--bar) / 2);
-  -webkit-mask-image: radial-gradient(circle at var(--x) 50%, transparent var(--ring), #000 calc(var(--ring) + 0.7px)), linear-gradient(to right, transparent var(--x), #000 var(--x)), linear-gradient(#000, #000), var(--wave), linear-gradient(to right, #000 var(--x), transparent var(--x));
-  mask-image: radial-gradient(circle at var(--x) 50%, transparent var(--ring), #000 calc(var(--ring) + 0.7px)), linear-gradient(to right, transparent var(--x), #000 var(--x)), linear-gradient(#000, #000), var(--wave), linear-gradient(to right, #000 var(--x), transparent var(--x));
-  mask-size: 100% 100%, 100% var(--bar), var(--x) 0px, 40px 16px, 100% 100%;
-  -webkit-mask-size: 100% 100%, 100% var(--bar), var(--x) 0px, 40px 16px, 100% 100%;
-  mask-repeat: no-repeat, no-repeat, no-repeat, repeat-x, no-repeat;
-  -webkit-mask-repeat: no-repeat, no-repeat, no-repeat, repeat-x, no-repeat;
-  mask-position: 0 0, 0 center, 0 center, calc(var(--ph) * 1px) center, 0 0;
-  -webkit-mask-position: 0 0, 0 center, 0 center, calc(var(--ph) * 1px) center, 0 0;
-  mask-composite: intersect, add, add, intersect, add;
-  -webkit-mask-composite: source-in, source-over, source-over, source-in, source-over;
-  transition: none;
-}
-[data-ui="expressive"] .bt-range[aria-label="Seek"]:not([data-playing])::-webkit-slider-runnable-track {
-  mask-size: 100% 100%, 100% var(--bar), var(--x) var(--bar), 40px 0.5px, 100% 100%;
-  -webkit-mask-size: 100% 100%, 100% var(--bar), var(--x) var(--bar), 40px 0.5px, 100% 100%;
-}
+
+
+
+
 
 /* Add (2026-12-10), from @m3e/web's own button and FAB-menu tokens: at rest the "round" (full) shape; pressed it morphs to the small corner (8px) and back on the library's
    fast EFFECTS spring (critically damped: no bounce, no wobble); while its menu is open it is "selected": the medium corner (12px), and the plus turns into a cross. */
@@ -684,3 +614,70 @@ html[data-ui="expressive"][data-wallpaper="on"] .bt-top { background-color: tran
 
 /* the menus draw their rows inside one list element (data-glass-list, which the Liquid Glass kit needs). That element has no box of its own here, so the rows are the tiles of the menu exactly as if they were its direct children (the tile rules above are written for both). */
 [data-ui="expressive"] .bt-menu > [data-glass-list] { display: contents; }
+
+/* ===== Seek bar: ONE block (replaces six layered passes) =====
+   Parts: the played part (a wave while playing, a flat bar when paused), the flat rest, a circular ring of empty space round the handle, and the handle (a disc that blooms into a
+   nine-lobed cookie and rolls while the pointer is on it). Everything animates through registered properties, so the bar thickens smoothly on hover, the circle blooms (it never
+   shrinks first) and the cookie turns. The wave is a mask tile that slides one wavelength a second and eases flat on pause (docs/M3E.md). */
+@property --rot { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+@keyframes ex-roll { to { --rot: 360deg; } }
+[data-ui="expressive"] .bt-range[aria-label="Seek"] {
+  --rng-h: 1.1rem; --d: 0.4rem; --bar: 4px; cursor: pointer;
+  /* handle: a disc (cr) with nine lobes folded onto it (circle) that bloom outward (cookie); the outline's reach is L + lr */
+  --cr: calc(var(--d) * 0.82); --L: calc(var(--d) * 0.18); --lr: calc(var(--d) * 0.82);
+  --reach: max(var(--cr), calc(var(--L) + var(--lr)));
+  --hole: calc(var(--reach) + 0.3rem);
+  --xc: calc(var(--x) - var(--hole)); --xi: calc(var(--x) + var(--hole));
+  --ring: calc(var(--hole) + var(--bar) / 2);
+  transition: --bar 200ms var(--ex-def), --d 320ms cubic-bezier(.34,1.3,.64,1), --cr 360ms var(--ex-def), --L 360ms var(--ex-def), --lr 360ms var(--ex-def);
+  background:
+    radial-gradient(circle var(--lr) at calc(var(--x) + var(--L) * cos(calc(var(--rot) + 0deg))) calc(50% + var(--L) * sin(calc(var(--rot) + 0deg))), var(--rng-fill) calc(var(--lr) - 1px), transparent var(--lr)),
+    radial-gradient(circle var(--lr) at calc(var(--x) + var(--L) * cos(calc(var(--rot) + 40deg))) calc(50% + var(--L) * sin(calc(var(--rot) + 40deg))), var(--rng-fill) calc(var(--lr) - 1px), transparent var(--lr)),
+    radial-gradient(circle var(--lr) at calc(var(--x) + var(--L) * cos(calc(var(--rot) + 80deg))) calc(50% + var(--L) * sin(calc(var(--rot) + 80deg))), var(--rng-fill) calc(var(--lr) - 1px), transparent var(--lr)),
+    radial-gradient(circle var(--lr) at calc(var(--x) + var(--L) * cos(calc(var(--rot) + 120deg))) calc(50% + var(--L) * sin(calc(var(--rot) + 120deg))), var(--rng-fill) calc(var(--lr) - 1px), transparent var(--lr)),
+    radial-gradient(circle var(--lr) at calc(var(--x) + var(--L) * cos(calc(var(--rot) + 160deg))) calc(50% + var(--L) * sin(calc(var(--rot) + 160deg))), var(--rng-fill) calc(var(--lr) - 1px), transparent var(--lr)),
+    radial-gradient(circle var(--lr) at calc(var(--x) + var(--L) * cos(calc(var(--rot) + 200deg))) calc(50% + var(--L) * sin(calc(var(--rot) + 200deg))), var(--rng-fill) calc(var(--lr) - 1px), transparent var(--lr)),
+    radial-gradient(circle var(--lr) at calc(var(--x) + var(--L) * cos(calc(var(--rot) + 240deg))) calc(50% + var(--L) * sin(calc(var(--rot) + 240deg))), var(--rng-fill) calc(var(--lr) - 1px), transparent var(--lr)),
+    radial-gradient(circle var(--lr) at calc(var(--x) + var(--L) * cos(calc(var(--rot) + 280deg))) calc(50% + var(--L) * sin(calc(var(--rot) + 280deg))), var(--rng-fill) calc(var(--lr) - 1px), transparent var(--lr)),
+    radial-gradient(circle var(--lr) at calc(var(--x) + var(--L) * cos(calc(var(--rot) + 320deg))) calc(50% + var(--L) * sin(calc(var(--rot) + 320deg))), var(--rng-fill) calc(var(--lr) - 1px), transparent var(--lr)),
+    radial-gradient(circle var(--cr) at var(--x) 50%, var(--rng-fill) calc(var(--cr) - 1px), transparent var(--cr));
+  background-size: 100% 1.6rem; background-repeat: no-repeat; background-position: center;
+}
+[data-ui="expressive"] .bt-range[aria-label="Seek"]:is(:hover, :active) { --bar: 8px; }
+[data-ui="expressive"] .bt-range[aria-label="Seek"][data-near]:not(:active) { --L: calc(var(--d) * 0.7); --lr: calc(var(--d) * 0.46); animation: ex-roll 2.6s linear infinite; }
+[data-ui="expressive"] .bt-range[aria-label="Seek"]:active { --d: 0.5rem; }
+[data-ui="expressive"] .bt-range[aria-label="Seek"]::-webkit-slider-thumb { width: 0; height: 1.6rem; margin-top: calc((1.1rem - 1.6rem) / 2); background: transparent; box-shadow: none; border: 0; }
+[data-ui="expressive"] .bt-range[aria-label="Seek"]::-moz-range-track { background: var(--rng-fill); }
+@property --capr { syntax: "<length>"; inherits: true; initial-value: 2px; }
+[data-ui="expressive"] .bt-range[aria-label="Seek"] { --capr: 2px; transition: --bar 200ms var(--ex-def), --capr 300ms var(--ex-def), --d 320ms cubic-bezier(.34,1.3,.64,1), --cr 360ms var(--ex-def), --L 360ms var(--ex-def), --lr 360ms var(--ex-def); }
+[data-ui="expressive"] .bt-range[aria-label="Seek"]:not([data-playing]) { --capr: calc(var(--bar) / 2); }
+[data-ui="expressive"] .bt-range[aria-label="Seek"]::-webkit-slider-runnable-track {
+  /* ring AND (right cap OR rest OR flat OR left cap OR (wave AND played)): the two ends are round caps (the left one rides the wave), the handle's ring is a circle of empty space */
+  --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='16'%3E%3Cpath d='M-20 8 Q-10 5 0 8 Q10 11 20 8 Q30 5 40 8 Q50 11 60 8' fill='none' stroke='black' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E");
+  --capy: calc(50% + 1.5px * sin(calc((2 - var(--ph)) / 40 * 1turn)));
+  border-radius: 0; /* the ends are the mask's own round caps; a rounded box here leaves a faint outline */
+  background: var(--rng-fill);
+  -webkit-mask-image: radial-gradient(circle at var(--x) 50%, transparent var(--ring), #000 calc(var(--ring) + 0.7px)), radial-gradient(circle calc(var(--bar) / 2) at calc(100% - var(--bar) / 2) 50%, #000 calc(var(--bar) / 2 - 0.6px), transparent calc(var(--bar) / 2)), linear-gradient(to right, transparent var(--x), #000 var(--x)), linear-gradient(#000, #000), radial-gradient(circle var(--capr) at var(--capr) var(--capy), #000 calc(var(--capr) - 0.3px), transparent var(--capr)), var(--wave), linear-gradient(to right, transparent var(--capr), #000 var(--capr) var(--x), transparent var(--x));
+  mask-image: radial-gradient(circle at var(--x) 50%, transparent var(--ring), #000 calc(var(--ring) + 0.7px)), radial-gradient(circle calc(var(--bar) / 2) at calc(100% - var(--bar) / 2) 50%, #000 calc(var(--bar) / 2 - 0.6px), transparent calc(var(--bar) / 2)), linear-gradient(to right, transparent var(--x), #000 var(--x)), linear-gradient(#000, #000), radial-gradient(circle var(--capr) at var(--capr) var(--capy), #000 calc(var(--capr) - 0.3px), transparent var(--capr)), var(--wave), linear-gradient(to right, transparent var(--capr), #000 var(--capr) var(--x), transparent var(--x));
+  mask-size: 100% 100%, 100% 100%, calc(100% - var(--bar) / 2) var(--bar), calc(var(--x) - var(--capr)) 0px, 100% 100%, 40px 16px, 100% 100%;
+  -webkit-mask-size: 100% 100%, 100% 100%, calc(100% - var(--bar) / 2) var(--bar), calc(var(--x) - var(--capr)) 0px, 100% 100%, 40px 16px, 100% 100%;
+  mask-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat-x, no-repeat;
+  -webkit-mask-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat-x, no-repeat;
+  mask-position: 0 0, 0 0, 0 center, var(--capr) center, 0 0, calc(var(--ph) * 1px) center, 0 0;
+  -webkit-mask-position: 0 0, 0 0, 0 center, var(--capr) center, 0 0, calc(var(--ph) * 1px) center, 0 0;
+  mask-composite: intersect, add, add, add, add, intersect, add;
+  -webkit-mask-composite: source-in, source-over, source-over, source-over, source-over, source-in, source-over;
+  animation: ex-wave 1s linear infinite;
+  transition: mask-size 520ms var(--ex-def), -webkit-mask-size 520ms var(--ex-def);
+}
+/* paused: the played part eases from the wave into a flat bar (the wave tile shrinks to nothing while the flat bar grows to full thickness), the left cap settles on the middle line, and the wave stops after one last cycle */
+[data-ui="expressive"] .bt-range[aria-label="Seek"]:not([data-playing])::-webkit-slider-runnable-track {
+  --capy: 50%;
+  mask-size: 100% 100%, 100% 100%, calc(100% - var(--bar) / 2) var(--bar), calc(var(--x) - var(--capr)) var(--bar), 100% 100%, 40px 0.5px, 100% 100%;
+  -webkit-mask-size: 100% 100%, 100% 100%, calc(100% - var(--bar) / 2) var(--bar), calc(var(--x) - var(--capr)) var(--bar), 100% 100%, 40px 0.5px, 100% 100%;
+  animation: ex-wave 1s linear 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-ui="expressive"] .bt-range[aria-label="Seek"]::-webkit-slider-runnable-track { animation: none; transition: none; }
+  [data-ui="expressive"] .bt-range[aria-label="Seek"][data-near]:not(:active) { animation: none; }
+}
