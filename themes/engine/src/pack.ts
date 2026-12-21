@@ -20,7 +20,7 @@ import { safeGet, safeSet, storageKey } from './options.ts';
 export const TRUSTED_OWNERS: readonly string[] = ['TurboNZL'];
 
 
-export interface PackRef { repo: string; ref?: string; dir?: string }
+export interface PackRef { repo: string; ref?: string; dir?: string; /** a GitHub token with read access: only needed when the pack's repository is private (used for the download, never stored with the pack) */ token?: string }
 interface StoredPack { repo: string; ref: string; dir: string; trusted: boolean; manifest: Manifest; catalog: Catalog; css: string; added: number }
 export interface PackInfo { repo: string; ref: string; dir: string; trusted: boolean; styles: string[]; palettes: string[]; label: string; added: number }
 export interface PackResult { ok: boolean; message: string; problems?: string[] }
@@ -34,6 +34,12 @@ const read = (): StoredPack[] => { try { const v = JSON.parse(safeGet(storageKey
 const write = (l: StoredPack[]) => safeSet(storageKey('packs'), JSON.stringify(l));
 
 const fetchText = async (url: string) => { const r = await fetch(url, { cache: 'no-cache' }); if (!r.ok) throw new Error(`${url.split('/').slice(-1)[0]}: HTTP ${r.status}`); return r.text(); };
+/** A file of a PRIVATE repository, through GitHub's contents API with the token (raw.githubusercontent.com cannot send one). */
+const fetchPrivate = async (repo: string, ref: string, path: string, token: string) => {
+  const r = await fetch(`https://api.github.com/repos/${repo}/contents/${path.split('/').map(encodeURIComponent).join('/')}?ref=${encodeURIComponent(ref)}`, { cache: 'no-cache', headers: { Accept: 'application/vnd.github.raw+json', Authorization: `Bearer ${token}`, 'X-GitHub-Api-Version': '2022-11-28' } });
+  if (!r.ok) throw new Error(`${path.split('/').slice(-1)[0]}: HTTP ${r.status}${r.status === 404 || r.status === 401 ? ' (is the token allowed to read the repository?)' : ''}`);
+  return r.text();
+};
 
 /** "owner/repo", "owner/repo@branch", "owner/repo/folder" or a github.com address -> a PackRef (undefined when it is not one). */
 export function parsePackRef(input: string): PackRef | undefined {
@@ -53,9 +59,10 @@ export async function fetchPack(p: PackRef, existing: { palettes: Set<string>; s
   const base = `https://raw.githubusercontent.com/${p.repo}/${ref}/${dir}`;
   let manifest: Manifest, catalogText: string, css: string;
   try {
-    manifest = JSON.parse(await fetchText(`${base}/manifest.json`)) as Manifest;
-    [catalogText, css] = await Promise.all([fetchText(`${base}/${manifest.files?.catalog ?? 'themes.json'}`), fetchText(`${base}/${manifest.files?.css ?? 'themes.css'}`)]);
-  } catch (e) { return { error: { ok: false, message: `Could not read a theme pack there (${e instanceof Error ? e.message : String(e)}). The repository must be public and hold manifest.json, themes.json and themes.css in "${dir}".` } }; }
+    const get = (file: string) => (p.token ? fetchPrivate(p.repo, ref, dir ? `${dir}/${file}` : file, p.token) : fetchText(`${base}/${file}`));
+    manifest = JSON.parse(await get('manifest.json')) as Manifest;
+    [catalogText, css] = await Promise.all([get(manifest.files?.catalog ?? 'themes.json'), get(manifest.files?.css ?? 'themes.css')]);
+  } catch (e) { return { error: { ok: false, message: `Could not read a theme pack there (${e instanceof Error ? e.message : String(e)}). The repository must be public (or give an access token) and hold manifest.json, themes.json and themes.css in "${dir}".` } }; }
   if (manifest.apiVersion > API_VERSION) return { error: { ok: false, message: 'This pack needs a newer turbothemes engine.' } };
   if (hashText(catalogText + '\n' + css) !== manifest.hash) return { error: { ok: false, message: 'The pack does not match its checksum. Rebuild it and try again.' } };
   let catalog: Catalog;

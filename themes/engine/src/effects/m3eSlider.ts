@@ -60,9 +60,12 @@ function attach(input: HTMLInputElement) {
   window.addEventListener('pointercancel', release, true);
   const ro = new ResizeObserver(layout);
   ro.observe(input); ro.observe(parent);
+  // the value can change from OUTSIDE the slider (another control sets it): no input event then, so watch the attributes too
+  const mo = new MutationObserver(sync);
+  mo.observe(input, { attributes: true, attributeFilter: ['value', 'min', 'max', 'style'] });
   input.setAttribute('data-m3s', '');
   insts.set(input, { dispose: () => {
-    ro.disconnect();
+    ro.disconnect(); mo.disconnect();
     input.removeEventListener('pointerdown', press); input.removeEventListener('input', sync); input.removeEventListener('change', sync);
     input.removeEventListener('keydown', press); input.removeEventListener('keyup', release);
     window.removeEventListener('pointerup', release, true); window.removeEventListener('pointercancel', release, true);

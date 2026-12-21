@@ -415,8 +415,6 @@ html[data-glass="real"][data-ui="liquid"] .bt-menu[data-unfold="melt"] > :nth-ch
 @media (hover: hover) { [data-ui="liquid"][data-glass="real"] .bt-tile:hover { transform: translateY(-3px) scale(1.025); } [data-ui="liquid"][data-glass="real"] .bt-tile:active { transform: scale(.985); } }
 @media (prefers-reduced-motion: reduce) { [data-ui="liquid"][data-glass="real"] .bt-tile { transition: none; } [data-ui="liquid"][data-glass="real"] .bt-tile:hover { transform: none; } }
 
-/* a tracklist is one big glass sheet (a single blurred layer, so scrolling stays cheap), not a dark card: the rows inside are clear */
-:is(html, div)[data-ui="liquid"] .card:has(> .divide-y) { background: var(--lg-sheen), color-mix(in srgb, hsl(var(--fg)) 7%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); }
 /* the sort select is the first half of its group: the same glass as the direction button beside it */
 :is(html, div)[data-ui="liquid"] .bt-sortctl > .bt-select { background: var(--btn-bg); border: var(--btn-border); box-shadow: var(--btn-shadow); }
 

@@ -68,11 +68,11 @@ export interface TurboThemes {
   /** Theme packs: extra looks from a GitHub repository (see docs/PACKS.md). Packs only add looks; ours (TurboNZL) are trusted. */
   packs: {
     list(): PackInfo[];
-    /** "owner/repo", "owner/repo@branch", "owner/repo/folder" or a github.com address. */
-    add(input: string): Promise<PackResult>;
+    /** "owner/repo", "owner/repo@branch", "owner/repo/folder" or a github.com address; `token` = a GitHub token with read access, only for a private repository. */
+    add(input: string, token?: string): Promise<PackResult>;
     remove(repo: string): boolean;
-    /** Downloads every installed pack again. */
-    refresh(): Promise<PackResult[]>;
+    /** Downloads every installed pack again (`token`: as for add, for private repositories). */
+    refresh(token?: string): Promise<PackResult[]>;
   };
 }
 
@@ -127,17 +127,17 @@ export function start(o: StartOptions = {}): TurboThemes {
     setSource(s) { source = s; },
     packs: {
       list: listPacks,
-      async add(input) {
+      async add(input, token) {
         const ref = parsePackRef(input);
         if (!ref) return { ok: false, message: 'That does not look like a GitHub repository (use owner/repo).' };
-        const r = await installPack(ref, currentBundle().catalog);
+        const r = await installPack(token ? { ...ref, token } : ref, currentBundle().catalog);
         if (r.ok) reinstall();
         return r;
       },
       remove(repo) { const ok = removePack(repo); if (ok) reinstall(); return ok; },
-      async refresh() {
+      async refresh(token) {
         const out: PackResult[] = [];
-        for (const p of listPacks()) out.push(await installPack({ repo: p.repo, ref: p.ref, dir: p.dir }, currentBundle().catalog));
+        for (const p of listPacks()) out.push(await installPack({ repo: p.repo, ref: p.ref, dir: p.dir, ...(token ? { token } : {}) }, currentBundle().catalog));
         reinstall();
         return out;
       },

@@ -142,9 +142,12 @@ function attach(input: HTMLInputElement) {
   input.style.touchAction = 'pan-y'; // a vertical swipe scrolls the page; a sideways one is the slider's
   const ro = new ResizeObserver(() => { layout(); handle?.invalidate(); });
   ro.observe(input); ro.observe(parent);
+  // the value can change from OUTSIDE the slider (an app setting it from another control: the top bar's volume button dragged sideways): no input event fires then, so watch the attributes too
+  const mo = new MutationObserver(() => handle?.invalidate());
+  mo.observe(input, { attributes: true, attributeFilter: ['value', 'min', 'max', 'style'] });
 
   const dispose = () => {
-    dead = true; handle?.dispose(); handle = null; ro.disconnect();
+    dead = true; handle?.dispose(); handle = null; ro.disconnect(); mo.disconnect();
     document.removeEventListener('visibilitychange', redraw); window.removeEventListener('pageshow', redraw); window.removeEventListener('pointerup', redraw, true); window.removeEventListener('pointercancel', redraw, true); input.style.touchAction = '';
     input.removeEventListener('pointerdown', down); input.removeEventListener('pointermove', move);
     input.removeEventListener('pointerup', up); input.removeEventListener('pointercancel', up); input.removeEventListener('input', changed);
