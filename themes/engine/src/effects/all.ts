@@ -7,6 +7,7 @@ import { syncGlassButtons } from './glassButtons.ts';
 import { syncMenuUnfold } from './menuUnfold.ts';
 import { syncGlassNeck } from './glassNeck.ts';
 import { syncM3eSlider } from './m3eSlider.ts';
+import { startRangeSettle } from './rangeSettle.ts';
 
 /** Turns on the scripted extras the active style asks for (its `effects` list in theme.json) and off the ones it does not. */
 export function syncAll(styleId: string) {
@@ -19,5 +20,6 @@ export function syncAll(styleId: string) {
   syncGlassButtons(real);
   syncGlassNeck(effects.includes('liquid-glass') && document.documentElement.getAttribute('data-neck') === 'on');
   startRipple();
+  startRangeSettle();
   syncM3eSlider(effects.includes('m3e-slider'));
 }
