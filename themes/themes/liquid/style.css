@@ -427,36 +427,30 @@ html[data-ui="liquid"][data-mode="light"] .bt-select, html[data-ui="liquid"][dat
 /* the highlighted row is concentric with the menu: the menu's corner minus its padding */
 html[data-glass="real"][data-ui="liquid"] .bt-menu :is([role="menuitem"], [role="option"]) { border-radius: calc(var(--menu-r, 28px) - 10px); }
 
-/* a lit texture rolls round the rim of the docks and bars, slowly and without a pattern you can count: two bands of different lengths (1130 and 770 px) slide at different speeds, so the lights drift in and out of step and never repeat evenly.
-   Along the top it travels one way, along the bottom the other (the sidebar's two long edges run up and down). Only the two long edges carry light, and it fades out before the rounded ends (a layer meeting another at the middle of an end showed a seam, and light cut off by the curve showed one at the diagonal corners). */
-html[data-ui="liquid"] :is(.bt-side, .bt-player, .bt-tabbar).bt-shell::after {
-  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; padding: 2px;
-  --beltA: linear-gradient(105deg, transparent 0 80px, rgb(255 255 255 / 0.9) 112px, rgb(255 255 255 / 0.12) 168px, transparent 236px 520px, rgb(255 255 255 / 0.5) 566px, transparent 628px 790px, rgb(255 255 255 / 0.8) 836px, rgb(255 255 255 / 0.1) 906px, transparent 970px);
-  --beltB: linear-gradient(105deg, transparent 0 140px, rgb(255 255 255 / 0.55) 176px, rgb(255 255 255 / 0.08) 224px, transparent 280px 470px, rgb(255 255 255 / 0.7) 500px, transparent 560px);
-  background: var(--beltA) 0 0 / 1130px 8px repeat-x, var(--beltB) 0 0 / 770px 8px repeat-x, var(--beltA) 0 100% / 1130px 8px repeat-x, var(--beltB) 0 100% / 770px 8px repeat-x;
-  --fade: linear-gradient(90deg, transparent, #000 44px, #000 calc(100% - 44px), transparent);
-  -webkit-mask: var(--fade), linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: destination-in, xor;
-  mask: var(--fade), linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: intersect, exclude;
-  animation: lg-belt 28s linear infinite;
+/* a lit rim travels all the way round the docks, bars and tiles, corners included (owner, 21 Dec: the old belts stopped at the corners): one conic gradient with two lights of different length turns slowly round the element, seen through a 1.5 px ring.
+   The light is the only thing a tile does under the pointer: it brightens (no lift, no swell). */
+@property --lgrim { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes lg-rim { to { --lgrim: 360deg; } }
+html[data-ui="liquid"] :is(.bt-side, .bt-player, .bt-tabbar).bt-shell::after, :is(html, div)[data-ui="liquid"] .bt-glasstile::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; padding: 1.5px;
+  background: conic-gradient(from var(--lgrim), transparent 0 6%, rgb(255 255 255 / 0.9) 12%, rgb(255 255 255 / 0.12) 20%, transparent 28% 52%, rgb(255 255 255 / 0.55) 60%, transparent 68% 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude;
+  animation: lg-rim 44s linear infinite; opacity: 1; transition: opacity 260ms ease;
 }
-html[data-ui="liquid"] .bt-side.bt-shell::after {
-  --beltA: linear-gradient(15deg, transparent 0 80px, rgb(255 255 255 / 0.9) 112px, rgb(255 255 255 / 0.12) 168px, transparent 236px 520px, rgb(255 255 255 / 0.5) 566px, transparent 628px 790px, rgb(255 255 255 / 0.8) 836px, rgb(255 255 255 / 0.1) 906px, transparent 970px);
-  --beltB: linear-gradient(15deg, transparent 0 140px, rgb(255 255 255 / 0.55) 176px, rgb(255 255 255 / 0.08) 224px, transparent 280px 470px, rgb(255 255 255 / 0.7) 500px, transparent 560px);
-  background: var(--beltA) 0 0 / 8px 1130px repeat-y, var(--beltB) 0 0 / 8px 770px repeat-y, var(--beltA) 100% 0 / 8px 1130px repeat-y, var(--beltB) 100% 0 / 8px 770px repeat-y;
-  --fade: linear-gradient(180deg, transparent, #000 44px, #000 calc(100% - 44px), transparent);
-  animation-name: lg-belt-v;
-}
-@keyframes lg-belt { to { background-position: 1130px 0, 770px 0, -1130px 100%, -770px 100%; } }
-@keyframes lg-belt-v { to { background-position: 0 1130px, 0 770px, 100% -1130px, 100% -770px; } }
-@media (prefers-reduced-motion: reduce) { html[data-ui="liquid"] :is(.bt-side, .bt-player, .bt-tabbar).bt-shell::after { animation: none; } }
+:is(html, div)[data-ui="liquid"] .bt-glasstile::after { animation-duration: 36s; opacity: 0.8; }
+@media (hover: hover) { :is(html, div)[data-ui="liquid"] .bt-glasstile:hover::after { opacity: 1; padding: 2px; } }
+@media (prefers-reduced-motion: reduce) { html[data-ui="liquid"] :is(.bt-side, .bt-player, .bt-tabbar).bt-shell::after, :is(html, div)[data-ui="liquid"] .bt-glasstile::after { animation: none; } }
 
-/* Health and other status bars are the same material as the Health ring (owner, 21 Dec): the groove is the kit's glass dish (a host marked data-glass-host, which draws it) and the fill is the TONE colour under one shared gloss: a lit top edge, a clear body, a darker lower edge. The ring's fill gets the same gloss, so a ring and a bar read as one thing. */
+/* Health and other status bars are TINTED GLASS (owner, 21 Dec): a dark glass dish for the groove, and a coloured pane for the fill, translucent so the dish shows through, with a lit top edge, a bright rim and a darker lower edge, no outer glow. The tone arrives as --tint (set by GlassBar). The ring beside them stays a flat gradient in its own dish. */
 :is(html, div)[data-ui="liquid"] .bt-glassbar { background: hsl(var(--fg) / 0.08); height: 0.625rem; }
-:is(html, div)[data-ui="liquid"] .bt-glassbar > .bt-glassfill, :is(html, div)[data-ui="liquid"] .bt-glassfill { background-image: linear-gradient(180deg, rgb(255 255 255 / 0.42), rgb(255 255 255 / 0.05) 48%, rgb(0 0 0 / 0.28)); box-shadow: inset 0 0.5px 0 rgb(255 255 255 / 0.6), 0 0 8px -2px currentColor; }
-/* small stat tiles wear the DOCK's glass (they are .bt-glasspanel too, which carries its fill, blur and rim) and lift and swell a little under the pointer, settling back with a spring */
-:is(html, div)[data-ui="liquid"] .bt-glasstile { transition: transform 420ms cubic-bezier(.34,1.56,.64,1); will-change: transform; }
-@media (hover: hover) { :is(html, div)[data-ui="liquid"] .bt-glasstile:hover { transform: translateY(-3px) scale(1.04); } :is(html, div)[data-ui="liquid"] .bt-glasstile:active { transform: scale(.985); } }
-@media (prefers-reduced-motion: reduce) { :is(html, div)[data-ui="liquid"] .bt-glasstile { transition: none; } :is(html, div)[data-ui="liquid"] .bt-glasstile:hover { transform: none; } }
+:is(html, div)[data-ui="liquid"] .bt-glassbar > .bt-glassfill, :is(html, div)[data-ui="liquid"] .bt-glassfill {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tint, currentColor) 78%, #fff), var(--tint, currentColor) 45%, color-mix(in srgb, var(--tint, currentColor) 82%, #000));
+  opacity: 0.9; -webkit-backdrop-filter: blur(2px) saturate(1.6); backdrop-filter: blur(2px) saturate(1.6);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.65), inset 0 0 0 0.5px rgb(255 255 255 / 0.4), inset 0 -2px 3px rgb(0 0 0 / 0.22);
+}
+/* small stat tiles wear the DOCK's glass (they are .bt-glasspanel too, which carries its fill, blur and rim) and carry the same travelling rim light; a tile is not a button, so the pointer only lights it */
+:is(html, div)[data-ui="liquid"] .bt-glasstile { position: relative; }
 
 /* a menu never shows a scrollbar while it opens or when its rows fit; a long one still scrolls (the bar is hidden, the wheel and touch work) */
 :is(html, div)[data-ui="liquid"] .bt-menu { scrollbar-width: none; }
