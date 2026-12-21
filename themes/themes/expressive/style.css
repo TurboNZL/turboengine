@@ -615,69 +615,19 @@ html[data-ui="expressive"][data-wallpaper="on"] .bt-top { background-color: tran
 /* the menus draw their rows inside one list element (data-glass-list, which the Liquid Glass kit needs). That element has no box of its own here, so the rows are the tiles of the menu exactly as if they were its direct children (the tile rules above are written for both). */
 [data-ui="expressive"] .bt-menu > [data-glass-list] { display: contents; }
 
-/* ===== Seek bar: ONE block (replaces six layered passes) =====
-   Parts: the played part (a wave while playing, a flat bar when paused), the flat rest, a circular ring of empty space round the handle, and the handle (a disc that blooms into a
-   nine-lobed cookie and rolls while the pointer is on it). Everything animates through registered properties, so the bar thickens smoothly on hover, the circle blooms (it never
-   shrinks first) and the cookie turns. The wave is a mask tile that slides one wavelength a second and eases flat on pause (docs/M3E.md). */
+/* ===== Seek bar =====
+   Drawn by the engine (effects/m3eSeek.ts): the played wave, the flat rest in the inactive colour, the cut round the handle and the disc that blooms into a rolling cookie are one SVG
+   overlay (.bt-m3seek) fed from the input. The input stays the real control; once the overlay is attached (data-m3seek) every native part of the input is invisible, whatever
+   the older rules above say. */
 @property --rot { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
-@keyframes ex-roll { to { --rot: 360deg; } }
-[data-ui="expressive"] .bt-range[aria-label="Seek"] {
-  --rng-h: 1.1rem; --d: 0.4rem; --bar: 4px; cursor: pointer;
-  /* handle: a disc (cr) with nine lobes folded onto it (circle) that bloom outward (cookie); the outline's reach is L + lr */
-  --cr: calc(var(--d) * 0.82); --L: calc(var(--d) * 0.18); --lr: calc(var(--d) * 0.82);
-  --reach: max(var(--cr), calc(var(--L) + var(--lr)));
-  --hole: calc(var(--reach) + 0.3rem);
-  --xc: calc(var(--x) - var(--hole)); --xi: calc(var(--x) + var(--hole));
-  --ring: calc(var(--hole) + var(--bar) / 2);
-  transition: --bar 200ms var(--ex-def), --d 320ms cubic-bezier(.34,1.3,.64,1), --cr 360ms var(--ex-def), --L 360ms var(--ex-def), --lr 360ms var(--ex-def);
-  background:
-    radial-gradient(circle var(--lr) at calc(var(--x) + var(--L) * cos(calc(var(--rot) + 0deg))) calc(50% + var(--L) * sin(calc(var(--rot) + 0deg))), var(--rng-fill) calc(var(--lr) - 1px), transparent var(--lr)),
-    radial-gradient(circle var(--lr) at calc(var(--x) + var(--L) * cos(calc(var(--rot) + 40deg))) calc(50% + var(--L) * sin(calc(var(--rot) + 40deg))), var(--rng-fill) calc(var(--lr) - 1px), transparent var(--lr)),
-    radial-gradient(circle var(--lr) at calc(var(--x) + var(--L) * cos(calc(var(--rot) + 80deg))) calc(50% + var(--L) * sin(calc(var(--rot) + 80deg))), var(--rng-fill) calc(var(--lr) - 1px), transparent var(--lr)),
-    radial-gradient(circle var(--lr) at calc(var(--x) + var(--L) * cos(calc(var(--rot) + 120deg))) calc(50% + var(--L) * sin(calc(var(--rot) + 120deg))), var(--rng-fill) calc(var(--lr) - 1px), transparent var(--lr)),
-    radial-gradient(circle var(--lr) at calc(var(--x) + var(--L) * cos(calc(var(--rot) + 160deg))) calc(50% + var(--L) * sin(calc(var(--rot) + 160deg))), var(--rng-fill) calc(var(--lr) - 1px), transparent var(--lr)),
-    radial-gradient(circle var(--lr) at calc(var(--x) + var(--L) * cos(calc(var(--rot) + 200deg))) calc(50% + var(--L) * sin(calc(var(--rot) + 200deg))), var(--rng-fill) calc(var(--lr) - 1px), transparent var(--lr)),
-    radial-gradient(circle var(--lr) at calc(var(--x) + var(--L) * cos(calc(var(--rot) + 240deg))) calc(50% + var(--L) * sin(calc(var(--rot) + 240deg))), var(--rng-fill) calc(var(--lr) - 1px), transparent var(--lr)),
-    radial-gradient(circle var(--lr) at calc(var(--x) + var(--L) * cos(calc(var(--rot) + 280deg))) calc(50% + var(--L) * sin(calc(var(--rot) + 280deg))), var(--rng-fill) calc(var(--lr) - 1px), transparent var(--lr)),
-    radial-gradient(circle var(--lr) at calc(var(--x) + var(--L) * cos(calc(var(--rot) + 320deg))) calc(50% + var(--L) * sin(calc(var(--rot) + 320deg))), var(--rng-fill) calc(var(--lr) - 1px), transparent var(--lr)),
-    radial-gradient(circle var(--cr) at var(--x) 50%, var(--rng-fill) calc(var(--cr) - 1px), transparent var(--cr));
-  background-size: 100% 1.6rem; background-repeat: no-repeat; background-position: center;
-}
-[data-ui="expressive"] .bt-range[aria-label="Seek"]:is(:hover, :active) { --bar: 8px; }
-[data-ui="expressive"] .bt-range[aria-label="Seek"][data-near]:not(:active) { --L: calc(var(--d) * 0.7); --lr: calc(var(--d) * 0.46); animation: ex-roll 2.6s linear infinite; }
-[data-ui="expressive"] .bt-range[aria-label="Seek"]:active { --d: 0.5rem; }
+[data-ui="expressive"] .bt-range[aria-label="Seek"] { --rng-h: 1.1rem; cursor: pointer; }
 [data-ui="expressive"] .bt-range[aria-label="Seek"]::-webkit-slider-thumb { width: 0; height: 1.6rem; margin-top: calc((1.1rem - 1.6rem) / 2); background: transparent; box-shadow: none; border: 0; }
 [data-ui="expressive"] .bt-range[aria-label="Seek"]::-moz-range-track { background: var(--rng-fill); }
-@property --capr { syntax: "<length>"; inherits: true; initial-value: 2px; }
-[data-ui="expressive"] .bt-range[aria-label="Seek"] { --capr: 2px; transition: --bar 200ms var(--ex-def), --capr 300ms var(--ex-def), --d 320ms cubic-bezier(.34,1.3,.64,1), --cr 360ms var(--ex-def), --L 360ms var(--ex-def), --lr 360ms var(--ex-def); }
-[data-ui="expressive"] .bt-range[aria-label="Seek"]:not([data-playing]) { --capr: calc(var(--bar) / 2); }
-[data-ui="expressive"] .bt-range[aria-label="Seek"]::-webkit-slider-runnable-track {
-  /* ring AND (right cap OR rest OR flat OR left cap OR (wave AND played)): the two ends are round caps (the left one rides the wave), the handle's ring is a circle of empty space */
-  --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='16'%3E%3Cpath d='M-20 8 Q-10 5 0 8 Q10 11 20 8 Q30 5 40 8 Q50 11 60 8' fill='none' stroke='black' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E");
-  --capy: calc(50% + 1.5px * sin(calc((2 - var(--ph)) / 40 * 1turn)));
-  border-radius: 0; /* the ends are the mask's own round caps; a rounded box here leaves a faint outline */
-  background: var(--rng-fill);
-  -webkit-mask-image: radial-gradient(circle at var(--x) 50%, transparent var(--ring), #000 calc(var(--ring) + 0.7px)), radial-gradient(circle calc(var(--bar) / 2) at calc(100% - var(--bar) / 2) 50%, #000 calc(var(--bar) / 2 - 0.6px), transparent calc(var(--bar) / 2)), linear-gradient(to right, transparent var(--x), #000 var(--x)), linear-gradient(#000, #000), radial-gradient(circle var(--capr) at var(--capr) var(--capy), #000 calc(var(--capr) - 0.3px), transparent var(--capr)), var(--wave), linear-gradient(to right, transparent var(--capr), #000 var(--capr) var(--x), transparent var(--x));
-  mask-image: radial-gradient(circle at var(--x) 50%, transparent var(--ring), #000 calc(var(--ring) + 0.7px)), radial-gradient(circle calc(var(--bar) / 2) at calc(100% - var(--bar) / 2) 50%, #000 calc(var(--bar) / 2 - 0.6px), transparent calc(var(--bar) / 2)), linear-gradient(to right, transparent var(--x), #000 var(--x)), linear-gradient(#000, #000), radial-gradient(circle var(--capr) at var(--capr) var(--capy), #000 calc(var(--capr) - 0.3px), transparent var(--capr)), var(--wave), linear-gradient(to right, transparent var(--capr), #000 var(--capr) var(--x), transparent var(--x));
-  mask-size: 100% 100%, 100% 100%, calc(100% - var(--bar) / 2) var(--bar), calc(var(--x) - var(--capr)) 0px, 100% 100%, 40px 16px, 100% 100%;
-  -webkit-mask-size: 100% 100%, 100% 100%, calc(100% - var(--bar) / 2) var(--bar), calc(var(--x) - var(--capr)) 0px, 100% 100%, 40px 16px, 100% 100%;
-  mask-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat-x, no-repeat;
-  -webkit-mask-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat-x, no-repeat;
-  mask-position: 0 0, 0 0, 0 center, var(--capr) center, 0 0, calc(var(--ph) * 1px) center, 0 0;
-  -webkit-mask-position: 0 0, 0 0, 0 center, var(--capr) center, 0 0, calc(var(--ph) * 1px) center, 0 0;
-  mask-composite: intersect, add, add, add, add, intersect, add;
-  -webkit-mask-composite: source-in, source-over, source-over, source-over, source-over, source-in, source-over;
-  animation: ex-wave 1s linear infinite;
-  transition: mask-size 520ms var(--ex-def), -webkit-mask-size 520ms var(--ex-def);
-}
-/* paused: the played part eases from the wave into a flat bar (the wave tile shrinks to nothing while the flat bar grows to full thickness), the left cap settles on the middle line, and the wave stops after one last cycle */
-[data-ui="expressive"] .bt-range[aria-label="Seek"]:not([data-playing])::-webkit-slider-runnable-track {
-  --capy: 50%;
-  mask-size: 100% 100%, 100% 100%, calc(100% - var(--bar) / 2) var(--bar), calc(var(--x) - var(--capr)) var(--bar), 100% 100%, 40px 0.5px, 100% 100%;
-  -webkit-mask-size: 100% 100%, 100% 100%, calc(100% - var(--bar) / 2) var(--bar), calc(var(--x) - var(--capr)) var(--bar), 100% 100%, 40px 0.5px, 100% 100%;
-  animation: ex-wave 1s linear 1;
-}
-@media (prefers-reduced-motion: reduce) {
-  [data-ui="expressive"] .bt-range[aria-label="Seek"]::-webkit-slider-runnable-track { animation: none; transition: none; }
-  [data-ui="expressive"] .bt-range[aria-label="Seek"][data-near]:not(:active) { animation: none; }
-}
+[data-ui="expressive"] .bt-range[aria-label="Seek"][data-m3seek] { background: none !important; box-shadow: none !important; }
+[data-ui="expressive"] .bt-range[aria-label="Seek"][data-m3seek]::-webkit-slider-runnable-track { background: none !important; -webkit-mask-image: none !important; mask-image: none !important; animation: none !important; box-shadow: none !important; border: 0 !important; }
+[data-ui="expressive"] .bt-range[aria-label="Seek"][data-m3seek]::-moz-range-track, [data-ui="expressive"] .bt-range[aria-label="Seek"][data-m3seek]::-moz-range-progress { background: none !important; }
+[data-ui="expressive"] .bt-range[aria-label="Seek"][data-m3seek]::-webkit-slider-thumb, [data-ui="expressive"] .bt-range[aria-label="Seek"][data-m3seek]::-moz-range-thumb { background: transparent !important; box-shadow: none !important; border: 0 !important; }
+[data-ui="expressive"] .bt-m3seek { position: absolute; pointer-events: none; overflow: visible; }
+[data-ui="expressive"] .bt-m3seek .rest { stroke: color-mix(in oklab, hsl(var(--accent)) 22%, hsl(var(--bg))); }
+[data-ui="expressive"] .bt-m3seek .played { stroke: var(--rng-fill); }
+[data-ui="expressive"] .bt-m3seek .handle { fill: var(--rng-fill); }
