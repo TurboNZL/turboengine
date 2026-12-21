@@ -453,7 +453,10 @@ html[data-ui="liquid"] .bt-side.bt-shell::after {
 /* Health and other status bars are the same material as the Health ring (owner, 21 Dec): the groove is the kit's glass dish (a host marked data-glass-host, which draws it) and the fill is the TONE colour under one shared gloss: a lit top edge, a clear body, a darker lower edge. The ring's fill gets the same gloss, so a ring and a bar read as one thing. */
 :is(html, div)[data-ui="liquid"] .bt-glassbar { background: hsl(var(--fg) / 0.08); height: 0.625rem; }
 :is(html, div)[data-ui="liquid"] .bt-glassbar > .bt-glassfill, :is(html, div)[data-ui="liquid"] .bt-glassfill { background-image: linear-gradient(180deg, rgb(255 255 255 / 0.42), rgb(255 255 255 / 0.05) 48%, rgb(0 0 0 / 0.28)); box-shadow: inset 0 0.5px 0 rgb(255 255 255 / 0.6), 0 0 8px -2px currentColor; }
-:is(html, div)[data-ui="liquid"] .bt-glasstile { background: var(--lg-sheen), hsl(var(--fg) / 0.06); box-shadow: inset 0 0.5px 0 rgb(255 255 255 / 0.35), inset 0 0 0 0.5px rgb(255 255 255 / 0.12), 0 2px 8px rgb(0 0 0 / 0.18); }
+/* small stat tiles wear the DOCK's glass (they are .bt-glasspanel too, which carries its fill, blur and rim) and lift and swell a little under the pointer, settling back with a spring */
+:is(html, div)[data-ui="liquid"] .bt-glasstile { transition: transform 420ms cubic-bezier(.34,1.56,.64,1); will-change: transform; }
+@media (hover: hover) { :is(html, div)[data-ui="liquid"] .bt-glasstile:hover { transform: translateY(-3px) scale(1.04); } :is(html, div)[data-ui="liquid"] .bt-glasstile:active { transform: scale(.985); } }
+@media (prefers-reduced-motion: reduce) { :is(html, div)[data-ui="liquid"] .bt-glasstile { transition: none; } :is(html, div)[data-ui="liquid"] .bt-glasstile:hover { transform: none; } }
 
 /* a menu never shows a scrollbar while it opens or when its rows fit; a long one still scrolls (the bar is hidden, the wheel and touch work) */
 :is(html, div)[data-ui="liquid"] .bt-menu { scrollbar-width: none; }
