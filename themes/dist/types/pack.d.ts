@@ -15,7 +15,8 @@ export declare const TRUSTED_OWNERS: readonly string[];
 export interface PackRef {
     repo: string;
     ref?: string;
-    dir?: string;
+    dir?: string; /** a GitHub token with read access: only needed when the pack's repository is private (used for the download, never stored with the pack) */
+    token?: string;
 }
 interface StoredPack {
     repo: string;
