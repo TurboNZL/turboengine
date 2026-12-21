@@ -3,10 +3,12 @@
  * either side and 2 px inside corners (full outside corners), a handle that narrows to 2 px while held, and a value label above it (48 x 44, full shape, inverse surface).
  * The input stays the real control (keyboard, forms, the app's value); an overlay drawn from three spans replaces its track and handle. The look draws the parts in
  * CSS (`.bt-m3s`); this file only places the overlay and feeds it the value (`--f`, `--W`), the label text and the held state.
+ * Two variants of the same component: a CENTRED slider (it rests at a middle value, such as an equalizer level: its element carries `--p0`) whose active track runs from
+ * that middle to the handle, and a VERTICAL one (`.bt-range-v`: the same parts stood up, the handle a bar across the track, the label beside it).
  */
 import { getStyle } from './host.ts';
 
-const SELECTOR = 'input.bt-range:not(.bt-range-v):not([aria-label="Seek"])';
+const SELECTOR = 'input.bt-range:not([aria-label="Seek"])';
 type Inst = { dispose: () => void };
 const insts = new Map<HTMLInputElement, Inst>();
 let watcher: MutationObserver | null = null;
@@ -21,12 +23,15 @@ function label(el: HTMLInputElement): string {
 
 function attach(input: HTMLInputElement) {
   if (insts.has(input) || !input.parentElement || input.disabled) return;
-  if (input.style.getPropertyValue('--p0')) return; // a slider that rests at its middle (an equalizer level) keeps the plain track: the fill runs from the middle, which this overlay does not draw
+  const vertical = input.classList.contains('bt-range-v');
+  const zero = () => { const p0 = input.style.getPropertyValue('--p0').trim(); return p0.endsWith('%') ? Math.min(1, Math.max(0, parseFloat(p0) / 100)) : 0; };
+  const centred = !!input.style.getPropertyValue('--p0');
   const parent = input.parentElement;
   const root = document.createElement('div');
-  root.className = 'bt-m3s';
+  root.className = vertical ? 'bt-m3s v' : 'bt-m3s';
+  if (centred) root.setAttribute('data-c', '');
   root.setAttribute('aria-hidden', 'true');
-  root.innerHTML = '<i class="a"></i><i class="i"></i><i class="h"></i>';
+  root.innerHTML = '<i class="i0"></i><i class="a"></i><i class="i"></i><i class="h"></i>';
   // the value label is fixed to the page, so no scrolling or clipping parent (a popover, a card) can cut it off
   const v = document.createElement('b');
   v.className = 'bt-m3s-v';
@@ -35,22 +40,30 @@ function attach(input: HTMLInputElement) {
   const sync = () => {
     const min = Number(input.min || 0), max = Number(input.max || 100);
     const f = max > min ? Math.min(1, Math.max(0, (Number(input.value) - min) / (max - min))) : 0;
+    const len = vertical ? input.offsetHeight : input.offsetWidth;
     root.style.setProperty('--f', String(f));
-    root.style.setProperty('--W', `${input.offsetWidth}px`);
+    root.style.setProperty(vertical ? '--H' : '--W', `${len}px`);
+    root.style.setProperty('--zp', `${zero() * len}px`);
     v.textContent = label(input);
     const r = input.getBoundingClientRect();
-    v.style.left = `${r.left + f * r.width}px`;
-    v.style.top = `${r.top + r.height / 2 - 14 - 8 - 44}px`;
+    if (vertical) { v.style.left = `${r.left + r.width / 2 - 18}px`; v.style.top = `${r.bottom - f * r.height}px`; }
+    else { v.style.left = `${r.left + f * r.width}px`; v.style.top = `${r.top + r.height / 2 - 14 - 8 - 44}px`; }
   };
   const layout = () => {
-    root.style.left = `${input.offsetLeft}px`;
-    root.style.top = `${input.offsetTop + input.offsetHeight / 2}px`;
-    root.style.width = `${input.offsetWidth}px`;
+    if (vertical) {
+      root.style.left = `${input.offsetLeft + input.offsetWidth / 2}px`;
+      root.style.top = `${input.offsetTop}px`;
+      root.style.height = `${input.offsetHeight}px`;
+    } else {
+      root.style.left = `${input.offsetLeft}px`;
+      root.style.top = `${input.offsetTop + input.offsetHeight / 2}px`;
+      root.style.width = `${input.offsetWidth}px`;
+    }
     sync();
   };
   layout();
-  const press = () => { root.setAttribute('data-pressed', ''); v.className = 'bt-m3s-v on'; if (!v.isConnected) (input.closest('[data-ui]') ?? document.body).appendChild(v); sync(); };
-  const release = () => { root.removeAttribute('data-pressed'); v.className = 'bt-m3s-v'; };
+  const press = () => { root.setAttribute('data-pressed', ''); v.className = vertical ? 'bt-m3s-v vv on' : 'bt-m3s-v on'; if (!v.isConnected) (input.closest('[data-ui]') ?? document.body).appendChild(v); sync(); };
+  const release = () => { root.removeAttribute('data-pressed'); v.className = vertical ? 'bt-m3s-v vv' : 'bt-m3s-v'; };
   input.addEventListener('pointerdown', press);
   input.addEventListener('input', sync);
   input.addEventListener('change', sync);

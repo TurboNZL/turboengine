@@ -448,19 +448,32 @@ html[data-ui="expressive"][data-wallpaper="on"] .bt-top { background-color: tran
 
 /* Other sliders: Material 3 Expressive selection slider, geometry from @m3e/web (docs/M3E.md). The input stays the control; effects/m3eSlider.ts adds the overlay below
    (active track, inactive track, handle, value label) and the native parts are hidden. 4 px handle that narrows to 2 px held, 6 px gaps, 2 px inside corners. */
-[data-ui="expressive"] .bt-range[data-m3s] { background: none; --rng-h: 1.75rem; }
+[data-ui="expressive"] .bt-range[data-m3s]:not(.bt-range-v) { background: none; --rng-h: 1.75rem; }
+[data-ui="expressive"] .bt-range-v[data-m3s] { background: none; }
 [data-ui="expressive"] .bt-range[data-m3s]::-webkit-slider-runnable-track { background: transparent; }
 [data-ui="expressive"] .bt-range[data-m3s]::-moz-range-track { background: transparent; }
 [data-ui="expressive"] .bt-range[data-m3s]::-webkit-slider-thumb { opacity: 0; }
 [data-ui="expressive"] .bt-range[data-m3s]::-moz-range-thumb { opacity: 0; }
-[data-ui="expressive"] .bt-m3s { --th: 16px; --hw: 4px; --g: 6px; --x: calc(var(--f) * var(--W)); position: absolute; height: 0; pointer-events: none; z-index: 1; }
+[data-ui="expressive"] .bt-m3s { --th: 16px; --hw: 4px; --g: 6px; --half: calc(var(--hw) / 2 + var(--g)); --zp: 0px; --x: calc(var(--f) * var(--W)); position: absolute; height: 0; pointer-events: none; z-index: 1; }
 [data-ui="expressive"] .bt-m3s[data-pressed] { --hw: 2px; }
 [data-ui="expressive"] .bt-m3s > i { position: absolute; top: calc(var(--th) / -2); height: var(--th); transition: width 0s, left 0s; }
-[data-ui="expressive"] .bt-m3s > .a { left: 0; width: max(0px, calc(var(--x) - var(--hw) / 2 - var(--g))); background: var(--rng-fill); border-radius: 9999px 2px 2px 9999px; }
-[data-ui="expressive"] .bt-m3s > .i { left: calc(var(--x) + var(--hw) / 2 + var(--g)); right: 0; background: color-mix(in oklab, hsl(var(--accent)) 22%, hsl(var(--bg))); border-radius: 2px 9999px 9999px 2px; }
+/* four parts that work for a plain slider (the middle is the left end) and a centred one: the track below the middle, the active run between the middle and the handle, the track beyond the handle */
+[data-ui="expressive"] .bt-m3s > .i0 { left: 0; width: max(0px, min(calc(var(--x) - var(--half)), var(--zp))); background: color-mix(in oklab, hsl(var(--accent)) 22%, hsl(var(--bg))); border-radius: 9999px 2px 2px 9999px; }
+[data-ui="expressive"] .bt-m3s > .a { left: min(var(--zp), calc(var(--x) + var(--half))); width: max(0px, calc(max(var(--zp) - var(--x), var(--x) - var(--zp)) - var(--half))); background: var(--rng-fill); border-radius: 9999px 2px 2px 9999px; }
+[data-ui="expressive"] .bt-m3s[data-c] > .a { border-radius: 2px; }
+[data-ui="expressive"] .bt-m3s > .i { left: max(calc(var(--x) + var(--half)), var(--zp)); right: 0; background: color-mix(in oklab, hsl(var(--accent)) 22%, hsl(var(--bg))); border-radius: 2px 9999px 9999px 2px; }
 [data-ui="expressive"] .bt-m3s > .h { left: calc(var(--x) - var(--hw) / 2); width: var(--hw); top: -14px; height: 28px; border-radius: 9999px; background: var(--rng-fill); transition: width 240ms var(--ex-def), left 0s; }
+/* the vertical one: the same parts stood up (minimum at the bottom), the handle a bar across the track */
+[data-ui="expressive"] .bt-m3s.v { --y: calc(var(--f) * var(--H)); width: 0; height: var(--H); }
+[data-ui="expressive"] .bt-m3s.v > i { top: auto; left: calc(var(--th) / -2); width: var(--th); height: auto; }
+[data-ui="expressive"] .bt-m3s.v > .i0 { bottom: 0; left: calc(var(--th) / -2); height: max(0px, min(calc(var(--y) - var(--half)), var(--zp))); width: var(--th); border-radius: 2px 2px 9999px 9999px; }
+[data-ui="expressive"] .bt-m3s.v > .a { left: calc(var(--th) / -2); bottom: min(var(--zp), calc(var(--y) + var(--half))); height: max(0px, calc(max(var(--zp) - var(--y), var(--y) - var(--zp)) - var(--half))); width: var(--th); border-radius: 2px 2px 2px 2px; }
+[data-ui="expressive"] .bt-m3s.v > .i { left: calc(var(--th) / -2); width: var(--th); bottom: max(calc(var(--y) + var(--half)), var(--zp)); top: 0; right: auto; border-radius: 9999px 9999px 2px 2px; }
+[data-ui="expressive"] .bt-m3s.v > .h { left: -14px; width: 28px; top: auto; bottom: calc(var(--y) - var(--hw) / 2); height: var(--hw); transition: height 240ms var(--ex-def), bottom 0s; }
 [data-ui="expressive"] .bt-m3s-v { position: fixed; z-index: 99999; pointer-events: none; min-width: 48px; height: 44px; padding: 0 12px; box-sizing: border-box; display: grid; place-items: center; border-radius: 9999px; background: hsl(var(--fg)); color: hsl(var(--bg)); font: 500 0.95rem/1 inherit; font-variant-numeric: tabular-nums; transform: translateX(-50%) scale(0.4); transform-origin: 50% 100%; opacity: 0; transition: transform 240ms var(--ex-def), opacity 120ms linear; }
 [data-ui="expressive"] .bt-m3s-v.on { transform: translateX(-50%) scale(1); opacity: 1; }
+[data-ui="expressive"] .bt-m3s-v.vv { transform: translate(-100%, -50%) scale(0.4); transform-origin: 100% 50%; }
+[data-ui="expressive"] .bt-m3s-v.vv.on { transform: translate(-100%, -50%) scale(1); }
 @media (prefers-reduced-motion: reduce) { [data-ui="expressive"] .bt-m3s > .h, [data-ui="expressive"] .bt-m3s-v { transition: none; } }
 
 /* ---- menus and drop-downs (M3 Expressive menu): a tonal container, 8 px padding, 48 px rows drawn as separate tiles 2 px apart.
@@ -642,10 +655,10 @@ html[data-ui="expressive"][data-wallpaper="on"] .bt-top { background-color: tran
 [data-ui="expressive"] .bt-btngroup > .bt-select[aria-expanded="true"] + * { border-top-left-radius: 6px !important; border-bottom-left-radius: 6px !important; }
 
 /* A slider that rests at its middle (an equalizer level: the app sets --p0): the fill runs from the middle to the handle, and the handle is a plain round dot on a plain capsule track */
-[data-ui="expressive"] .bt-range[style*="--p0"]:not(.bt-range-v)::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--rng-track) 0 min(var(--p0, 50%), var(--p, 50%)), var(--rng-fill) min(var(--p0, 50%), var(--p, 50%)) max(var(--p0, 50%), var(--p, 50%)), var(--rng-track) max(var(--p0, 50%), var(--p, 50%)) 100%); border-radius: 9999px; }
-[data-ui="expressive"] .bt-range[style*="--p0"]:not(.bt-range-v)::-moz-range-track { background: linear-gradient(to right, var(--rng-track) 0 min(var(--p0, 50%), var(--p, 50%)), var(--rng-fill) min(var(--p0, 50%), var(--p, 50%)) max(var(--p0, 50%), var(--p, 50%)), var(--rng-track) max(var(--p0, 50%), var(--p, 50%)) 100%); border-radius: 9999px; }
-[data-ui="expressive"] .bt-range[style*="--p0"]:not(.bt-range-v)::-webkit-slider-thumb { width: 1.2rem; height: 1.2rem; margin-top: calc((var(--rng-h) - 1.2rem) / 2); border-radius: 9999px; background: var(--rng-fill); box-shadow: none; border: 0; }
-[data-ui="expressive"] .bt-range[style*="--p0"]:not(.bt-range-v)::-moz-range-thumb { width: 1.2rem; height: 1.2rem; border-radius: 9999px; background: var(--rng-fill); border: 0; }
+[data-ui="expressive"] .bt-range[style*="--p0"]:not(.bt-range-v):not([data-m3s])::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--rng-track) 0 min(var(--p0, 50%), var(--p, 50%)), var(--rng-fill) min(var(--p0, 50%), var(--p, 50%)) max(var(--p0, 50%), var(--p, 50%)), var(--rng-track) max(var(--p0, 50%), var(--p, 50%)) 100%); border-radius: 9999px; }
+[data-ui="expressive"] .bt-range[style*="--p0"]:not(.bt-range-v):not([data-m3s])::-moz-range-track { background: linear-gradient(to right, var(--rng-track) 0 min(var(--p0, 50%), var(--p, 50%)), var(--rng-fill) min(var(--p0, 50%), var(--p, 50%)) max(var(--p0, 50%), var(--p, 50%)), var(--rng-track) max(var(--p0, 50%), var(--p, 50%)) 100%); border-radius: 9999px; }
+[data-ui="expressive"] .bt-range[style*="--p0"]:not(.bt-range-v):not([data-m3s])::-webkit-slider-thumb { width: 1.2rem; height: 1.2rem; margin-top: calc((var(--rng-h) - 1.2rem) / 2); border-radius: 9999px; background: var(--rng-fill); box-shadow: none; border: 0; }
+[data-ui="expressive"] .bt-range[style*="--p0"]:not(.bt-range-v):not([data-m3s])::-moz-range-thumb { width: 1.2rem; height: 1.2rem; border-radius: 9999px; background: var(--rng-fill); border: 0; }
 
 /* Checkboxes in Material 3 Expressive's own form: an outlined 2dp-corner box that fills with the accent when checked (not a glass bubble) */
 [data-ui="expressive"] input[type="checkbox"] { border-radius: 5px; border: 2px solid hsl(var(--fg) / 0.6); background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
