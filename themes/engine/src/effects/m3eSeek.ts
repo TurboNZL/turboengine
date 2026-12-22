@@ -95,7 +95,7 @@ function attach(input: HTMLInputElement) {
   const tick = (t: number) => {
     raf = 0;
     const dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016); last = t;
-    const targets = { bar: held === 'thumb' ? locked : held === 'bar' ? 10 : hover ? 8 : 4, grow: (near && held !== 'bar') || held === 'thumb' ? 1 : 0, bloom: held === 'thumb' ? 1 : 0, amp: playing() ? WAVE_AMP : 0 };
+    const targets = { bar: held === 'thumb' ? locked : held === 'bar' ? 10 : hover && !near ? 8 : 4, grow: (near && held !== 'bar') || held === 'thumb' ? 1 : 0, bloom: held === 'thumb' ? 1 : 0, amp: playing() ? WAVE_AMP : 0 };
     s.bar = ease(s.bar, targets.bar, dt, 0.05);
     s.grow = ease(s.grow, targets.grow, dt, 0.06);
     s.bloom = ease(s.bloom, targets.bloom, dt, 0.07);
@@ -115,7 +115,7 @@ function attach(input: HTMLInputElement) {
     const n = d <= R_COOKIE + 6; if (n !== near) { near = n; wake(); }
   };
   const onHandle = (e: PointerEvent) => { const r = input.getBoundingClientRect(); return Math.hypot(e.clientX - (r.left + frac() * r.width), e.clientY - (r.top + r.height / 2)) <= R_COOKIE + 6; };
-  const down = (e: PointerEvent) => { held = onHandle(e) ? 'thumb' : 'bar'; locked = hover ? 8 : 4; wake(); };
+  const down = (e: PointerEvent) => { held = onHandle(e) ? 'thumb' : 'bar'; locked = hover && !near ? 8 : 4; wake(); };
   const up = () => { if (held) { held = null; wake(); } };
   input.addEventListener('pointerenter', enter); input.addEventListener('pointerleave', leave); input.addEventListener('pointermove', move);
   input.addEventListener('pointerdown', down); input.addEventListener('input', wake); input.addEventListener('change', wake);

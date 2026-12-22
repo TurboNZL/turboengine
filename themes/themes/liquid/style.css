@@ -437,7 +437,7 @@ html[data-ui="liquid"] :is(.bt-side, .bt-player, .bt-tabbar).bt-shell::after {
   --fade: linear-gradient(90deg, transparent, #000 44px, #000 calc(100% - 44px), transparent);
   -webkit-mask: var(--fade), linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: destination-in, xor;
   mask: var(--fade), linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: intersect, exclude;
-  animation: lg-belt 28s linear infinite;
+  animation: lg-belt 56s linear infinite;
 }
 html[data-ui="liquid"] .bt-side.bt-shell::after {
   --beltA: linear-gradient(15deg, transparent 0 80px, rgb(255 255 255 / 0.9) 112px, rgb(255 255 255 / 0.12) 168px, transparent 236px 520px, rgb(255 255 255 / 0.5) 566px, transparent 628px 790px, rgb(255 255 255 / 0.8) 836px, rgb(255 255 255 / 0.1) 906px, transparent 970px);
