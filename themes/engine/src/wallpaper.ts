@@ -96,6 +96,9 @@ export const themeWallpaper = (id: ThemeId): string => {
   return [svg, glow("12% 8%", h, def.dark ? 0.32 : 0.28), glow("90% 90%", (h + 50) % 360, def.dark ? 0.24 : 0.22), `linear-gradient(165deg, ${top}, ${bottom})`].join(", ");
 };
 
+/** What a black layer of this opacity multiplied the picture by, inverted: 1 / (1 - opacity). Capped so the glass never blows out. */
+export const undimFactor = (opacity: number) => Math.min(2, 1 / Math.max(0.25, 1 - Math.min(Math.max(opacity, 0), 1)));
+
 let host: HTMLDivElement | null = null;
 let img: HTMLDivElement | null = null;
 let dim: HTMLDivElement | null = null;
@@ -118,6 +121,7 @@ export const applyWallpaper = (theme: ThemeId, settings: WallpaperSettings) => {
   const root = document.documentElement;
   if (!settings.enabled) {
     root.removeAttribute("data-wallpaper");
+    root.style.removeProperty("--bt-undim");
     host?.remove();
     host = null;
     return;
@@ -126,7 +130,10 @@ export const applyWallpaper = (theme: ThemeId, settings: WallpaperSettings) => {
   const custom = settings.custom ? getCustomImage() : null;
   img!.style.background = custom ? `center / cover no-repeat url("${custom}")` : themeWallpaper(theme);
   // a black layer over a light picture turns it grey: it counts for much less on a light theme
-  dim!.style.opacity = String(root.dataset.mode === "light" ? settings.darkness * 0.4 : settings.darkness);
+  const dimOpacity = root.dataset.mode === "light" ? settings.darkness * 0.4 : settings.darkness;
+  dim!.style.opacity = String(dimOpacity);
+  // glass sees the dimmed picture; this is how much brighter it must make it to look as it does with no dimming at all
+  root.style.setProperty("--bt-undim", String(undimFactor(dimOpacity)));
   root.setAttribute("data-wallpaper", "on");
 };
 

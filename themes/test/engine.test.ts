@@ -272,7 +272,12 @@ describe('fonts, wallpaper and effects', () => {
     const engine = t.start({ appearance: { theme: 'violet', ui: 'liquid', wallpaper: true, wallpaperDarkness: 0.5 }, autoUpdate: false, fonts: 'none', source: false });
     expect(document.getElementById('bt-wallpaper')).not.toBeNull();
     expect(document.documentElement.getAttribute('data-wallpaper')).toBe('on');
+    // glass undoes what the dim layer took from the picture, so a bar looks the same at any darkness (capped at 2x)
+    expect(Number(document.documentElement.style.getPropertyValue('--bt-undim'))).toBeCloseTo(2, 5);
+    engine.apply({ theme: 'violet', ui: 'liquid', wallpaper: true, wallpaperDarkness: 0.25 });
+    expect(Number(document.documentElement.style.getPropertyValue('--bt-undim'))).toBeCloseTo(1 / 0.75, 5);
     engine.apply({ theme: 'violet', ui: 'liquid', wallpaper: false });
+    expect(document.documentElement.style.getPropertyValue('--bt-undim')).toBe('');
     expect(document.documentElement.hasAttribute('data-wallpaper')).toBe(false);
     expect(document.getElementById('bt-wallpaper')).toBeNull();
   });

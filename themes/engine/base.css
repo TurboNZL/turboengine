@@ -40,7 +40,7 @@ body { margin: 0; background: hsl(var(--bg)); color: hsl(var(--fg)); font-family
 html[data-wallpaper='on'] { background: hsl(var(--bg)); }
 html[data-wallpaper='on'] body, html[data-wallpaper='on'] #root { background: transparent; }
 /* Material 3 Expressive keeps its own tonal surfaces with a wallpaper on: the picture is only the page's background there */
-html[data-wallpaper='on']:not([data-ui='expressive']) :is(.card, .bt-side, .bt-player, .bt-tabbar) { background-color: hsl(var(--surface) / 0.84); backdrop-filter: blur(10px); }
+html[data-wallpaper='on']:not([data-ui='expressive'], [data-ui='liquid']) :is(.card, .bt-side, .bt-player, .bt-tabbar) { background-color: hsl(var(--surface) / 0.84); backdrop-filter: blur(10px); }
 html[data-wallpaper='on'] .bt-top { background-color: hsl(var(--bg) / 0.78); }
 /* Native select: our own arrow so the control matches the theme instead of the OS */
 select.input { appearance: none; -webkit-appearance: none; padding-right: 2.1rem; cursor: pointer;

@@ -99,7 +99,7 @@ html[data-ui="liquid"][data-mode="light"]:not([data-wallpaper="on"]) body {
 :is(html, div)[data-ui="liquid"] .bt-side, :is(html, div)[data-ui="liquid"] .bt-player, :is(html, div)[data-ui="liquid"] .bt-tabbar, :is(html, div)[data-ui="liquid"] .bt-menu, :is(html, div)[data-ui="liquid"] .bt-window, :is(html, div)[data-ui="liquid"] .bt-glasspanel {
   background: var(--lg-spec, none) center / 100% 100% no-repeat, var(--lg-sheen), var(--lg-fill);
   -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat));
-  backdrop-filter: blur(var(--lg-blur)) var(--lg-filter, saturate(1)) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+  backdrop-filter: blur(var(--lg-blur)) var(--lg-filter, saturate(1)) saturate(var(--lg-sat)) brightness(calc(var(--lg-bright) * var(--bt-undim, 1)));
   border: 0; box-shadow: var(--lg-shadow), var(--lg-rim), inset 0 0 0 999px var(--lg-dim);
 }
 :is(html, div)[data-ui="liquid"] .bt-window { background: var(--lg-spec, none) center / 100% 100% no-repeat, var(--lg-sheen), var(--lg-window-fill, var(--lg-fill-strong)); box-shadow: 0 30px 80px rgb(0 0 0 / 0.45), 0 4px 14px rgb(0 0 0 / 0.25), var(--lg-rim), inset 0 0 0 999px var(--lg-dim); }
@@ -218,7 +218,7 @@ html[data-ui="liquid"] ::selection { background: hsl(var(--accent) / 0.4); }
   38% { opacity: 1; }
   68% { transform: scale(1.018); }
   99% { -webkit-backdrop-filter: none; backdrop-filter: none; }
-  100% { opacity: 1; transform: none; -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat)); backdrop-filter: blur(var(--lg-blur)) var(--lg-filter, saturate(1)) saturate(var(--lg-sat)) brightness(var(--lg-bright)); }
+  100% { opacity: 1; transform: none; -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat)); backdrop-filter: blur(var(--lg-blur)) var(--lg-filter, saturate(1)) saturate(var(--lg-sat)) brightness(calc(var(--lg-bright) * var(--bt-undim, 1))); }
 }
 @keyframes lg-menu {
   0% { opacity: 0; transform: scale(0.6); }
