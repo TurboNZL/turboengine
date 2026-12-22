@@ -45,6 +45,7 @@ An SVG filter inside `backdrop-filter` works only in Chromium (Chrome, Edge, **E
 - kube.io, "Liquid Glass in the Browser: Refraction with CSS and SVG" (Snell's-law bezel, displacement map, specular ring): the web technique this follows. I could not open the article from the build environment, so the parameters here (n = 1.5, convex squircle, ring at roughly 60°) come from secondary write-ups that follow it, such as [this PR](https://github.com/DayuanJiang/PecoFence/pull/9), and from checking the result in Chromium.
 
 ## Notes from liquidglass.onemorethink.dev (2026-12-08)
+**"The kit"** in the owner's notes means this library: the liquid-glass kit by Bilal Abdullah Gürşen (github.com/bilalgursen/liquid-glass, MIT). Its React code is ported to plain TypeScript in `engine/src/effects/olt/`; TurboMusic keeps the verbatim React copies in `apps/web/src/kit/` (see its `docs/development/KIT.md`). The kit supplies the fluid popups and some controls; the dock's glass is this engine's own CSS lens.
 A WebGL2 React kit (MIT), not CSS, so nothing is copied; its layout rules agree with ours and are worth keeping:
 - Glass is for the controls (buttons, toolbars, tabs, sliders, menus). Panels (sidebar, inspector, timeline) are plain fills with a border. A glass card is a small content card, never a layout box.
 - Clear glass over one flat colour reads as a grey pill: give it a tint (`material="tinted"` there) instead.
