@@ -359,25 +359,44 @@ html[data-ui="expressive"][data-wallpaper="on"] .bt-top { background-color: tran
 @property --lr { syntax: "<length>"; inherits: true; initial-value: 0.1px; }
 @property --hw { syntax: "<length>"; inherits: true; initial-value: 4px; }
 
-/* Triplay: round neighbours join round, sharp join sharp. Shuffle is a squarish block while off and rounds into a pill when switched on; an open menu squares its join to the dropdown. */
-[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn {
-  --tp-r: 1.4rem; --tp-s: 6px; --tp-l: var(--tp-r); --tp-rr: var(--tp-r);
-  border-radius: var(--tp-l) var(--tp-rr) var(--tp-rr) var(--tp-l) !important; transform: none;
+/* Triplay (Play | Shuffle | more). There are two JOINS, and each is ONE length on the group, read by both corners that touch there: they always match, and move in the same frame.
+   The owner's rules: Shuffle off = the joins are sharp, Shuffle on = they are round; what is hovered, held or open changes its joins AT ONCE on both sides; nothing changes place.
+   The app writes the state on the group: data-shuffle on|off, data-hover / data-held play|shuffle|more, data-menu, and --tp-h (the buttons' height, so a full round is a true half-circle:
+   a radius larger than that makes the browser shrink the corner across from it too, which is how touching corners came to differ). */
+@property --tp-a { syntax: "<length>"; inherits: true; initial-value: 4px; }
+@property --tp-b { syntax: "<length>"; inherits: true; initial-value: 4px; }
+@property --tp-o { syntax: "<length>"; inherits: true; initial-value: 16px; }
+[data-ui="expressive"] .bt-btngroup.bt-triplay {
+  --tp-full: calc(var(--tp-h, 2rem) / 2); --tp-sharp: 4px; --tp-soft: calc(var(--tp-full) * 0.6); --tp-press: calc(var(--tp-full) * 0.4);
+  --tp-a: var(--tp-sharp); --tp-b: var(--tp-sharp); --tp-o: var(--tp-full);
+  transition: --tp-a var(--ex-fast-ms) var(--ex-fast), --tp-b var(--ex-fast-ms) var(--ex-fast);
 }
-[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:hover { --tp-r: 1.1rem; }
-/* Shuffle (the middle button) is squarish at rest and rounds into a pill when hovered, pressed or switched on; Play's right edge and the dropdown's left edge follow it. */
-[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:first-child { --tp-rr: var(--tp-s); }
-[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:not(:first-child):not(:last-child) { --tp-l: var(--tp-s); --tp-rr: var(--tp-s); }
-[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:last-child { --tp-l: var(--tp-s); }
-[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:not(:first-child):not(:last-child):is(:hover, :active, [aria-pressed="true"]) { --tp-l: var(--tp-r); --tp-rr: var(--tp-r); }
-[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:first-child:has(+ .btn:not(:last-child):is(:hover, :active, [aria-pressed="true"])) { --tp-rr: var(--tp-r); }
-/* the app also marks the group (data-mid) while Shuffle is hovered, focused or on: the neighbours follow at once without waiting for :has() */
-[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay[data-mid] > .btn.btn:first-child { --tp-rr: var(--tp-r); }
-[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay[data-mid] > .btn.btn:not(:first-child):not(:last-child) { --tp-l: var(--tp-r); --tp-rr: var(--tp-r); }
-[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay[data-mid] > .btn.btn:last-child { --tp-l: var(--tp-r); }
-[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:not(:first-child):not(:last-child):is(:hover, :active, [aria-pressed="true"]) + .btn.btn:last-child { --tp-l: var(--tp-r); }
-[data-ui="expressive"] .bt-triplay > .btn:last-child svg { transition: transform var(--ex-def-ms) var(--ex-def); }
-[data-ui="expressive"] .bt-triplay > .btn:last-child:is([data-open], [aria-expanded="true"]) svg { transform: rotate(180deg); }
+/* Play or the drop-down under the pointer: their own join softens */
+[data-ui="expressive"] .bt-btngroup.bt-triplay[data-hover="play"] { --tp-a: var(--tp-soft); }
+[data-ui="expressive"] .bt-btngroup.bt-triplay[data-hover="more"] { --tp-b: var(--tp-soft); }
+/* Shuffle on, or about to be: a round button between two round neighbours (data-mid: what apps from before 24 Dec write for the same thing; themes reach them first) */
+[data-ui="expressive"] .bt-btngroup.bt-triplay:is([data-shuffle="on"], [data-hover="shuffle"], [data-mid]) { --tp-a: var(--tp-full); --tp-b: var(--tp-full); }
+/* the menu is open: the drop-down squares up to Shuffle */
+[data-ui="expressive"] .bt-btngroup.bt-triplay[data-menu] { --tp-b: var(--tp-sharp); }
+/* held: the joins of that button tighten, the way every M3E button squares under a press */
+[data-ui="expressive"] .bt-btngroup.bt-triplay:is([data-held="play"], [data-held="shuffle"]) { --tp-a: var(--tp-press); }
+[data-ui="expressive"] .bt-btngroup.bt-triplay:is([data-held="more"], [data-held="shuffle"]) { --tp-b: var(--tp-press); }
+
+/* (the radius itself has no transition: the lengths above already move) */
+[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn {
+  --l: var(--tp-a); --r: var(--tp-b);
+  border-radius: var(--l) var(--r) var(--r) var(--l) !important; transform: none !important;
+  transition: background-color var(--ex-eff-ms) var(--ex-eff), color var(--ex-eff-ms) var(--ex-eff), padding var(--ex-def-ms) var(--ex-def), margin var(--ex-def-ms) var(--ex-def);
+}
+[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:first-child { --l: var(--tp-o); --r: var(--tp-a); }
+[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:last-of-type { --l: var(--tp-b); --r: var(--tp-o); }
+/* the two icon buttons are never narrower than they are tall, so a round one is a circle and not an egg */
+[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn:not(:first-child) { min-width: max(2.25rem, var(--tp-h, 2rem)); justify-content: center; }
+/* the drop-down stretches when it opens, into the space after it: nothing beside it moves */
+[data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay[data-menu] > .btn.btn:last-of-type { padding-inline: 0.8125rem !important; margin-inline-end: -0.375rem; }
+[data-ui="expressive"] .bt-triplay > .btn:last-of-type svg { transition: transform var(--ex-def-ms) var(--ex-def); }
+[data-ui="expressive"] .bt-triplay[data-menu] > .btn:last-of-type svg { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { [data-ui="expressive"] .bt-btngroup.bt-triplay, [data-ui="expressive"] .bt-btngroup.bt-triplay.bt-triplay > .btn.btn { transition: none; } }
 
 /* Seek: the bar thickens on hover (independent of the handle) and the handle turns into a nine-lobed cookie, back to a circle while held. */
 
