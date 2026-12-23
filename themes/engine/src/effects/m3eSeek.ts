@@ -42,20 +42,24 @@ function attach(input: HTMLInputElement) {
   if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
   input.after(svg);
 
+  // `--seek-scale` on the input (default 1) draws the whole bar larger: thickness, handle, gap and the room it needs (TurboViewer's player uses 1.5)
+  let k = 1;
   const s = { bar: 4, grow: 0, bloom: 0, amp: 0, rot: 0, phase: 0 };
   let lastX = NaN;
-  // `held`: pressed ON the handle (it blooms into the cookie, the bar keeps the thickness it had) or ON the bar (the bar thickens a little more, the handle is left alone)
-  let hover = false, held: 'thumb' | 'bar' | null = null, near = false, raf = 0, last = 0, W = 0, locked = 4;
+  // `held`: the pointer is down on the control (anywhere on it): the handle blooms into the cookie and the bar keeps the thickness it had
+  let hover = false, held: 'thumb' | null = null, near = false, raf = 0, last = 0, W = 0, locked = 4;
   const playing = () => input.hasAttribute('data-playing');
   const frac = () => { const min = Number(input.min || 0), max = Number(input.max || 100); return max > min ? Math.min(1, Math.max(0, (Number(input.value) - min) / (max - min))) : 0; };
 
   const layout = () => {
+    const sc = parseFloat(getComputedStyle(input).getPropertyValue('--seek-scale')); k = Number.isFinite(sc) ? Math.min(3, Math.max(0.5, sc)) : 1;
+    svg.setAttribute('height', String(H * k));
     W = input.offsetWidth;
     svg.style.left = `${input.offsetLeft}px`;
-    svg.style.top = `${input.offsetTop + input.offsetHeight / 2 - H / 2}px`;
-    svg.setAttribute('width', String(W)); svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.style.top = `${input.offsetTop + input.offsetHeight / 2 - (H * k) / 2}px`;
+    svg.setAttribute('width', String(W)); svg.setAttribute('viewBox', `0 0 ${W} ${H * k}`);
     maskRect.setAttribute('width', String(W + 40));
-    mask.setAttribute('x', '-20'); mask.setAttribute('y', '-20'); mask.setAttribute('width', String(W + 40)); mask.setAttribute('height', String(H + 40));
+    mask.setAttribute('x', '-20'); mask.setAttribute('y', '-20'); mask.setAttribute('width', String(W + 40)); mask.setAttribute('height', String(H * k + 40));
   };
 
   const cookie = (cx: number, cy: number, R: number, depth: number, rot: number) => {
@@ -70,7 +74,7 @@ function attach(input: HTMLInputElement) {
 
   const draw = () => {
     if (!W) return;
-    const cy = H / 2, R = R_DISC + (R_HOVER - R_DISC) * s.grow + (R_COOKIE - R_HOVER) * s.bloom;
+    const cy = (H * k) / 2, R = k * (R_DISC + (R_HOVER - R_DISC) * s.grow + (R_COOKIE - R_HOVER) * s.bloom);
     const reach = R * (1 + LOBE_DEPTH * s.bloom);
     const x = Math.min(W - reach, Math.max(reach, frac() * W));
     // rolling: the cookie turns by the distance the handle travels, so held in place it stays still
@@ -80,7 +84,7 @@ function attach(input: HTMLInputElement) {
     const shape = cookie(x, cy, R, LOBE_DEPTH * s.bloom, s.rot);
     handle.setAttribute('d', shape);
     cut.setAttribute('d', shape);
-    cut.setAttribute('stroke-width', String(GAP * 2));
+    cut.setAttribute('stroke-width', String(GAP * k * 2));
     rest.setAttribute('d', `M${half} ${cy}L${W - half} ${cy}`);
     rest.setAttribute('stroke-width', String(s.bar));
     // the wave: a sine along the played part, sliding right by WAVE_SPEED px/s while playing, flattening as it pauses
@@ -95,7 +99,7 @@ function attach(input: HTMLInputElement) {
   const tick = (t: number) => {
     raf = 0;
     const dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016); last = t;
-    const targets = { bar: held === 'thumb' ? locked : held === 'bar' ? 10 : hover && !near ? 8 : 4, grow: (near && held !== 'bar') || held === 'thumb' ? 1 : 0, bloom: held === 'thumb' ? 1 : 0, amp: playing() ? WAVE_AMP : 0 };
+    const targets = { bar: k * (held ? locked : hover && !near ? 8 : 4), grow: near || held ? 1 : 0, bloom: held ? 1 : 0, amp: playing() ? WAVE_AMP : 0 };
     s.bar = ease(s.bar, targets.bar, dt, 0.05);
     s.grow = ease(s.grow, targets.grow, dt, 0.06);
     s.bloom = ease(s.bloom, targets.bloom, dt, 0.07);
@@ -112,10 +116,10 @@ function attach(input: HTMLInputElement) {
   const move = (e: PointerEvent) => {
     const r = input.getBoundingClientRect();
     const d = Math.hypot(e.clientX - (r.left + frac() * r.width), e.clientY - (r.top + r.height / 2));
-    const n = d <= R_COOKIE + 6; if (n !== near) { near = n; wake(); }
+    const n = d <= k * R_COOKIE + 6; if (n !== near) { near = n; wake(); }
   };
-  const onHandle = (e: PointerEvent) => { const r = input.getBoundingClientRect(); return Math.hypot(e.clientX - (r.left + frac() * r.width), e.clientY - (r.top + r.height / 2)) <= R_COOKIE + 6; };
-  const down = (e: PointerEvent) => { held = onHandle(e) ? 'thumb' : 'bar'; locked = hover && !near ? 8 : 4; wake(); };
+  // a press anywhere on the bar moves the handle there and carries it: the cookie blooms at once, wherever the press landed (owner, 24 Dec)
+  const down = () => { held = 'thumb'; locked = hover && !near ? 8 : 4; wake(); };
   const up = () => { if (held) { held = null; wake(); } };
   input.addEventListener('pointerenter', enter); input.addEventListener('pointerleave', leave); input.addEventListener('pointermove', move);
   input.addEventListener('pointerdown', down); input.addEventListener('input', wake); input.addEventListener('change', wake);
