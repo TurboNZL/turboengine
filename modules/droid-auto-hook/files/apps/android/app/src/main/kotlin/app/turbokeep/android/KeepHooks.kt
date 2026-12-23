@@ -3,10 +3,10 @@ package app.turbokeep.android
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** TurboKeep's voice commands for TurboDroid Auto: add something to the list, and read the list aloud. */
+/** TurboKeep's voice commands for TurboDroid Auto: add a task, and read the task list aloud. */
 class KeepHooks : DroidAutoHookService() {
     override fun describe(): JSONObject {
-        val list = "my? (shopping|to do|todo|task)? list"
+        val list = "(my|the)? (to do|todo|task|tasks|to do list|todo list|task list|list)"
         return JSONObject()
             .put("v", 1).put("app", "turbokeep").put("name", "TurboKeep")
             .put("commands", JSONArray()
@@ -29,7 +29,7 @@ class KeepHooks : DroidAutoHookService() {
         val res = runCatching { KeepApi.call(applicationContext, "POST", "/api/notes", body.toString()) }.getOrNull()
             ?: return Pair(false, "I could not reach your TurboKeep server")
         return when {
-            res.ok -> Pair(true, "Added $item to your list")
+            res.ok -> Pair(true, "Added $item to your tasks")
             res.code == 401 -> Pair(false, "Open TurboKeep and sign in again first")
             else -> Pair(false, "TurboKeep said error ${res.code}")
         }
@@ -40,12 +40,12 @@ class KeepHooks : DroidAutoHookService() {
             ?: return Pair(false, "I could not reach your TurboKeep server")
         if (res.code == 401) return Pair(false, "Open TurboKeep and sign in again first")
         if (!res.ok) return Pair(false, "TurboKeep said error ${res.code}")
-        val notes = runCatching { JSONArray(res.body) }.getOrNull() ?: return Pair(false, "I could not read the list")
+        val notes = runCatching { JSONArray(res.body) }.getOrNull() ?: return Pair(false, "I could not read your tasks")
         val titles = (0 until notes.length()).map { notes.getJSONObject(it) }.mapNotNull {
             it.optString("title").ifBlank { it.optString("text").lineSequence().firstOrNull().orEmpty() }.trim().ifEmpty { null }
         }
         return when {
-            titles.isEmpty() -> Pair(true, "Your list is empty")
+            titles.isEmpty() -> Pair(true, "Your task list is empty")
             titles.size <= 5 -> Pair(true, "You have ${titles.size}: " + titles.joinToString(", "))
             else -> Pair(true, "You have ${titles.size}. The first five: " + titles.take(5).joinToString(", "))
         }
