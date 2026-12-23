@@ -12,7 +12,16 @@ Recommended for every app. Reference files are in `files/` (the paths are the pa
 - `release.yml`: a push to main (docs-only changes ignored; "Run workflow" releases on demand) works out the next tag `vYYYY.M.N` (year, month, a counter that restarts each month), creates the release (`gh release create --target $GITHUB_SHA`, which also creates the tag), then builds and attaches the assets in parallel jobs.
 - A merged PR cannot take new work: the next change goes on a fresh branch from main (the AI should restart its branch from main).
 
-- **Mandatory companion: `prebuilt-release`.** PRs build everything, the merge publishes those files when the tree and version still match (otherwise it builds again), and branches never make pre-releases. Its `build.yml` replaces this `release.yml`'s build-on-merge jobs; the next-version and naming rules stay the same.
+- **Optional companion for the pull-request flow: `prebuilt-release`.** PRs build everything, the merge publishes those files when the tree and version still match (otherwise it builds again), and branches never make pre-releases. Its `build.yml` replaces this `release.yml`'s build-on-merge jobs; the next-version and naming rules stay the same. Apps without pull requests do not need it: see "Main only" below.
+
+## Main only (no pull requests; the standard for new apps)
+Sessions push straight to `main`, and ONE workflow does everything (`variants/main-only/.github/workflows/build.yml`, a reference copied from TurboKeep, 2026-12-23; TurboMusic and TurboChat run the same shape). It replaces `auto-pr.yml`, `check.yml` and `release.yml`.
+- `on: push: branches: [main]` (with `paths-ignore: ['**.md', 'docs/**']`) plus `workflow_dispatch`; other branches build nothing (so a compile error shows on `main`, not on a branch).
+- `concurrency: { group: build-release, cancel-in-progress: false }`: a push builds once however many commits it carries; pushes arriving during a run are collapsed to the newest waiting one, so a burst never builds every commit, and two runs never pick the same version.
+- Jobs: `version` (next `YYYY.M.N` from the tags; the app is stamped with it), `check` (typecheck, tests, builds) as a gate, the platform builds (`needs: [version, check]`, artifacts kept 1 day as the hand-over), `release` (`gh release create vYYYY.M.N --generate-notes` with the files attached, lowercase asset names).
+- Android signing: the job decrypts the TurboSuite key from `signing/` with the repository secret `TURBOSUITE_SIGNING_PASS` and passes it to Gradle through `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`turbosuite`) and `ANDROID_KEY_PASSWORD`; without them it signs with the debug key and warns (see `signing/README.md`).
+- No reuse script, no `release-meta`, no pull-request builds: nothing from `prebuilt-release` is needed. Do not pin `prebuilt-release` for such an app.
+- If the app has an engine-sync workflow, set `buildWorkflow` to `build.yml` in `.turboengine.json` and list `release-pipeline/.github/workflows/*` in `syncIgnore` (the module's own files describe the pull-request flow).
 
 ## Before the first release (see `templates/NEW_APP_CHECKLIST.md`)
 The repository needs a default `main` branch, GitHub Actions enabled, workflow permission **Read and write** with **Allow GitHub Actions to create and approve pull requests**, and (if Claude is limited to selected repositories) the repo added to the Claude connection. Remind the user of each; the pipeline fails silently or with a 403 without them.

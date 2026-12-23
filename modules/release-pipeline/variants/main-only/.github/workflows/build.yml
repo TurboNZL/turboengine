@@ -1,0 +1,102 @@
+# REFERENCE (engine module release-pipeline > "Main only"), as TurboKeep runs it: a web + server + Android app. Replace the check and android jobs with the
+# app's own; Electron apps start from modules/prebuilt-release/variants/main-only-feeds/build.yml instead (update feeds).
+# Builds and releases when main is pushed. There are no pull requests: sessions push straight to main (the owner's choice, as in turbochat and
+# TurboMusic). One push is one run; pushes that arrive while a run is going are collapsed to the newest waiting one. Other branches build
+# nothing. "Run workflow" builds and releases the current main on demand. Documentation-only changes release nothing.
+# Versions are year.month.counter (2026.12.3, counter restarts each month); tags are v2026.12.3; assets are lowercase.
+# The Android app is signed with the TurboSuite key (TurboNZL/turboengine signing/README.md; this repository holds only the passphrase as the
+# secret TURBOSUITE_SIGNING_PASS). The server itself updates from main (scripts/update.sh), so only the APK is a release file.
+name: Build
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
+concurrency:
+  group: build-release
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  version:
+    name: Pick version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.pick.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - id: pick
+        run: |
+          prefix="$(date -u +%Y.%-m)."
+          last=$(git tag -l "v${prefix}*" | sed "s/^v${prefix}//" | sort -n | tail -1)
+          version="${prefix}$(( ${last:--1} + 1 ))"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Version $version"
+
+  check:
+    name: Typecheck, tests, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm --filter @turbokeep/server exec tsc --noEmit
+      - run: pnpm --filter @turbokeep/server test
+      - run: pnpm --filter @turbokeep/web exec tsc --noEmit
+      - run: pnpm --filter @turbokeep/web test
+      - run: pnpm build
+
+  android:
+    name: Android
+    needs: [version, check]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      # the app bundles the web client (apps/web/dist) and shows it from http://localhost, so it is built first
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm --filter @turbokeep/web build
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - name: Signing key (the TurboSuite key from turboengine, else the public debug key)
+        env:
+          SUITE_PASS: ${{ secrets.TURBOSUITE_SIGNING_PASS }}
+        run: |
+          if [ -n "$SUITE_PASS" ] && curl -fsSL https://raw.githubusercontent.com/TurboNZL/turboengine/main/signing/turbosuite-android.jks.enc -o "$RUNNER_TEMP/suite.enc" \
+             && openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in "$RUNNER_TEMP/suite.enc" -out "$RUNNER_TEMP/release.jks" -pass env:SUITE_PASS; then
+            { echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks"; echo "ANDROID_KEYSTORE_PASSWORD=$SUITE_PASS"; echo "ANDROID_KEY_ALIAS=turbosuite"; echo "ANDROID_KEY_PASSWORD=$SUITE_PASS"; } >> "$GITHUB_ENV"
+            echo "Signing with the TurboSuite engine key"
+          else
+            echo "::warning::No TURBOSUITE_SIGNING_PASS (or the key could not be read): signing with the public debug key"
+          fi
+      - name: Unit tests and the APK
+        run: |
+          VERSION='${{ needs.version.outputs.version }}'
+          gradle -p apps/android :app:testDebugUnitTest :app:assembleRelease -PappVersion="$VERSION"
+          cp apps/android/app/build/outputs/apk/release/app-release.apk "turbokeep-$VERSION-android.apk"
+      - uses: actions/upload-artifact@v4
+        with: { name: android, path: 'turbokeep-*-android.apk', retention-days: 1 }
+
+  release:
+    name: Release
+    needs: [version, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: android }
+      - name: Create the release and attach the APK
+        run: |
+          TAG='v${{ needs.version.outputs.version }}'
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TAG" --generate-notes ./turbokeep-*-android.apk

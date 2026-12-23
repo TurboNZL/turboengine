@@ -2,7 +2,7 @@
 
 A pull request builds every app (APK, installers, web bundle) as soon as it is opened or updated. When it is merged, the push to `main` publishes **those same files** if nothing that matters has changed, so nobody waits for a second build of something that already exists. Every release is a normal release; branches never make pre-releases.
 
-**Mandatory** for every app, together with `release-pipeline` (new apps take it from the start; pinned apps adopt it on their next release-workflow upgrade). Works with `release-pipeline` naming (`v<year>.<month>.<n>`, lowercase assets). Reference files are in `files/`; source: `TurboNZL/turbocut` (`.github/workflows/build.yml`), where it was written. The decision logic is a small tested script, the workflow only calls it.
+**Optional** (since 2026-12-23). Only for an app that keeps pull requests, or that wants the direct-push form that reuses an earlier build of the same commit. Apps that push straight to `main` use the plain "Main only" form, which now lives in `release-pipeline` (`variants/main-only`) and needs nothing from this module; only the Electron update-feed workflow (`variants/main-only-feeds`) stays here. Works with `release-pipeline` naming (`v<year>.<month>.<n>`, lowercase assets). Reference files are in `files/`; source: `TurboNZL/turbocut` (`.github/workflows/build.yml`), where it was written. The decision logic is a small tested script, the workflow only calls it.
 
 ## How it decides (`scripts/ci/reuse-build.mjs`)
 A build is reused only when all four hold; any doubt, or any failed lookup, means "build again":
@@ -24,7 +24,7 @@ GitHub does not start workflows for events caused by the workflow token. An app 
 ## Direct push (no pull requests; turbochat, 2026-11-30)
 An app that pushes straight to `main` has no PR to reuse a build from. Variant: `build.yml` runs on every push to every branch and records the stamped version as artifact `release-meta` (not `build-*`, or it would be published as a release file); a push to `main` calls `reuse-build.mjs --sha $GITHUB_SHA --version <next> --current-run $GITHUB_RUN_ID`, which reuses a successful run of the **same commit** from an earlier push (for example the branch the AI worked on, pushed to `main` as `git push origin branch:main`) when its stamped version is still the next one. Same numbering, same release job, same "any doubt means build again". Reference files: `variants/direct-push/` (source: `TurboNZL/turbochat`, written for a Rust server, so the build job is `cargo`; the version and release jobs are generic). Unit tests included; not run against real GitHub when written.
 
-## Main only (TurboMusic, 2026-12-02)
+## Main only (TurboMusic, 2026-12-02; now documented in `release-pipeline` > "Main only")
 The cheapest direct-push form: `on: push: branches: [main]` (+ `workflow_dispatch`, `paths-ignore` for docs), `concurrency: { group: build-release, cancel-in-progress: false }`, no `release-meta`, no reuse script, `auto-pr.yml` deleted. A push builds once however many commits it carries; pushes that arrive while a build runs are collapsed to the newest waiting one (GitHub keeps one pending run per concurrency group), so a burst never builds each commit. Branches are not built at all, so a compile error shows up on `main`; take the reuse variant above when a branch must be proven before it is pushed to `main`. Reference: `TurboNZL/turbomusic` `.github/workflows/build.yml`.
 
 ## Gotchas
