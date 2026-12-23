@@ -1,0 +1,14 @@
+{
+  "name": "droid-auto-hook",
+  "title": "Voice hook for TurboDroid Auto",
+  "optional": true,
+  "summary": "Lets an Android app offer voice commands to TurboDroid Auto (the Dicio-based voice assistant): the app lists its sentences as data and runs a command when asked. A bound Messenger service that checks the caller's package and signing certificate.",
+  "source": {
+    "repo": "TurboNZL/turbokeep",
+    "ref": "f5ba4371572a5832ae72f914c08a7b4c210df977"
+  },
+  "files": [
+    "apps/android/app/src/main/kotlin/app/turbokeep/android/DroidAutoHookService.kt",
+    "apps/android/app/src/main/kotlin/app/turbokeep/android/KeepHooks.kt"
+  ]
+}
