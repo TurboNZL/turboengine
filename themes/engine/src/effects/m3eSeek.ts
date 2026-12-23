@@ -134,10 +134,28 @@ function attach(input: HTMLInputElement) {
   } });
 }
 
+/** Open shadow roots under the document (a host app may draw a screen inside one, as TurboViewer does): `document.querySelectorAll` cannot see into them. */
+function shadowRoots(from: ParentNode, out: ShadowRoot[] = []): ShadowRoot[] {
+  from.querySelectorAll('*').forEach((e) => { if (e.shadowRoot) { out.push(e.shadowRoot); shadowRoots(e.shadowRoot, out); } });
+  return out;
+}
+/** The look in force for an element: its own `[data-ui]` ancestor, else the one around the shadow host. */
+function uiOf(e: Element): string | null {
+  for (let n: Element | null = e; n;) {
+    const u = n.closest('[data-ui]'); if (u) return u.getAttribute('data-ui');
+    const r = n.getRootNode(); n = r instanceof ShadowRoot ? r.host : null;
+  }
+  return null;
+}
+const watched = new Set<ShadowRoot>();
+
 const scan = () => {
   for (const [input] of insts) if (!input.isConnected) insts.get(input)?.dispose();
-  if (on) document.querySelectorAll<HTMLInputElement>(SELECTOR).forEach((i) => {
-    const ui = i.closest('[data-ui]')?.getAttribute('data-ui');
+  if (!on) return;
+  const roots: ParentNode[] = [document, ...shadowRoots(document)];
+  for (const r of roots) if (r instanceof ShadowRoot && !watched.has(r)) { watched.add(r); watcher?.observe(r, { childList: true, subtree: true }); }
+  for (const r of roots) r.querySelectorAll<HTMLInputElement>(SELECTOR).forEach((i) => {
+    const ui = uiOf(i);
     if (ui && getStyle(ui)?.effects?.includes('m3e-slider')) attach(i);
   });
 };
@@ -147,5 +165,5 @@ export function syncM3eSeek(enabled: boolean) {
   if (typeof document === 'undefined' || enabled === on) { if (on) scan(); return; }
   on = enabled;
   if (on) { watcher = new MutationObserver(scan); watcher.observe(document.body, { childList: true, subtree: true }); scan(); }
-  else { watcher?.disconnect(); watcher = null; [...insts.values()].forEach((i) => i.dispose()); }
+  else { watcher?.disconnect(); watcher = null; watched.clear(); [...insts.values()].forEach((i) => i.dispose()); }
 }
