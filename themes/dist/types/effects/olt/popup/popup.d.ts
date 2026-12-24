@@ -13,7 +13,7 @@ export declare const CSS: string;
 /** The shared physics and shape of one popup: the anchor's canvas and the surface's both draw it. */
 export declare function createMorph(matchWidth: boolean, opening: GlassPopupOpening, from: GlassPopupFrom): {
     setTrigger: (canvas: HTMLCanvasElement | null) => () => void;
-    setPanel: (canvas: HTMLCanvasElement | null, hold: HTMLElement | null, cardShadow: HTMLElement | null) => () => void;
+    setPanel: (canvas: HTMLCanvasElement | null, hold: HTMLElement | null, cardShadow: HTMLElement | null, live?: HTMLElement | null) => () => void;
     setTempo: (next: GlassTempo | undefined) => void;
 };
 export type GlassPopup = ReturnType<typeof createMorph>;

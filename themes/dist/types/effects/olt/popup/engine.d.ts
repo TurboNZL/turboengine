@@ -93,6 +93,17 @@ export type GlassLens = {
     shadowFlush?: boolean;
     /** 0 = flat liquid (no light or shadow), 1 = full glass lighting. */
     strength: number;
+    /**
+     * TurboMusic: this canvas draws one shape together with another one. `'glass'`: only the glass itself, no shadow and no halo.
+     * A box (CSS px on this canvas): inside it the other one draws the glass, and this one only the shadow and halo around it.
+     * So all that is dark and soft comes from ONE canvas: cut in two, it showed the cut as a thin dark box round the control.
+     */
+    share?: 'glass' | {
+        left: number;
+        top: number;
+        right: number;
+        bottom: number;
+    };
     color: Rgb;
     surface: Rgb;
     /** How much the rim thins towards the surface colour (tinted glass). */
@@ -123,6 +134,8 @@ export type GlassLens = {
         blurEdge: number;
         /** 1 = frosted (flat `color`), 0 = perfectly clear. */
         frost: number;
+        /** TurboMusic: see-through glass. The page itself shows where the picture of it would (no copy that goes stale); blur and bend are then the page's business (a backdrop-filter under the canvas). */
+        live?: boolean;
         /** Frosted blur of the backdrop: a gaussian deviation in CSS px, like CSS `blur()`. 0 or omitted = sharp. */
         blur?: number;
         /** How much of the frost shows over the sharp bend (0–1, default 1). */
