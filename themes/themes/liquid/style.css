@@ -28,7 +28,7 @@
  * backdrop effect only switches on when the animation ends (the dialog's own fill is nearly opaque, so the change is hardly seen). */
 [data-ui="liquid"] {
   --radius: 22px; --ctl-r: 9999px; --card-r: 24px; --win-r: 34px; --menu-r: 24px; --nav-r: 18px; --in-r: 14px; --in-px: 0.9rem;
-  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", system-ui, sans-serif;
+  --font: "Geist", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif; /* the liquid-glass kit's own typeface (owner, 24 Dec) */
   --dur: 180ms; --ease: cubic-bezier(0.32, 0.72, 0, 1); --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
   /* the material (dark) */
@@ -271,7 +271,7 @@ html[data-glass="real"][data-ui="liquid"] {
   /* the glass is Clear's (see-through, barely blurred, a dim layer under the content) on every bar, menu and dialog; the rest of the look is Real's */
   --lg-fill: hsl(var(--surface) / 0.05); --lg-fill-strong: hsl(var(--surface) / 0.2); --lg-window-fill: hsl(var(--surface) / 0.62); --lg-blur: 2px; --lg-blur-sm: 1px; --lg-sat: 1.25; --lg-dim: rgb(0 0 0 / 0.22);
   --menu-r: 28px; --win-r: 28px; --card-r: 24px;
-  --font: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  --font: "Geist", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif; /* the liquid-glass kit's own typeface (owner, 24 Dec) */
 }
 html[data-glass="real"][data-ui="liquid"][data-mode="light"] {
   --lg-dim: rgb(0 0 0 / 0.12);

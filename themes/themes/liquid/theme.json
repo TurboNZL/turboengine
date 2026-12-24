@@ -3,11 +3,23 @@
   "label": "Liquid Glass",
   "style": {
     "description": "Apple's Liquid Glass: translucent floating bars that bend the light behind them, rim highlights, springy press and morphing menus.",
-    "font": "SF Pro",
+    "font": "Geist",
     "effects": [
       "liquid-glass"
     ],
-    "order": 120
+    "order": 120,
+    "fonts": [
+      {
+        "package": "geist",
+        "weights": [
+          400,
+          500,
+          600,
+          700,
+          800
+        ]
+      }
+    ]
   },
   "palettes": []
 }
