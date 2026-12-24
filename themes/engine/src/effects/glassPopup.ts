@@ -6,6 +6,9 @@
  *   - the menu (`.bt-menu`) must hold a list element (`data-glass-list`, or role=menu/listbox) whose children are the rows ([role=menuitem], `data-glass-item`);
  *   - the menu gets `data-open` while it is open; the app marks it `data-leaving` to close it, and `glassdone` is fired on it when the glass is back in the button
  *     (the app removes the menu then). Without WebGL2, a list, or a trigger (a menu at the pointer) it returns false and the other unfold/neck effects take over.
+ * See-through glass (TurboMusic's Add menu, 24 Dec 2026): a button painted in its own colour and marked `data-glass-fill data-glass-live data-glass-cover="0.3"` gets a
+ * surface in that colour which lets the REAL page through (the kit's own draws a picture of the page, which goes stale while it scrolls). `.bt-kit-live` below it carries
+ * the look's backdrop blur and rim light; the look must stop any endless animation on it once the menu closes (the kit waits for animations before the menu may go).
  * Switched on by `data-popup="kit"` on <html> (a device setting in the app while the port is compared with the plain CSS version).
  */
 import { createMorph, CSS } from './olt/popup/popup.ts';
@@ -48,14 +51,15 @@ export function attachGlassPopup(menu: HTMLElement, trig: HTMLElement): boolean 
   const unTrigger = popup.setTrigger(tcanvas);
 
   // the menu: canvas, hold, shadow first; rows numbered in their queue
-  const pcanvas = mk('canvas', canvasStyle) as HTMLCanvasElement, hold = mk('span'), shadow = mk('span');
+  const pcanvas = mk('canvas', canvasStyle) as HTMLCanvasElement, hold = mk('span'), shadow = mk('span'), under = mk('span', 'position:absolute;inset:0;z-index:-2;visibility:hidden;pointer-events:none');
+  under.className = 'bt-kit-live';
   hold.dataset.glassHold = ''; shadow.dataset.glassCardShadow = '';
   menu.dataset.glassPopup = ''; menu.dataset.glassSkip = '';
-  menu.prepend(shadow); menu.prepend(hold); menu.prepend(pcanvas);
+  menu.prepend(under); menu.prepend(shadow); menu.prepend(hold); menu.prepend(pcanvas);
   menu.querySelectorAll<HTMLElement>(ROWS).forEach((r, i) => r.style.setProperty('--glass-i', String(i)));
   const tr = trig.getBoundingClientRect(), mr = menu.getBoundingClientRect();
   menu.dataset.side = mr.top >= tr.top ? 'bottom' : 'top';
-  const unPanel = popup.setPanel(pcanvas, hold, shadow);
+  const unPanel = popup.setPanel(pcanvas, hold, shadow, under);
   menu.dataset.open = '';
 
   let ended = false;
@@ -63,7 +67,7 @@ export function attachGlassPopup(menu: HTMLElement, trig: HTMLElement): boolean 
     if (ended) return; ended = true;
     mo.disconnect(); gone.disconnect();
     unPanel(); unTrigger();
-    tcanvas.remove(); pcanvas.remove(); hold.remove(); shadow.remove();
+    tcanvas.remove(); pcanvas.remove(); hold.remove(); shadow.remove(); under.remove();
     delete trig.dataset.glassHost; delete trig.dataset.glassAnchor; delete trig.dataset.glassTempo;
     live.delete(menu);
   };

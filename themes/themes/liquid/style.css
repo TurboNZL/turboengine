@@ -470,3 +470,19 @@ html[data-ui="liquid"] .bt-side.bt-shell::after {
 :is(html, div)[data-ui="liquid"] .bt-menu[data-glass-popup] { background: transparent !important; box-shadow: none !important; border: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; animation: none !important; transform: none !important; }
 :is(html, div)[data-ui="liquid"] .bt-menu[data-glass-popup]::before, :is(html, div)[data-ui="liquid"] .bt-menu[data-glass-popup]::after { display: none !important; }
 :is(html, div)[data-ui="liquid"] .bt-menu[data-glass-popup] > :not([data-glass-hold]) { animation: none !important; }
+
+/* ===== See-through glass under a kit popup (a trigger marked `data-glass-live`; TurboMusic's Add menu): only what the dock does to the page behind it, plus the travelling rim light in the glass's own colour (`--kit-rim`: hue, saturation and lightness; red unless set). The colour, the shape and the neck are the kit's shader's; glass-popup.tsx cuts this box to that shape on every frame. */
+[data-ui="liquid"] .bt-kit-live { border-radius: inherit; -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat)); backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(calc(var(--lg-bright) * var(--bt-undim, 1))); }
+[data-ui="liquid"] .bt-kit-live::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; padding: 2px;
+  --beltA: linear-gradient(105deg, transparent 0 80px, hsl(var(--kit-rim, 356 100% 74%) / 0.63) 112px, hsl(var(--kit-rim, 356 100% 74%) / 0.08) 168px, transparent 236px 520px, hsl(var(--kit-rim, 356 100% 74%) / 0.35) 566px, transparent 628px 790px, hsl(var(--kit-rim, 356 100% 74%) / 0.56) 836px, hsl(var(--kit-rim, 356 100% 74%) / 0.07) 906px, transparent 970px);
+  --beltB: linear-gradient(105deg, transparent 0 140px, hsl(var(--kit-rim, 356 100% 74%) / 0.39) 176px, hsl(var(--kit-rim, 356 100% 74%) / 0.06) 224px, transparent 280px 470px, hsl(var(--kit-rim, 356 100% 74%) / 0.49) 500px, transparent 560px);
+  background: var(--beltA) 0 0 / 1130px 8px repeat-x, var(--beltB) 0 0 / 770px 8px repeat-x, var(--beltA) 0 100% / 1130px 8px repeat-x, var(--beltB) 0 100% / 770px 8px repeat-x;
+  --fade: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+  -webkit-mask: var(--fade), linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: destination-in, xor;
+  mask: var(--fade), linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: intersect, exclude;
+  opacity: var(--live-rim, 0); animation: lg-belt 56s linear infinite;
+}
+/* The kit takes a closed popup off the page once every animation inside it has ended: this one never ends by itself, so it stops the moment the menu starts to close. */
+[data-ui="liquid"] [data-glass-popup]:not([data-open]) .bt-kit-live::after { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { [data-ui="liquid"] .bt-kit-live::after { animation: none !important; } }

@@ -88,6 +88,12 @@ export type GlassLens = {
   shadowFlush?: boolean
   /** 0 = flat liquid (no light or shadow), 1 = full glass lighting. */
   strength: number
+  /**
+   * TurboMusic: this canvas draws one shape together with another one. `'glass'`: only the glass itself, no shadow and no halo.
+   * A box (CSS px on this canvas): inside it the other one draws the glass, and this one only the shadow and halo around it.
+   * So all that is dark and soft comes from ONE canvas: cut in two, it showed the cut as a thin dark box round the control.
+   */
+  share?: 'glass' | { left: number; top: number; right: number; bottom: number }
   color: Rgb
   surface: Rgb
   /** How much the rim thins towards the surface colour (tinted glass). */
@@ -114,6 +120,8 @@ export type GlassLens = {
     blurEdge: number
     /** 1 = frosted (flat `color`), 0 = perfectly clear. */
     frost: number
+    /** TurboMusic: see-through glass. The page itself shows where the picture of it would (no copy that goes stale); blur and bend are then the page's business (a backdrop-filter under the canvas). */
+    live?: boolean
     /** Frosted blur of the backdrop: a gaussian deviation in CSS px, like CSS `blur()`. 0 or omitted = sharp. */
     blur?: number
     /** How much of the frost shows over the sharp bend (0–1, default 1). */
@@ -971,6 +979,11 @@ uniform vec4 uLight;
 uniform vec4 uBlobMat;
 uniform vec4 uBlobLine;
 uniform vec4 uBlobLook;
+// TurboMusic: 1 = live glass. The page is not drawn from the picture; the glass is see-through there and the real page shows (refraction.live).
+uniform float uLive;
+// TurboMusic: two canvases that draw one shape between them (see GlassLens.share). uShadowless: 1 = this one leaves out all that lies outside the glass; uHole: the box (device px, from the top left) where this one draws only that.
+uniform float uShadowless;
+uniform vec4 uHole;
 // The frost of large glass, worked out beforehand at a fraction of the size (FROST_PASS in the
 // engine). uFrostPass.x: 0 = no such picture, the frost is worked out here as ever; 1 = this draw
 // is that picture; 2 = this draw reads it. Then how many pixels one of its texels covers each
@@ -1342,10 +1355,15 @@ void main() {
     }
   }
 
+  if (uShadowless > 0.5) outsideCol = vec4(0.0);
   // Outside the glass the shadow (and the halo) is the whole pixel: about half of every canvas
   // stops here, before the bevel, the bend and the light are worked out.
   float aa = max(fwidth(dist), 1e-4);
   float mask = 1.0 - smoothstep(-aa, aa, dist);
+  if (!pre && uHole.z > uHole.x && px.x > uHole.x && px.y > uHole.y && px.x < uHole.z && px.y < uHole.w) {
+    outColor = outsideCol * (1.0 - mask);
+    return;
+  }
   // Past the line, the neighbour's own canvas draws the body: here only this glass's share of the
   // shadow the two cast together. Along the line the two canvases cross-fade over a few px: the
   // one beneath draws its glass a little past the line, and the one above fades in over it, so
@@ -1378,7 +1396,10 @@ void main() {
   if (uBlobShape.y > 0.0) lit = 1.0 - smoothstep(-2.0, 8.0, bodyRect(local - vec2(uBodyX, 0.0), uCorners));
   // A blob with a glass of its own: its tint, frost and bend take over where the light leaves.
   float own = (1.0 - lit) * uBlobLine.z;
-  float frostCover = mix(uFrost, uBlobMat.x, own);
+  // (Live, the control's solid colour thins out into the surface over a longer way, so the two melt
+  // together: over the light's short one the control would show as a hard capsule on thin glass.)
+  float melt = uLive > 0.5 && uBlobShape.y > 0.0 ? smoothstep(-0.6 * uHalf.y, 2.2 * uHalf.y, bodyRect(local - vec2(uBodyX, 0.0), uCorners)) * uBlobLine.z : own;
+  float frostCover = mix(uFrost, uBlobMat.x, melt);
   float frostBlur = mix(uFrostBlur, uBlobMat.y, own);
   float bendCurve = mix(uBendCurve, uBlobMat.z, own);
   float edgeBand = mix(uEdgeBand, uBlobMat.w, own);
@@ -1510,6 +1531,13 @@ void main() {
   glass *= topDim;
   vec3 seenThrough = glass;
 
+  // Live glass: what lies behind is let through instead of drawn (thru: how much of it), so every
+  // step below that dims or covers the picture takes the same share of the page itself.
+  float live = uLive * step(0.5, uTextured);
+  float thru = live;
+  glass *= 1.0 - live;
+  thru *= dot(topDim, vec3(0.3333)) * (1.0 - frostCover);
+
   // Frosted resting state: a still lens is the flat highlight colour.
   glass = mix(glass, mix(uColor, uBlobLook.rgb, own), frostCover * step(0.5, uTextured));
   // Melted into a neighbour (COHESION), the glass turns into that one's tint or colour across the
@@ -1548,12 +1576,16 @@ void main() {
   float down = clamp(dir.y, 0.0, 1.0);
   float inner = uInner * lit;
   float innerBand = smoothstep(bevel * -0.19, bevel * -0.024, dist);
-  glass *= dim(1.0 - innerBand * (up + left * 0.6 + right * 0.3 + down * 0.15) * inner * 2.2);
+  float innerDim = dim(1.0 - innerBand * (up + left * 0.6 + right * 0.3 + down * 0.15) * inner * 2.2);
+  glass *= innerDim;
   float deepBand = smoothstep(bevel * -0.73, bevel * -0.13, dist);
-  glass *= dim(1.0 - deepBand * left * inner * 2.0);
+  float deepDim = dim(1.0 - deepBand * left * inner * 2.0);
+  glass *= deepDim;
   float hx = (dist + bevel * 0.45) / (bevel * 0.26);
   float ring = exp(-hx * hx);
-  glass *= dim(1.0 - ring * (right * 0.9 + up * 0.5 + left * 0.4 + down * 0.3) * inner * 1.5);
+  float ringDim = dim(1.0 - ring * (right * 0.9 + up * 0.5 + left * 0.4 + down * 0.3) * inner * 1.5);
+  glass *= ringDim;
+  thru *= innerDim * deepDim * ringDim;
 
   // Rim light + fresnel; leans a little towards the cursor when there is one.
   float fresnel = pow(clamp(1.0 - normal.z, 0.0, 1.0), 6.0);
@@ -1629,22 +1661,29 @@ void main() {
   // is near, evenly from the middle to the rim, a melted blob included (the halo is above),
   // unless the light is kept to the body (uGlowBlob: how much of it the blob takes).
   // Melted, the light of a press on a neighbour runs on into this side of the bridge.
-  float glassL = max(dot(glass, vec3(0.2126, 0.7152, 0.0722)), 1e-4);
+  // (Live, thin glass is lit as much as the same glass would be if it were solid, and only its own
+  // colour is: judged by its thin, dark self it would be lifted to a flat pink.)
+  vec3 judged = live > 0.5 ? mix(uColor, uBlobLook.rgb, own) : glass;
+  float glassL = max(dot(judged, vec3(0.2126, 0.7152, 0.0722)), 1e-4);
   float glowHere = glowAt * mix(uGlowBlob, 1.0, lit);
   if (uNearCount > 0.0) glowHere = glowHere * ownLight + glowNear;
-  glass *= pow(glassL, 1.0 / (1.0 + glowHere)) / glassL;
+  float lift = pow(glassL, 1.0 / (1.0 + glowHere)) / glassL;
+  glass *= lift;
 
   // Pointer light (LIGHT): white laid over the glass, strongest where the press landed and falling
   // off evenly to nothing at its radius. (uLight: its centre, its radius, how white.)
   float white = uLight.w > 0.0 ? uLight.w * max(1.0 - length(local - uLight.xy) / max(uLight.z, 1e-3), 0.0) : 0.0;
   if (uNearCount > 0.0) white = white * ownLight + lightNear;
   if (white > 0.0) glass = mix(glass, vec3(1.0), min(white, 1.0));
+  thru *= 1.0 - min(max(white, 0.0), 1.0);
 
   // Caustic: warm light gathering inside the bottom edge.
   glass += vec3(1.0, 0.92, 0.86) * smoothstep(0.72, 0.98, depth) * down * uCaustic * lit;
 
   // Bordered body (outline buttons): a flat line just inside the edge.
-  glass = mix(glass, lineColor, smoothstep(-lineWidth - aa, -lineWidth + aa, dist) * lineAlpha);
+  float lineHere = smoothstep(-lineWidth - aa, -lineWidth + aa, dist) * lineAlpha;
+  glass = mix(glass, lineColor, lineHere);
+  thru *= 1.0 - lineHere;
   // An outline on the very edge, over that line: what is left of the line shows just inside it.
   if (uOutlineWidth > 0.0) glass = mix(glass, uOutline.rgb, smoothstep(-uOutlineWidth - aa, -uOutlineWidth + aa, dist) * uOutline.a);
   // The light on a bezel's rim (Glisse's, as iOS draws it): a line brightest at the very edge
@@ -1657,8 +1696,11 @@ void main() {
     if (along < 1.0) glass = mix(glass, vec3(1.0), uBezelShine * pow(min(1.0, toLight), 1.5) * (1.0 - pow(along, 1.5)));
   }
   // ...and the line of a blob with its own glass, in its own shade.
-  glass = mix(glass, vec3(uBlobLine.w), smoothstep(-uBlobLine.x - aa, -uBlobLine.x + aa, dist) * uBlobLine.y * own);
-  vec4 col = mix(outsideCol, vec4(clamp(glass, 0.0, 1.0), 1.0), mask * cover);
+  float blobLineHere = smoothstep(-uBlobLine.x - aa, -uBlobLine.x + aa, dist) * uBlobLine.y * own;
+  glass = mix(glass, live > 0.5 ? mix(uBlobLook.rgb, vec3(1.0), 0.45) : vec3(uBlobLine.w), blobLineHere);
+  thru *= 1.0 - blobLineHere;
+  // (Premultiplied: live, the colour is what the glass itself adds and the alpha what it holds back.)
+  vec4 col = mix(outsideCol, vec4(clamp(glass, 0.0, 1.0), 1.0 - clamp(thru, 0.0, 1.0)), mask * cover);
   // Front layer (selected labels) sits on the frosted pill and fades as the lens clears.
   vec4 fg = texture(uFront, gl_FragCoord.xy / uSize) * mask * cover * uFrost * step(0.5, uTextured);
   outColor = fg + col * (1.0 - fg.a);
@@ -2834,6 +2876,10 @@ function createEngine(): GlassEngine | null {
     // Blur level follows screen density (reference: 2.27 device px per design unit).
     set('uBlurShift', Math.log2(Math.max((unit * dpr) / 2.27, 1e-3)))
     set('uFrost', r?.frost ?? 0)
+    set('uLive', r?.live ? 1 : 0)
+    set('uShadowless', m.share === 'glass' ? 1 : 0)
+    const hole = typeof m.share === 'object' ? m.share : undefined
+    set('uHole', (hole?.left ?? 0) * dpr, (hole?.top ?? 0) * dpr, (hole?.right ?? 0) * dpr, (hole?.bottom ?? 0) * dpr)
     set('uBackSkip', skip)
     set('uFrostBlur', Math.max(0, r?.blur ?? 0) / unit)
     set('uFrostMix', clamp(r?.blurMix ?? 1))
