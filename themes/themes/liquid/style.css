@@ -277,6 +277,9 @@ html[data-glass="real"][data-ui="liquid"][data-mode="light"] {
   --lg-dim: rgb(0 0 0 / 0.12);
 }
 html[data-glass="real"][data-ui="liquid"] .bt-menu { padding: 10px 12px; } /* a menu under a glass bar (the More menu) never blurred the page, since a backdrop filter inside another one sees only its parent; every menu now looks like that one */
+/* a row that is not a button (a counter: "Memories, minus, plus") is set like the rows round it: they are in px, and it shrank beside them when the interface was scaled down */
+html[data-glass="real"][data-ui="liquid"] .bt-menu .bt-menu-counter { padding-inline: 10px; font-size: 13.5px; font-weight: 450; }
+html[data-glass="real"][data-ui="liquid"] .bt-menu .bt-menu-counter > :first-child { gap: 12px; }
 html[data-glass="real"][data-ui="liquid"] .bt-menu :is([role="menuitem"], [role="option"]) { min-height: 36px; padding-inline: 10px; gap: 12px; font-size: 13.5px; font-weight: 450; border-radius: 12px; }
 html[data-glass="real"][data-ui="liquid"] .bt-menu :is([role="menuitem"]:hover:not(:disabled), [role="menuitem"]:focus-visible, [role="option"]:hover:not(:disabled), [role="option"].bt-select-hi) { background: var(--lg-hover); box-shadow: none; }
 html[data-glass="real"][data-ui="liquid"] .bt-menu hr, html[data-glass="real"][data-ui="liquid"] .bt-menu [role="separator"] { margin: 6px 10px; border: 0; height: 1px; background: rgb(255 255 255 / 0.12); }
