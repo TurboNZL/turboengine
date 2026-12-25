@@ -1,0 +1,23 @@
+{
+  "about": "The engine's six UI styles as values, read off themes/themes/*/style.css. Sizes are dp (type: sp). A colour is a name of the palette (bg surface raised line fg muted accent accentInk), of its Expressive family (ex.pc ex.onPc ex.sc ex.onSc ex.tc ex.onTc ex.s0..ex.s3), #rrggbb or none; '@0.5' makes it see-through, '/surface' lays it over another, 'a|b' is dark|light. 'font' is a file in assets, a family Android has, or empty for the system's own.",
+  "looks": [
+    { "id": "liquid", "label": "Liquid Glass", "font": "Geist.ttf", "glass": true, "motion": "expressive", "tab": "pill",
+      "card": 24, "control": 100, "bar": 28, "tick": 7, "gap": 8, "menu": 24, "field": 16, "titleSize": 28, "titleWeight": 700,
+      "cardFill": "surface@0.46|surface@0.62", "tonal": "fg@0.10", "menuFill": "surface", "barFill": "surface" },
+    { "id": "expressive", "label": "Expressive", "font": "", "grouped": true, "motion": "expressive", "tab": "pill",
+      "card": 28, "control": 100, "bar": 28, "tick": 6, "gap": 3, "menu": 24, "field": 24, "titleSize": 34, "titleWeight": 800,
+      "cardFill": "ex.s1", "tonal": "ex.sc", "menuFill": "ex.s3", "barFill": "ex.s2", "tabInk": "ex.onSc" },
+    { "id": "groove", "label": "Groove", "font": "sans-serif-light", "tab": "text",
+      "card": 0, "control": 0, "bar": 0, "tick": 0, "gap": 6, "menu": 0, "titleSize": 42, "titleWeight": 300,
+      "cardFill": "raised@0.55", "tonal": "none", "tonalLine": "fg@0.7", "strongLine": "accent", "menuFill": "surface", "menuLine": "fg@0.3", "barFill": "surface", "tabInk": "accent" },
+    { "id": "jam", "label": "Jam", "font": "AlbertSans.ttf", "tab": "text",
+      "card": 8, "control": 100, "bar": 12, "tick": 4, "gap": 6, "menu": 4, "titleSize": 30, "titleWeight": 800,
+      "cardFill": "raised", "tonal": "none", "tonalLine": "fg@0.45", "strongInk": "#000000|accentInk", "menuFill": "raised", "menuLine": "fg@0.08", "barFill": "surface", "tickInk": "#000000|accentInk" },
+    { "id": "play", "label": "Play", "font": "", "tab": "text",
+      "card": 12, "control": 18, "bar": 16, "tick": 3, "gap": 6, "menu": 12, "titleSize": 28, "titleWeight": 700,
+      "cardFill": "surface", "cardLine": "line", "tonal": "fg@0.10", "strong": "fg", "strongInk": "bg", "menuFill": "raised", "barFill": "raised", "tabInk": "accent", "tickFill": "fg", "tickInk": "bg" },
+    { "id": "wired", "label": "Wired", "font": "", "tab": "underline",
+      "card": 2, "control": 2, "bar": 2, "tick": 2, "gap": 6, "menu": 2, "titleSize": 26, "titleWeight": 300,
+      "cardFill": "surface", "cardLine": "fg@0.12", "tonal": "fg@0.14/surface", "tonalLine": "fg@0.14", "strong": "fg@0.14/surface", "strongInk": "fg", "strongLine": "accent", "menuFill": "surface", "menuLine": "fg@0.16", "barFill": "surface", "tabInk": "accent", "tickFill": "none", "tickInk": "accent" }
+  ]
+}
