@@ -7,6 +7,8 @@ This app is pinned to TurboNZL/turboengine (see `.turboengine.json`; `docs/devel
 
 **Check for engine changes** at the start of a session, and before changing a release workflow: attach the engine read-only (`add_repo` `TurboNZL/turboengine`), run `node scripts/engine-diff.mjs <this app> --show`, and tell the user what is new or missing (including mandatory modules the app does not pin). If the app has the `engine-sync` module the workflow already did the safe part: read `ENGINE_PENDING.md` (files that need a decision) and resolve them; otherwise apply every update where the app's copy still equals the pinned engine version (`node scripts/engine-sync.mjs <this app> --write`, which also merges clean and bumps `engine.ref`) and report only what needs a decision. Never overwrite a file the app changed on purpose.
 
+**Native code: build it once.** The app's Rust core decides what is on each screen; Android, desktop and browser only draw it. Read "Native apps: build it once" in the engine's `CLAUDE.md` before adding a feature or a screen.
+
 ## User preferences (how to work with them)
 - Don't waste their usage. Fact-check and double-check yourself; use web search liberally.
 - They write casually; reply in normal capitalised prose.

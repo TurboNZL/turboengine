@@ -14,6 +14,16 @@ This repo is the main framework for TurboNZL apps, delivered as a reference and 
 - **Pairing:** P2P device pairing follows TurboViewer's model; server-linked pairing follows TurboMusic's model and its popup, once each app has finished the changes the owner listed for it.
 - **Fixing engine features:** when an app needs to fix a feature that belongs to the engine, the fix is made app-agnostic here, while the feature still feels part of the app.
 
+## Native apps: build it once (owner, 2026-12-25; every app follows these)
+The owner agreed to native apps so that a feature is NOT built once per platform. Nobody should have to remind a session about parity.
+- **The core decides, each platform only draws.** One Rust core per app holds the data rules, the state, what is on each screen (lists, tabs, menus, settings, the order they come in), every label and formatted number, and what each action does. Compose (Android), egui (desktop) and the browser are painters: they draw what the core describes and send actions back. If a painter has a list of settings, a label or an `if` about the app's rules in it, that belongs in the core.
+- **Screens are described with a small shared set of parts** (row, menu, switch, slider, card, tabs, chart ...). A feature made of existing parts is written once. A new kind of part is drawn once per platform in the shared kit, and then every screen and app can use it. Truly platform things (windows, picture in picture, the YouTube web view, media sessions, widgets) stay in the platform's code.
+- **Parity is checked by the build, not by memory:** a painter that cannot draw a part the core uses fails the build. (Not built yet: it comes with the first app that is moved over. Write down there how it works, then make it a module.)
+- **Small swappable pieces.** The core is split into small pieces with plain data in and out, and no piece reaches into another. Each has language-neutral tests: a file of inputs and expected answers that any language can run (TurboViewer's `native/core/tests/vectors.json` is the first). That way a piece can be rewritten in another language, such as Blood once it is stable, without touching the rest. Shipped cores are Rust only until the owner decides otherwise.
+- **Shared native code lives in this repository** (the design kits, the plugin engine, the parts), not in an app that others copy from.
+- **Existing apps move over in steps.** Working screens are not thrown away in one go; new features go into the core from now on, and an app's screens follow one at a time.
+- The first try-out of this is `native/round3` on the `claude/turbo-native` branch of `TurboNZL/turboui`: one small page, one Rust core, egui and Compose painters. It has not been proven on a full app yet.
+
 ## Principles
 1. **Code that works beats code that is general.** Modules are copies of files that already run in a real app (TurboMusic first). Do not rewrite them into abstractions; do not add configuration nobody has needed. Provenance goes in `module.json` (`source.repo`, `source.ref`).
 2. **Apps pin, they do not track.** An app records `.turboengine.json` (`engine.ref`, the modules it uses, `moved` paths). Upgrading is a deliberate act: run `node scripts/engine-diff.mjs <app> --show`, port what is wanted, update `ref`.
