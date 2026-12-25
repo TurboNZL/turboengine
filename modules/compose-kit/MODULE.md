@@ -32,7 +32,7 @@ KitTheme(style = "liquid", palette = "purple", follow = true, palettes) {
 | `Theme.kt`, `assets/palettes.json` | `KitTheme`, `Palette`, `LocalPalette`, `readPalettes`, `wornPalette` (following the device keeps the colour: a palette names its light or dark twin) |
 | `Ex.kt` | the tonal families Expressive works out from the accent |
 | `Glass.kt` | `Modifier.glass`, `bar`, `rim`, `squeeze`; `GlassStage` |
-| `Goo.kt`, `Menu.kt` | menus: `menus.open = MenuSpec(spot.rect, items, ...)`. In Liquid Glass the menu melts out of its button, holds on by a neck and snaps free; closing replays it backwards. `Modifier.spot(...)` remembers where a button is, `Modifier.lent(key)` hides it while the menu's glass wears its `face` |
+| `Goo.kt`, `Menu.kt` | menus: `menus.open = MenuSpec(spot.rect, items, ...)`. In Liquid Glass the button's own glass becomes the menu: it grows and flows into the menu's shape, what lay on it fades, nothing stays where it was, and closing is the same way back. `glassy = true` when the button is glass of its own; without it (a row's dots, a held finger) a drop swells there first. A tap where the button was closes the menu, and a phone set to show no motion gets none. `Modifier.spot(...)` remembers where a button is, `Modifier.lent(key)` hides it while the menu's glass wears its `face` |
 | `Layers.kt` | `Sheet` (with a `Grown` it pulls up into a screen of its own), `Ask`; the few words the kit says itself (`Words`, `LocalWords`) |
 | `Touch.kt` | what a press looks like: accent light from under the finger |
 | `Bars.kt` | `wash` (the light behind the page), `Dock`, `SearchBar`, `Notice` |
@@ -46,7 +46,7 @@ KitTheme(style = "liquid", palette = "purple", follow = true, palettes) {
 - **Only what floats is real glass** (bars, menus, sheets). Glass inside the recorded page would have to look through itself: controls in a page use `glassy`.
 - **Android's own dialogs, sheets and pop-up menus are windows of their own**, and glass in them cannot see the app. That is why `Sheet`, `Ask` and the menus are drawn in the window.
 - **A spring overshoots.** Coerce an animated radius or size to 0 or more, or Compose throws.
-- **Step springs in small, fixed steps** (`Goo.open`): with one step for each picture the neck never formed at 30 pictures a second.
+- **The menu's whole shape follows from one number**, how far open it is (`Goo.shape`). Keep it so: that is what lets it turn back at any moment, and what makes it the same at 30 and at 120 pictures a second.
 - **Move what a finger drags in the drag callback itself**, not through `scope.launch { snapTo(...) }`: a quick swipe ends before its last moves have arrived.
 - `looks.json` is a Java resource, not an asset, so that it can be read without a `Context` and in plain JVM tests.
 - Everything a screen reader says comes in as a parameter, so an app's own core keeps the wording.

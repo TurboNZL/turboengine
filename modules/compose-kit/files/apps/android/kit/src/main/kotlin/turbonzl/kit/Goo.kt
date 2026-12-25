@@ -1,5 +1,5 @@
 // The gooey popup of the web's Liquid Glass (liquidglass.onemorethink.dev; its GOOEY values and geometry, MIT, by bilalgursen: see liquid/LICENSE-liquid-glass):
-// a menu swells out of what opened it as one body of glass, holds on by a neck that thins and snaps, and goes back the same way. Here the glass is Backdrop's.
+// what opened a menu is the menu while it is open: its glass grows and flows into the menu's shape, leaves nothing behind, and goes back the same way. Here the glass is Backdrop's.
 package turbonzl.kit
 
 import androidx.compose.runtime.getValue
@@ -34,24 +34,21 @@ private class Blob { var cx = 0f; var cy = 0f; var hx = 0f; var hy = 0f; var r =
     fun far(x: Float, y: Float): Float { val qx = abs(x - cx) - hx + r; val qy = abs(y - cy) - hy + r; return hypot(max(qx, 0f), max(qy, 0f)) + min(max(qx, qy), 0f) - r }
 }
 
-/** The kit's motions at this pace: on a phone a menu is opened many times a day. */
-private const val PACE = 1.55f
-private const val ROWS_AT = 0.62f
-private const val ROW_GAP = 0.035f
+/** How fast it opens and closes: on a phone a menu is opened many times a day. */
+private const val OPENS = 15f
+private const val CLOSES = 32f
+private const val ROWS_AT = 0.5f
+private const val ROW_GAP = 0.03f
 private const val ROW_FADE = 0.2f
 
-/** `from`: what was pressed, `panel`: where the menu ends up, `corner`: its corners, all px in the window; `d`: px in a dp. `stays`: what was pressed is glass of its own and stays; else the drop is only there while the menu is. */
-class Goo(private val from: Rect, var panel: Rect, private val corner: Float, private val d: Float, private val stays: Boolean, private val lasts: Boolean) {
+/** `from`: what was pressed, `panel`: where the menu ends up, `corner`: its corners, all px in the window; `d`: px in a dp. `whole`: what was pressed is glass of its own, and that glass is what becomes the menu; else a drop swells there first.
+ *  The whole picture follows from one number, how far open it is, so closing is the same way back and can begin at any moment. */
+class Goo(private val from: Rect, var panel: Rect, private val corner: Float, private val d: Float, private val whole: Boolean) {
     private val open = Pull()
-    private val bridge = Pull()
-    private var snapped = false
-    private val body = Blob()
+    /** the last of the button's glass, drawn along behind the menu and into it */
+    private val tail = Blob()
     private val menu = Blob()
     private var soft = 0f; private var neckAt = 0f; private var neckWide = 1f
-    private var joined = false
-    /** the opening as it was drawn: closing plays it backwards */
-    private val played = ArrayList<FloatArray>()
-    private var clock = 0f
 
     val path = Path()
     /** goes up with every new picture; what draws the glass reads it */
@@ -60,98 +57,90 @@ class Goo(private val from: Rect, var panel: Rect, private val corner: Float, pr
     private var out by mutableFloatStateOf(1f)
     /** how far row `i` has come in */
     fun row(i: Int) = ((rows - i * ROW_GAP) / ROW_FADE).coerceIn(0f, 1f) * out
+    /** how much is left of what lay on the button, and how far it has moved along */
+    fun face(): Float { frame; return 1f - smooth(0.12f, 0.55f, open.x) }
+    fun along(): Offset { frame; return Offset(tail.cx - from.center.x, tail.cy - from.center.y) }
     /** everything the glass can cover on its way */
     val room: Rect get() { val m = 60 * d; return Rect(min(from.left, panel.left) - m, min(from.top, panel.top) - m, max(from.right, panel.right) + m, max(from.bottom, panel.bottom) + m) }
 
-    private suspend fun frames(each: (Float) -> Boolean) { var last = withFrameNanos { it }; while (true) { val now = withFrameNanos { it }; val dt = min((now - last) / 1e9f, 1 / 30f) * PACE; last = now; if (!each(dt)) return } }
+    private suspend fun frames(each: (Float) -> Boolean) { var last = withFrameNanos { it }; while (true) { val now = withFrameNanos { it }; val dt = min((now - last) / 1e9f, 1 / 15f); last = now; if (!each(dt)) return } }
 
-    suspend fun open() {
-        played.clear(); clock = 0f; out = 1f; rows = 0f; snapped = false
+    /** `still`: the phone is set to show no motion */
+    suspend fun open(still: Boolean = false) {
+        out = 1f; rows = 0f
+        if (still) { rows = 100f; open.x = 1f; settle(); return }
         frames { dt ->
-            // in small steps, so that the neck is as strong on a phone that draws few pictures as on one that draws many
-            val held = open.x < 0.1f
-            val steps = max(1, kotlin.math.ceil(dt / 0.006f).toInt())
-            repeat(steps) {
-                open.step(1f, 11f, dt / steps)
-                val holds = open.x < 0.1f
-                bridge.step(if (holds) 1f else 0f, if (holds) 28f else if (snapped) 16f else 5.6f, dt / steps)
-            }
-            clock += dt
-            if (open.x < 0.985f || bridge.x > 0.02f) played += floatArrayOf(clock, open.x, bridge.x)
-            if (open.x > ROWS_AT) rows += dt / PACE * 1.2f
-            val was = joined
+            open.step(1f, OPENS, dt)
+            if (open.x > ROWS_AT) rows += dt * 1.2f
             shape()
-            if (was && !joined && !held) snapped = true
-            rows < 1.2f || open.x < 0.9995f || bridge.x > 0.002f
+            rows < 1.2f || open.x < 0.9995f
         }
         settle()
     }
     /** the menu's place changed under it (the keyboard) */
-    fun settle() { if (open.x > 0.9f) { open.x = 1f; open.v = 0f; bridge.x = 0f; shape() } }
+    fun settle() { if (open.x > 0.9f) { open.x = 1f; open.v = 0f; shape() } }
 
-    suspend fun close() {
-        var i = played.lastIndex
-        if (i < 0) return
-        clock = played[i][0]
-        frames { dt ->
+    suspend fun close(still: Boolean = false) {
+        if (!still) frames { dt ->
             out = (out - dt / 0.09f).coerceAtLeast(0f)
-            clock -= dt * 26f / 11f
-            while (i > 0 && played[i][0] > clock) i--
-            open.x = played[i][1]; bridge.x = played[i][2]
+            open.step(0f, CLOSES, dt)
             shape()
-            i > 0
+            open.x > 0.004f
         }
+        out = 0f; open.x = 0f; open.v = 0f; shape()
     }
 
-    /** where the two bodies are now, and the outline round both */
+    /** where the glass is now, and its outline */
     private fun shape() {
-        val t = open.x.coerceIn(0f, 1f); val b = bridge.x.coerceIn(0f, 1.1f)
-        val way = if (panel.center.y < from.center.y) -1f else 1f
-        val hold = b * smooth(0f, 0.6f, t)
-        // a drop that was not there before swells under the finger; without a button it is drawn into the menu again
-        val there = (if (stays) 1f else smooth(0f, 0.08f, t)) * if (lasts) 1f else 1f - smooth(0.55f, 0.97f, t)
-        body.cx = from.center.x; body.cy = from.center.y + way * 6 * d * hold
-        body.hx = max((from.width / 2 - 1.5f * d * hold) * there, 0f); body.hy = max((from.height / 2 + d * hold) * there, 0f); body.r = min(body.hx, body.hy)
-        val edge = if (way < 0) from.top else from.bottom
-        val near0 = if (way < 0) panel.bottom else panel.top
-        val far0 = if (way < 0) panel.top else panel.bottom
-        // the near edge crosses the gap first and leans back while the neck holds
-        val near = mix(edge - way * 6 * d, near0 - way * 11 * d * b, smooth(0f, 0.3f, t))
-        val far = mix(edge - way * d, far0, t)
-        menu.cx = mix(body.cx, panel.center.x, t); menu.cy = (near + far) / 2
-        menu.hx = mix(from.width * 0.3f, panel.width / 2, t); menu.hy = max(abs(far - near) / 2, 0.5f)
-        menu.r = min(mix(corner, corner * 1.8f, b), min(menu.hx, menu.hy))
-        val small = 1f - smooth(2f, 2.4f, from.width / from.height)
-        soft = mix(50f, 26f, small) * d * b * smooth(0f, 90 * d, way * (far - edge))
-        neckAt = body.cx
-        neckWide = max(from.width * mix(0.2f, 0.6f, min(b, 1f)), small * from.height * mix(0.6f, 1.2f, min(b, 1f)))
-        joined = soft > 2 * max(way * (near - (body.cy + way * body.hy)), 0f)
+        val t = open.x.coerceIn(0f, 1f)
+        val up = panel.center.y < from.center.y
+        val way = if (up) -1f else 1f
+        val there = if (whole) 1f else smooth(0f, 0.08f, t)
+        val fx = from.width / 2 * there; val fy = from.height / 2 * there
+        // the button's own glass: its far side runs ahead, its near side lets go of the button's place a moment later
+        val far = mix(from.center.y + way * fy, if (up) panel.top else panel.bottom, t)
+        val near = mix(from.center.y - way * fy, if (up) panel.bottom else panel.top, smooth(0.04f, 0.62f, t))
+        menu.cx = mix(from.center.x, panel.center.x, t); menu.cy = (near + far) / 2
+        menu.hx = mix(fx, panel.width / 2, t); menu.hy = abs(far - near) / 2
+        // plump on the way
+        val swell = smooth(0f, 0.3f, t) * (1f - smooth(0.6f, 1f, t))
+        menu.r = min(mix(min(fx, fy), corner, smooth(0f, 0.5f, t)) + corner * 0.8f * swell, min(menu.hx, menu.hy))
+        // what trails behind narrows to a drop and is drawn in
+        val gone = smooth(0.1f, 0.78f, t); val drawn = smooth(0.16f, 0.86f, t)
+        val left = mix(1f, 0.6f, gone) * (1f - smooth(0.8f, 0.97f, t))
+        tail.hy = fy * left; tail.hx = min(fx, mix(fx, fy * 1.5f, smooth(0.04f, 0.5f, t))) * left; tail.r = min(tail.hx, tail.hy)
+        val inside = (if (up) panel.bottom else panel.top) + way * (fy + 4 * d)
+        tail.cx = mix(from.center.x, from.center.x.coerceIn(panel.left + corner, max(panel.left + corner, panel.right - corner)), drawn); tail.cy = mix(from.center.y, inside, drawn)
+        soft = 56 * d * smooth(0.02f, 0.25f, t) * (1f - smooth(0.62f, 0.9f, t))
+        neckAt = tail.cx
+        neckWide = max(tail.hx * 3f, 40 * d)
         outline()
         frame++
     }
 
     private fun softAt(x: Float): Float { val n = (x - neckAt) / neckWide; return max(soft * exp(0.2f - sqrt(n * n + 0.04f)), 0.001f) }
-    private fun far(x: Float, y: Float): Float { val a = body.far(x, y); val b = menu.far(x, y); val k = softAt(x); val h = max(k - abs(a - b), 0f) / k; return min(a, b) - h * h * k / 4 }
+    private fun far(x: Float, y: Float): Float { val a = tail.far(x, y); val b = menu.far(x, y); val k = softAt(x); val h = max(k - abs(a - b), 0f) / k; return min(a, b) - h * h * k / 4 }
 
     private val ys = FloatArray(400); private var many = 0
     private val left = FloatArray(400); private val right = FloatArray(400)
     private fun ends(b: Blob) { if (b.hy <= 0.5f) return; for (i in 0..12) { val s = b.r * (1 - cos(i * PI.toFloat() / 24)) + 0.02f; ys[many++] = b.cy - b.hy + s; ys[many++] = b.cy + b.hy - s } }
-    /** Walks down the shape line by line: on each it is one stretch, whose two ends are looked for. Two loops once the neck has gone. */
+    /** Walks down the shape line by line: on each it is one stretch, whose two ends are looked for. */
     private fun outline() {
         path.rewind()
         if (soft < 0.5f) {
-            for (b in arrayOf(body, menu)) if ((b === body || open.x > 0.02f) && b.hx > 0.5f && b.hy > 0.5f) path.addRoundRect(androidx.compose.ui.geometry.RoundRect(b.cx - b.hx, b.cy - b.hy, b.cx + b.hx, b.cy + b.hy, b.r, b.r))
+            // at both ends of the way the tail lies within the rest
+            val b = menu; if (b.hx > 0.5f && b.hy > 0.5f) path.addRoundRect(androidx.compose.ui.geometry.RoundRect(b.cx - b.hx, b.cy - b.hy, b.cx + b.hx, b.cy + b.hy, b.r, b.r))
             return
         }
         many = 0
-        ends(body); ends(menu)
-        val from = min(body.cy - body.hy, menu.cy - menu.hy) - soft / 2
-        val to = max(body.cy + body.hy, menu.cy + menu.hy) + soft / 2
+        ends(tail); ends(menu)
+        val from = min(tail.cy - tail.hy, menu.cy - menu.hy) - soft / 2
+        val to = max(tail.cy + tail.hy, menu.cy + menu.hy) + soft / 2
         val step = max((to - from) / 300, 1.5f * d)
         var y = from
         while (y < to && many < 398) { ys[many++] = y; y += step }
         java.util.Arrays.sort(ys, 0, many)
-        val lo = min(body.cx - body.hx, menu.cx - menu.hx) - soft; val hi = max(body.cx + body.hx, menu.cx + menu.hx) + soft
+        val lo = min(tail.cx - tail.hx, menu.cx - menu.hx) - soft; val hi = max(tail.cx + tail.hx, menu.cx + menu.hx) + soft
         var start = 0
         fun close(end: Int) {
             if (end - start < 2) return
@@ -160,10 +149,10 @@ class Goo(private val from: Rect, var panel: Rect, private val corner: Float, pr
             for (i in end - 1 downTo start) path.lineTo(left[i], ys[i])
             path.close()
         }
-        val inner = body.cx.coerceIn(menu.cx - max(menu.hx - menu.r, 0f), menu.cx + max(menu.hx - menu.r, 0f))
+        val inner = tail.cx.coerceIn(menu.cx - max(menu.hx - menu.r, 0f), menu.cx + max(menu.hx - menu.r, 0f))
         for (i in 0 until many) {
             var l = Float.NaN; var r = Float.NaN
-            for (seed in floatArrayOf(body.cx, inner, menu.cx)) if (far(seed, ys[i]) < 0f) { l = if (l.isNaN()) seed else min(l, seed); r = if (r.isNaN()) seed else max(r, seed) }
+            for (seed in floatArrayOf(tail.cx, inner, menu.cx)) if (far(seed, ys[i]) < 0f) { l = if (l.isNaN()) seed else min(l, seed); r = if (r.isNaN()) seed else max(r, seed) }
             if (l.isNaN()) { close(i); start = i + 1; continue }
             left[i] = side(lo, l, ys[i]); right[i] = side(hi, r, ys[i])
         }
@@ -178,9 +167,9 @@ class Goo(private val from: Rect, var panel: Rect, private val corner: Float, pr
         val pad = padding
         runtimeShaderEffect("Goo", BEND, "content") {
             setFloatUniform("origin", at.x - pad, at.y - pad)
-            setFloatUniform("body", body.cx, body.cy, body.hx, body.hy)
+            setFloatUniform("body", tail.cx, tail.cy, tail.hx, tail.hy)
             setFloatUniform("menu", menu.cx, menu.cy, menu.hx, menu.hy)
-            setFloatUniform("radii", body.r, menu.r)
+            setFloatUniform("radii", tail.r, menu.r)
             setFloatUniform("neck", soft, neckAt, neckWide)
             setFloatUniform("rim", high, amount)
         }

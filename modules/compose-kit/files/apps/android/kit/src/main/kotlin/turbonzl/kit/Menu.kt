@@ -26,6 +26,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
@@ -68,7 +69,7 @@ import kotlin.math.roundToInt
 /** `group`: a line above it. `run` happens as the menu closes. */
 class MenuItem(val label: String, val bad: Boolean = false, val on: Boolean = false, val group: Boolean = false, val icon: Int? = null, val run: () -> Unit)
 
-/** `from`: what was pressed, in the window (a point for a held finger). `face`: what lies on the button, drawn again on the glass while the menu hangs on it; `glassy`: the button is glass of its own. */
+/** `from`: what was pressed, in the window (a point for a held finger). `face`: what lies on the button, drawn again on the glass while it fades into the menu; `glassy`: the button is glass of its own. */
 class MenuSpec(val from: Rect, val items: List<MenuItem>, val title: String = "", val key: String = "", val glassy: Boolean = false, val face: (@Composable () -> Unit)? = null)
 
 /** `worn`: the key of the menu whose glass now lies over its button; the button hides its own meanwhile. */
@@ -124,16 +125,17 @@ fun MenuHost(menus: Menus, behind: LayerBackdrop) {
     }
 }
 
-/** Liquid Glass: the button and the menu are one body of glass that stretches, holds on by a neck and lets go (Goo.kt). */
+/** Liquid Glass: the button's own glass turns into the menu, and back into the button (Goo.kt). */
 @Composable
 private fun GlassMenu(menus: Menus, now: MenuSpec, open: Boolean, panel: Rect?, screen: Rect, behind: LayerBackdrop, ends: () -> Unit, rows: @Composable (Modifier, (Int) -> Float) -> Unit) {
     val p = LocalPalette.current
     val look = LocalLook.current
     val density = LocalDensity.current
-    val goo = remember(now, panel != null) { panel?.let { Goo(now.from, it, with(density) { look.menu.toPx() }, density.density, now.glassy, now.face != null) } }
+    val goo = remember(now, panel != null) { panel?.let { Goo(now.from, it, with(density) { look.menu.toPx() }, density.density, now.glassy) } }
     LaunchedEffect(goo, open) {
         if (goo == null) return@LaunchedEffect
-        if (open) { menus.worn = now.key; goo.open() } else { goo.close(); menus.worn = ""; ends() }
+        val still = coroutineContext[MotionDurationScale]?.scaleFactor == 0f
+        if (open) { menus.worn = now.key; goo.open(still) } else { goo.close(still); menus.worn = ""; ends() }
     }
     DisposableEffect(now) { onDispose { if (menus.worn == now.key) menus.worn = "" } }
     LaunchedEffect(panel) { if (goo != null && panel != null && goo.panel != panel) { goo.panel = panel; goo.settle() } }
@@ -160,7 +162,7 @@ private fun GlassMenu(menus: Menus, now: MenuSpec, open: Boolean, panel: Rect?, 
             }
             .drawBackdrop(behind, shape = { RectangleShape }, highlight = null, shadow = null, onDrawSurface = { drawRect(fill) },
                 effects = { goo.frame; vibrancy(); blur(14.dp.toPx()); with(goo) { bend(room.topLeft, 20.dp.toPx(), 34.dp.toPx()) } }))
-        now.face?.let { face -> Box(Modifier.offset { IntOffset(now.from.left.roundToInt(), now.from.top.roundToInt()) }.requiredSize(with(density) { DpSize(now.from.width.toDp(), now.from.height.toDp()) }), contentAlignment = Alignment.Center) { face() } }
+        now.face?.let { face -> Box(Modifier.offset { IntOffset(now.from.left.roundToInt(), now.from.top.roundToInt()) }.requiredSize(with(density) { DpSize(now.from.width.toDp(), now.from.height.toDp()) }).graphicsLayer { alpha = goo.face(); val by = goo.along(); translationX = by.x; translationY = by.y }, contentAlignment = Alignment.Center) { face() } }
     }
     rows(Modifier.drawWithContent {
         val at = panel ?: return@drawWithContent
