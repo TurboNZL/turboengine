@@ -269,13 +269,16 @@ private fun Things(things: List<Thing>, stage: Stage) {
             val a = 2 * PI.toFloat() * at / many + (if (near) 0f else PI.toFloat() / inner) + stage.turn - 0.5f
             val far = stage.radius * (if (!near) 1.66f else if (l.glass) 0.86f else 1.24f) * stage.near
             val bob = sin(stage.time * 0.9f + i * 1.7f) * 5.dp.toPx()
-            val x = cos(a) * far * (if (near) 1f else 0.94f); val y = sin(a) * far * (if (near) 1f else 0.9f) + bob
+            val s = (stage.radius / 118.dp.toPx()).coerceIn(0.6f, 1f)
+            // whole on the narrowest phone too, until they fly out
+            val most = (stage.wide / 2 - this.size.width * s * 0.56f - 4.dp.toPx()) * stage.near.coerceAtLeast(1f)
+            val x = cos(a) * minOf(far * (if (near) 1f else 0.94f), most); val y = sin(a) * far * (if (near) 1f else 0.9f) + bob
             translationX = stage.middle.x + x - stage.pull.x * 0.12f - this.size.width / 2
             translationY = stage.middle.y + y - stage.pull.y * 0.12f - this.size.height / 2
             // nothing floats behind the words
             val low = (stage.high / 2 - y - this.size.height * 0.4f) / (this.size.height * 0.5f)
             alpha = low.coerceIn(0f, 1f) * (2.4f - stage.near).coerceIn(0f, 1f)
-            val s = (stage.radius / 118.dp.toPx()).coerceIn(0.6f, 1f); scaleX = s; scaleY = s
+            scaleX = s; scaleY = s
             rotationZ = sin(stage.time * 0.5f + i) * 8f
         }
         if (t.picture != null) Image(t.picture, null, place.clip(RoundedCornerShape(minOf(l.card, 16.dp))), contentScale = ContentScale.Crop)

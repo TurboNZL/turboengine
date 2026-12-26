@@ -104,7 +104,7 @@ fun LiquidBottomTabs(
         // changed here: the whole bar takes the finger, not only the lens. Down on another tab, the lens springs to the finger and follows it; down on the lens, it is
         // held where it was taken. `finger`: where along the tabs, `held`: how far the middle of the lens is from it, `wanted`: where the lens is going.
         val haptic = LocalHapticFeedback.current
-        val track = remember { object { var finger = 0f; var held = 0f; var wanted = selectedTabIndex().toFloat(); var gone = 0f; var since = 0L } }
+        val track = remember { object { var finger = 0f; var held = 0f; var wanted = selectedTabIndex().toFloat(); var gone = 0f } }
         val touch = LocalViewConfiguration.current
         fun aim(): Float {
             val to = (track.finger + track.held).fastCoerceIn(0f, (tabsCount - 1).toFloat())
@@ -125,13 +125,13 @@ fun LiquidBottomTabs(
                     track.finger = (if (isLtr) x else tabsCount - x) - 0.5f
                     track.held = (value - track.finger).let { if (abs(it) <= 0.5f) it else 0f }
                     track.wanted = value
-                    track.gone = 0f; track.since = System.nanoTime()
+                    track.gone = 0f
                     updateValue(aim())
                 },
                 // a short press on the page that is open already: the index stays as it is, so nothing below would tell of it
-                onLetGo = {
+                onLetGo = { heldFor ->
                     val at = track.wanted.fastRoundToInt()
-                    if (at == selectedTabIndex() && at == currentIndex && track.gone < touch.touchSlop && System.nanoTime() - track.since < touch.longPressTimeoutMillis * 1_000_000) onTabAgain(at)
+                    if (at == selectedTabIndex() && at == currentIndex && track.gone < touch.touchSlop && heldFor < touch.longPressTimeoutMillis) onTabAgain(at)
                 },
                 onDragStopped = {
                     val targetIndex = track.wanted.fastRoundToInt().fastCoerceIn(0, tabsCount - 1)

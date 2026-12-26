@@ -5,7 +5,7 @@
   "summary": "The six built-in UI styles, the engine's colours, real Liquid Glass (menus that melt out of their button, sheets, dock), Material 3 Expressive and one friendly first screen for Jetpack Compose, as one Gradle library (turbonzl.kit). Data and words in, actions out: nothing of an app in it. The styles are data another toolkit's kit can read.",
   "source": {
     "repo": "TurboNZL/turbokeep",
-    "ref": "961ad446c5ec729d4bc170e403bc8979ff47b75e"
+    "ref": "7773c07e9997ed3b6cde7d32e3dae807c67f449c"
   },
   "files": [
     "apps/android/kit/build.gradle.kts",
