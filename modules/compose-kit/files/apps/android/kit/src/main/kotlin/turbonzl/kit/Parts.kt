@@ -3,6 +3,15 @@
 // The controls every screen uses, wearing whichever of the six styles is chosen. They know nothing of the app: words, values and what a tap does come in.
 package turbonzl.kit
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.foundation.text.BasicTextField
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -71,18 +80,22 @@ fun Modifier.card(shape: RoundedCornerShape = RoundedCornerShape(LocalLook.curre
 }
 
 @Composable
-fun KButton(label: String, modifier: Modifier = Modifier, strong: Boolean = false, enabled: Boolean = true, bad: Boolean = false, onClick: () -> Unit) {
+fun KButton(label: String, modifier: Modifier = Modifier, strong: Boolean = false, enabled: Boolean = true, bad: Boolean = false, @DrawableRes icon: Int? = null, onClick: () -> Unit) {
     val p = LocalPalette.current
     val l = LocalLook.current
+    val lead: @Composable () -> Unit = { if (icon != null) { Glyph(icon, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)) } }
     val colors = ButtonDefaults.buttonColors(containerColor = if (strong) l.strong(p) else l.tonal(p), contentColor = if (bad) p.bad else if (strong) l.strongInk(p) else if (l.expressive) p.ex.onSc else p.fg)
     val line = (if (strong) l.strongLine(p) else l.tonalLine(p))?.let { BorderStroke(if (l.id == "groove") 2.dp else 1.dp, if (enabled) it else it.copy(alpha = 0.3f)) }
-    if (l.id == "expressive") Button(onClick = onClick, shapes = ButtonDefaults.shapes(), modifier = modifier, enabled = enabled, colors = colors, contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)) { Text(label, fontWeight = if (strong) FontWeight.ExtraBold else FontWeight.SemiBold, maxLines = 1) }
+    if (l.id == "expressive") Button(onClick = onClick, shapes = ButtonDefaults.shapes(), modifier = modifier, enabled = enabled, colors = colors, contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)) { lead(); Text(label, fontWeight = if (strong) FontWeight.ExtraBold else FontWeight.SemiBold, maxLines = 1) }
     else if (l.glass) {
         val source = remember { MutableInteractionSource() }
-        Box(modifier.squeeze(source, 0.93f).graphicsLayer { alpha = if (enabled) 1f else 0.4f }.heightIn(min = 46.dp).glassy(RoundedCornerShape(100.dp), source, if (strong) p.accent else null).clickable(source, null, enabled, role = Role.Button, onClick = onClick).padding(horizontal = 20.dp, vertical = 12.dp), contentAlignment = Alignment.Center) { Text(label, color = if (bad) p.bad else if (strong) p.accentInk else p.fg, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+        Box(modifier.graphicsLayer { alpha = if (enabled) 1f else 0.4f }.heightIn(min = 46.dp).glassy(RoundedCornerShape(100.dp), if (enabled) source else null, if (strong) p.accent else null).clickable(source, null, enabled, role = Role.Button, onClick = onClick).padding(horizontal = 20.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
+            val ink = if (bad) p.bad else if (strong) p.accentInk else p.fg
+            Row(verticalAlignment = Alignment.CenterVertically) { CompositionLocalProvider(LocalContentColor provides ink) { lead() }; Text(label, color = ink, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+        }
     } else {
         val source = remember { MutableInteractionSource() }
-        Button(onClick = onClick, modifier = modifier.squeeze(source, 0.97f), enabled = enabled, shape = RoundedCornerShape(l.control), colors = colors, border = line, interactionSource = source) { Text(label, maxLines = 1) }
+        Button(onClick = onClick, modifier = modifier.squeeze(source, 0.97f), enabled = enabled, shape = RoundedCornerShape(l.control), colors = colors, border = line, interactionSource = source) { lead(); Text(label, maxLines = 1) }
     }
 }
 
@@ -99,7 +112,7 @@ fun Chip(label: String, on: Boolean, modifier: Modifier = Modifier, leading: (@C
     val fill = if (on) l.strong(p) else if (l.expressive) p.ex.s2 else l.tonal(p)
     val line = if (on) l.strongLine(p) else l.tonalLine(p)
     Row(
-        modifier.squeeze(source).heightIn(min = 38.dp).then(if (l.glass) Modifier.glassy(shape, source, if (on) p.accent else null) else Modifier.clip(shape).background(fill).then(if (line != null) Modifier.border(1.dp, line, shape) else Modifier)).clickable(source, null, onClick = onClick).padding(horizontal = 13.dp, vertical = 8.dp),
+        modifier.then(if (l.glass) Modifier else Modifier.squeeze(source)).heightIn(min = 38.dp).then(if (l.glass) Modifier.glassy(shape, source, if (on) p.accent else null) else Modifier.clip(shape).background(fill).then(if (line != null) Modifier.border(1.dp, line, shape) else Modifier)).clickable(source, null, onClick = onClick).padding(horizontal = 13.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
     ) {
         leading?.invoke()
@@ -211,7 +224,7 @@ fun AddButton(open: Boolean, name: String, modifier: Modifier = Modifier, size: 
     var spin by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(open && cookie) { if (open && cookie) { var last = withFrameNanos { it }; while (true) withFrameNanos { spin = (spin + (it - last) / 7e9f * 360f) % 360f; last = it } } }
     val path = remember { Path() }
-    Box(modifier.squeeze(source, 0.9f).size(size).clickable(source, null, role = Role.Button, onClick = onClick).semantics { contentDescription = name }, contentAlignment = Alignment.Center) {
+    Box(modifier.then(if (l.glass) Modifier.glassy(RoundedCornerShape(100.dp), source, p.accent) else Modifier.squeeze(source, 0.9f)).size(size).clickable(source, null, role = Role.Button, onClick = onClick).semantics { contentDescription = name }, contentAlignment = Alignment.Center) {
         if (cookie) Canvas(Modifier.fillMaxSize()) {
             val r = this.size.minDimension / 2 * (1f + 0.12f * bloom)
             path.rewind()
@@ -223,10 +236,37 @@ fun AddButton(open: Boolean, name: String, modifier: Modifier = Modifier, size: 
             }
             path.close()
             rotate(100f * turn + spin) { drawPath(path, p.accent) }
-        } else {
+        } else if (!l.glass) {
             val shape = RoundedCornerShape(minOf(l.control, 22.dp))
-            if (l.glass) Box(Modifier.fillMaxSize().glassy(RoundedCornerShape(100.dp), source, p.accent)) else Box(Modifier.fillMaxSize().clip(shape).background(l.strong(p)).then(l.strongLine(p)?.let { Modifier.border(1.dp, it, shape) } ?: Modifier))
+            Box(Modifier.fillMaxSize().clip(shape).background(l.strong(p)).then(l.strongLine(p)?.let { Modifier.border(1.dp, it, shape) } ?: Modifier))
         }
         Icon(Icons.Filled.Add, null, Modifier.graphicsLayer { rotationZ = 135f * bloom }, tint = l.strongInk(p))
+    }
+}
+
+/**
+ * Less, a number that can also be typed, more. Everything keeps its place whatever the number is (`wide`: the room for it).
+ * `less`, `more`, `set`: null when that cannot be done now. `value` is shown as it is given, and `set` gets what was typed as it was typed: what counts as a number is the app's to say.
+ * `name`, `lessName`, `moreName`: what a screen reader says.
+ */
+@Composable
+fun Stepper(value: String, name: String, lessName: String, moreName: String, less: (() -> Unit)?, more: (() -> Unit)?, set: ((String) -> Unit)?, modifier: Modifier = Modifier, unit: String = "", size: Dp = 38.dp, wide: Dp = 52.dp) {
+    val p = LocalPalette.current
+    val focus = LocalFocusManager.current
+    var typed by remember { mutableStateOf<TextFieldValue?>(null) }
+    var fresh by remember { mutableStateOf(false) }
+    // the whole number is selected when it is touched, so that typing replaces it; the touch itself sets the cursor a moment later
+    LaunchedEffect(fresh) { if (fresh) { delay(60); typed = typed?.let { it.copy(selection = TextRange(0, it.text.length)) } } }
+    fun done() { val t = typed?.text?.trim(); typed = null; fresh = false; if (!t.isNullOrEmpty() && t != value) set?.invoke(t) }
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        IconKey(R.drawable.kit_minus, lessName, size = size, bare = true, ink = p.fg, enabled = less != null) { less?.invoke() }
+        Column(Modifier.width(wide), horizontalAlignment = Alignment.CenterHorizontally) {
+            BasicTextField(typed ?: TextFieldValue(value), { if (typed != null) typed = it },
+                Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) { if (typed == null) { typed = TextFieldValue(value, TextRange(0, value.length)); fresh = true } } else if (typed != null) done() }.semantics { contentDescription = "$name: $value $unit".trim() },
+                enabled = set != null, singleLine = true, textStyle = MaterialTheme.typography.titleSmall.copy(color = p.fg, textAlign = TextAlign.Center), cursorBrush = SolidColor(p.accent),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }))
+            if (unit.isNotEmpty()) Text(unit, style = MaterialTheme.typography.labelSmall, color = p.muted, maxLines = 1, softWrap = false)
+        }
+        IconKey(R.drawable.kit_plus, moreName, size = size, bare = true, ink = p.fg, enabled = more != null) { more?.invoke() }
     }
 }

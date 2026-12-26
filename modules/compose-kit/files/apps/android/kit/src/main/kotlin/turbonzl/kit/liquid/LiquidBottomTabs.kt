@@ -1,6 +1,7 @@
 // From the catalog app of Backdrop (github.com/Kyant0/AndroidLiquidGlass, Apache License 2.0, see LICENSE here); changed to take the kit's colours.
 package turbonzl.kit.liquid
 
+import turbonzl.kit.LocalOneColour
 import turbonzl.kit.LocalPalette
 import turbonzl.kit.glassFill
 import androidx.compose.animation.core.Animatable
@@ -239,7 +240,7 @@ fun LiquidBottomTabs(
                     .padding(horizontal = 4f.dp)
                     .graphicsLayer(colorFilter = ColorFilter.tint(accentColor)),
                 verticalAlignment = Alignment.CenterVertically,
-                content = content
+                content = { val tabs = this; CompositionLocalProvider(LocalOneColour provides true) { tabs.content() } } // changed here: a badge's number has to be a hole in it
             )
         }
 

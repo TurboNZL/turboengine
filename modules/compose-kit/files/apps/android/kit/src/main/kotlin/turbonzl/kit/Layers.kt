@@ -59,7 +59,7 @@ private val LocalBehind = staticCompositionLocalOf<LayerBackdrop?> { null }
 
 @Composable
 fun LayerHost(layers: Layers, behind: LayerBackdrop) {
-    CompositionLocalProvider(LocalBehind provides behind) { for (l in layers.all) key(l) { l.draw(l.leaving) { layers.all.remove(l) } } }
+    CompositionLocalProvider(LocalBehind provides behind, LocalVeil provides 0.45f) { for (l in layers.all) key(l) { l.draw(l.leaving) { layers.all.remove(l) } } }
 }
 
 /** Shows something over the page for as long as this is composed, and lets it leave in its own time. */
@@ -145,7 +145,7 @@ private fun SheetPane(leaving: Boolean, done: () -> Unit, onDismiss: () -> Unit,
                 .offset { IntOffset(0, ((1f - up.value) * (natural + 60.dp.toPx()) + pulled).roundToInt()) }
                 .then(face).clickable(remember { MutableInteractionSource() }, null) { }.nestedScroll(hand),
         ) {
-            if (fill > 0f) Box(Modifier.matchParentSize().graphicsLayer { alpha = fill }.wash())
+            if (fill > 0f) Box(Modifier.matchParentSize().graphicsLayer { alpha = fill }.wash(whole = false))
             Column(Modifier.padding(top = status * fill, start = 14.dp, end = 14.dp).then(if (WindowInsets.isImeVisible) Modifier else Modifier.navigationBarsPadding())) {
                 Column(Modifier.draggable(rememberDraggableState { hand.by(it) }, Orientation.Vertical, onDragStopped = { hand.let(it) })) {
                     Box(Modifier.fillMaxWidth().height(lerp(24.dp, 6.dp, fill)), contentAlignment = Alignment.Center) { Box(Modifier.size(38.dp, 4.dp).graphicsLayer { alpha = 1f - fill }.clip(RoundedCornerShape(minOf(l.control, 2.dp))).background(p.fg.copy(alpha = 0.3f))) }

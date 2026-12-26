@@ -85,7 +85,7 @@ fun KitTheme(style: String, palette: String, follow: Boolean, palettes: List<Pal
         bodyLarge = t.bodyLarge.f(), bodyMedium = t.bodyMedium.f(), bodySmall = t.bodySmall.f(), labelLarge = t.labelLarge.f(if (m3e) FontWeight.SemiBold else null), labelMedium = t.labelMedium.f(), labelSmall = t.labelSmall.f(),
     )
     fun r(max: Int) = RoundedCornerShape(minOf(look.card, max.dp))
-    CompositionLocalProvider(LocalPalette provides p, LocalLook provides look) {
+    CompositionLocalProvider(LocalPalette provides p, LocalLook provides look, LocalGround provides remember { Ground() }) {
         MaterialExpressiveTheme(colorScheme = scheme, typography = type, shapes = Shapes(extraSmall = r(4), small = r(10), medium = r(14), large = r(18), extraLarge = r(28)),
             motionScheme = if (look.lively) MotionScheme.expressive() else MotionScheme.standard()) {
             // a press is light in the accent, never grey; Material's own controls get the accent too

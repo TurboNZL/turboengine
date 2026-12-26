@@ -2,6 +2,9 @@
 // with a lit rim and a soft shadow. As Apple describes it, only what floats over the content is glass (bars, menus, sheets); the content itself stays quiet.
 package turbonzl.kit
 
+import com.kyant.backdrop.effects.runtimeShaderEffect
+import com.kyant.backdrop.highlight.Highlight
+import android.os.Build
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -45,15 +48,30 @@ fun glassFill(p: Palette): Color = p.surface.copy(alpha = if (isRenderEffectSupp
 /** A pane of glass over what [behind] recorded. `scale` moves the pane itself (a menu growing); the picture behind it stays where it is. */
 @Composable
 fun Modifier.glass(behind: LayerBackdrop, radius: Dp = 28.dp, thick: Boolean = false, pane: Int = 1, scale: (GraphicsLayerScope.() -> Unit)? = null): Modifier {
-    // a menu lies over whole lines of text: its glass is thicker, so that they do not read through
-    val fill = glassFill(LocalPalette.current).let { if (thick && it.alpha < 0.6f) it.copy(alpha = 0.60f) else it }
+    val p = LocalPalette.current
+    // what is read on it (a sheet, a question) is made as the dialog in Backdrop's catalog; without a lens to calm what is behind, thicker
+    val lens = Build.VERSION.SDK_INT >= 33
+    val fill = glassFill(p).let { if (thick && it.alpha < 0.6f) it.copy(alpha = if (lens) thin(p) else 0.60f) else it }
     val shape = RoundedCornerShape(radius)
     if (GlassStage.panes < pane) return clip(shape).background(LocalPalette.current.surface.copy(alpha = 0.92f))
     return drawBackdrop(
-        behind, shape = { shape }, layerBlock = scale, onDrawSurface = { drawRect(fill) },
-        effects = { vibrancy(); blur((if (thick) 18.dp else 8.dp).toPx()); lens(minOf(24.dp.toPx(), size.minDimension / 2), minOf(32.dp.toPx(), size.minDimension / 2)) },
+        behind, shape = { shape }, layerBlock = scale, onDrawSurface = { drawRect(fill) }, highlight = { if (thick) Highlight.Plain else Highlight.Default },
+        effects = {
+            vibrancy(); blur((if (!thick || p.dark) 8.dp else 16.dp).toPx())
+            if (thick && lens) runtimeShaderEffect("Calm", QUIET, "content") { setFloatUniform("dark", if (p.dark) 1f else 0f) }
+            if (thick) lens(minOf(24.dp.toPx(), size.minDimension / 2), 48.dp.toPx(), depthEffect = true) else lens(minOf(24.dp.toPx(), size.minDimension / 2), minOf(32.dp.toPx(), size.minDimension / 2))
+        },
     ).clip(shape)
 }
+
+private const val QUIET = """
+uniform shader content;
+uniform float dark;
+$CALM
+half4 main(float2 p) { half4 c = content.eval(p); return half4(half3(calm(float3(c.rgb), dark, 0.30)), c.a); }"""
+
+/** How much surface there is in glass that is read. */
+internal fun thin(p: Palette) = if (p.dark) 0.40f else 0.60f
 
 /** The thin lit edge of a card. */
 fun Modifier.rim(dark: Boolean, shape: Shape): Modifier = border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = if (dark) 0.22f else 0.9f), Color.White.copy(alpha = if (dark) 0.04f else 0.3f))), shape)

@@ -91,7 +91,7 @@ fun Preview(words: PreviewWords, name: String) {
     val l = LocalLook.current
     fun r(d: Dp) = RoundedCornerShape(d * 0.6f)
     val tiny = MaterialTheme.typography.labelSmall
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(1.dp, p.line, RoundedCornerShape(12.dp)).wash().padding(10.dp).clearAndSetSemantics { contentDescription = name }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(1.dp, p.line, RoundedCornerShape(12.dp)).wash(whole = false).padding(10.dp).clearAndSetSemantics { contentDescription = name }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(Modifier.fillMaxWidth().clip(r(l.bar)).background(l.barFill(p)).padding(6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Box(Modifier.weight(1f).clip(r(minOf(l.control, 22.dp))).background(p.fg.copy(alpha = 0.08f)).padding(horizontal = 8.dp, vertical = 5.dp)) { Text(words.search, style = tiny, color = p.muted) }
             Box(Modifier.clip(r(minOf(l.control, 22.dp))).background(l.strong(p)).padding(horizontal = 9.dp, vertical = 5.dp)) { Text(words.add, style = tiny, color = l.strongInk(p)) }

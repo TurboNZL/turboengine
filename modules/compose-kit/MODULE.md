@@ -31,19 +31,38 @@ KitTheme(style = "liquid", palette = "purple", follow = true, palettes) {
 | `Look.kt`, `resources/turbonzl/kit/looks.json` | the styles as data (`LOOKS`, `lookOf`, `LocalLook`); colours are words such as `fg@0.14/surface`, explained at the top of the JSON, so another toolkit's kit (egui) reads the same file |
 | `Theme.kt`, `assets/palettes.json` | `KitTheme`, `Palette`, `LocalPalette`, `readPalettes`, `wornPalette` (following the device keeps the colour: a palette names its light or dark twin) |
 | `Ex.kt` | the tonal families Expressive works out from the accent |
+| `Ground.kt` | what lies behind the pages, kept once and small, and the piece of it that each `glassy` control bends; `Modifier.ground(keys) { draw }` for an app's own cover or picture |
 | `Glass.kt` | `Modifier.glass`, `bar`, `rim`, `squeeze`; `GlassStage` |
 | `Goo.kt`, `Menu.kt` | menus: `menus.open = MenuSpec(spot.rect, items, ...)`. In Liquid Glass the button's own glass becomes the menu: it grows and flows into the menu's shape, what lay on it fades, nothing stays where it was, and closing is the same way back. `glassy = true` when the button is glass of its own; without it (a row's dots, a held finger) a drop swells there first. A tap where the button was closes the menu, and a phone set to show no motion gets none. `Modifier.spot(...)` remembers where a button is, `Modifier.lent(key)` hides it while the menu's glass wears its `face` |
 | `Layers.kt` | `Sheet` (with a `Grown` it pulls up into a screen of its own), `Ask`; the few words the kit says itself (`Words`, `LocalWords`) |
-| `Touch.kt` | what a press looks like: accent light from under the finger |
-| `Bars.kt` | `wash` (the light behind the page), `Dock`, `SearchBar`, `Notice` |
-| `Parts.kt` | `card`, `KButton`, `Chip`, `KField`, `Section`, `Small`, `Loading`, `Level`, `Toggle`, `Confirm`, `AddButton` |
-| `Character.kt` | `Glyph`, `morph`, `Badge`, `enter`, `glassy` (glass look for controls inside a page, without blur), `IconKey`, `Segments`, `Mark`, `Choices`, `OrderPill`, `Pick`, `Along`, `Blank` |
+| `Touch.kt` | what a press looks like: accent light from under the finger; `Held` and `Modifier.held` for joined buttons |
+| `Bars.kt` | `wash` (the light behind the page), `Dock` (`DockItem(icon, label, count)`: the count is a small badge outside the icon, with a gap around it), `SearchBar`, `Notice` |
+| `Parts.kt` | `card`, `KButton` (with an `icon` if wanted), `Stepper` (less, a value, more), `Chip`, `KField`, `Section`, `Small`, `Loading`, `Level`, `Toggle`, `Confirm`, `AddButton` |
+| `Character.kt` | `Glyph`, `morph`, `Badge`, `enter`, `glassy` (glass for controls inside a page), `IconKey` (`on` with `filled`, `joined`, `enabled`), `Segments`, `Mark`, `Choices`, `OrderPill`, `Pick`, `Along`, `Blank` |
 | `Appearance.kt` | `AppearancePanel`: the engine's appearance card with its live preview |
 
 `node scripts/gen-kit-palettes.mjs <turboengine>` writes `palettes.json` again when the engine's palettes change.
 
+## The glass, in numbers
+After Backdrop's catalog (Kyant), so another toolkit can copy it:
+
+| | blur | lens (height, amount) | in the glass |
+|---|---|---|---|
+| a control in a page (`glassy`, from LiquidButton) | 2 dp | 12, 24 dp | saturation 1.5; a main button takes the accent's hue, then 75% of the accent |
+| a menu or sheet at rest (from DialogContent) | 8 dp dark, 16 light | 24, 48 dp, with depth | the surface at 0.40 dark, 0.60 light; an even rim |
+| a menu on its way | 2 dp | up to 24, 40 dp, never more than the glass is high | nothing: as clear as its button; the edge is lit by the way it faces and splits the light a little; the rows ride along |
+| a control under a finger | 2 dp | 20, 36 dp | light in the accent under the finger, a brighter edge; it leans and stretches after the finger |
+
+Text on glass has to be read, so what is too bright for it (too dark in light mode) is calmed (`CALM`) and keeps its colour. LiquidButton's outer shadow is left out on purpose. **The motion is what people like best about it: glass that moves must stay clear, bent and lit, never a flat film.**
+
+## Rules every style keeps
+- **Joined buttons move together** (Expressive): pressing or choosing one changes its neighbours' corners in the same instant. Give the row one `Held` and each button `Joined(held, i, many, on)`.
+- **An icon that shows a state is filled while it is on** (liked, saved, done): `IconKey(icon, ..., on = true, filled = R.drawable....)`.
+
 ## Gotchas
-- **Only what floats is real glass** (bars, menus, sheets). Glass inside the recorded page would have to look through itself: controls in a page use `glassy`.
+- **Only what floats looks through the page** (bars, menus, sheets). Glass inside the recorded page would have to look through itself: controls in a page use `glassy`, which sees what lies behind the page (`ground`) but not the page's own rows.
+- **An app that paints its own cover behind the page must paint it with `Modifier.ground`**, or the buttons go on showing the lights. It fills the window, and a picture in it has to be a software bitmap.
+- **A colour given to a shader's `layout(color)` uniform is not multiplied by its alpha.** Return `rgb * a`, or the light under a finger turns grey.
 - **Android's own dialogs, sheets and pop-up menus are windows of their own**, and glass in them cannot see the app. That is why `Sheet`, `Ask` and the menus are drawn in the window.
 - **A spring overshoots.** Coerce an animated radius or size to 0 or more, or Compose throws.
 - **The menu's whole shape follows from one number**, how far open it is (`Goo.shape`). Keep it so: that is what lets it turn back at any moment, and what makes it the same at 30 and at 120 pictures a second.

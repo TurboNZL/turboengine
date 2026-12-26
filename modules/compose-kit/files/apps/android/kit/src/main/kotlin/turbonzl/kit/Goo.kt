@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import com.kyant.backdrop.BackdropEffectScope
 import com.kyant.backdrop.effects.runtimeShaderEffect
@@ -60,6 +61,10 @@ class Goo(private val from: Rect, var panel: Rect, private val corner: Float, pr
     /** how much is left of what lay on the button, and how far it has moved along */
     fun face(): Float { frame; return 1f - smooth(0.12f, 0.55f, open.x) }
     fun along(): Offset { frame; return Offset(tail.cx - from.center.x, tail.cy - from.center.y) }
+    /** 1 while it is on its way and as clear as the button it came from, 0 when it rests as a menu */
+    fun loose(): Float { frame; return 1f - smooth(0.45f, 0.98f, open.x) }
+    /** where the menu's corner is on its way to its place: the rows ride along with the glass */
+    fun ride(): Offset { frame; return Offset(menu.cx - menu.hx - panel.left, menu.cy - menu.hy - panel.top) }
     /** everything the glass can cover on its way */
     val room: Rect get() { val m = 60 * d; return Rect(min(from.left, panel.left) - m, min(from.top, panel.top) - m, max(from.right, panel.right) + m, max(from.bottom, panel.bottom) + m) }
 
@@ -163,7 +168,11 @@ class Goo(private val from: Rect, var panel: Rect, private val corner: Float, pr
     init { shape() } // there from its first picture: the button hides its own glass at once
 
     /** Bends what is behind at the edge of the whole shape, the neck too (Android 13 and later). `at`: where the picture starts in the window. */
-    fun BackdropEffectScope.bend(at: Offset, high: Float, amount: Float) {
+    fun BackdropEffectScope.bend(at: Offset, high: Float, amount: Float, fill: Color, dark: Boolean) {
+        val loose = loose()
+        // small glass bends less, as the button does; and not in its very first picture, where the button's own label is still behind it
+        val rim = minOf(high, menu.hx, menu.hy).coerceAtLeast(1f)
+        val by = amount * rim / high * smooth(0f, 0.04f, open.x)
         val pad = padding
         runtimeShaderEffect("Goo", BEND, "content") {
             setFloatUniform("origin", at.x - pad, at.y - pad)
@@ -171,7 +180,11 @@ class Goo(private val from: Rect, var panel: Rect, private val corner: Float, pr
             setFloatUniform("menu", menu.cx, menu.cy, menu.hx, menu.hy)
             setFloatUniform("radii", tail.r, menu.r)
             setFloatUniform("neck", soft, neckAt, neckWide)
-            setFloatUniform("rim", high, amount)
+            setFloatUniform("rim", rim, by)
+            setFloatUniform("dark", if (dark) 1f else 0f)
+            setFloatUniform("loose", loose)
+            setFloatUniform("dp", d)
+            setFloatUniform("fill", fill.red, fill.green, fill.blue, fill.alpha * (1f - loose))
         }
     }
 }
@@ -184,6 +197,10 @@ uniform float4 menu;
 uniform float2 radii;
 uniform float3 neck;
 uniform float2 rim;
+uniform float dark;
+uniform float loose;
+uniform float dp;
+uniform float4 fill;
 
 float box(float2 p, float2 h, float r) {
     float2 q = abs(p) - h + float2(r);
@@ -197,14 +214,28 @@ float shape(float2 p) {
     float h = max(k - abs(a - b), 0.0) / k;
     return min(a, b) - h * h * k * 0.25;
 }
+$CALM
 half4 main(float2 coord) {
     float2 p = coord + origin;
     float s = shape(p);
-    if (s >= 0.0 || -s >= rim.x) return content.eval(coord);
     float2 g = float2(shape(p + float2(1.0, 0.0)) - shape(p - float2(1.0, 0.0)), shape(p + float2(0.0, 1.0)) - shape(p - float2(0.0, 1.0)));
-    float l = length(g);
-    if (l < 0.0001) return content.eval(coord);
-    float t = 1.0 + s / rim.x;
+    g = g / max(length(g), 0.0001);
+    // the depth of Backdrop's lens: the bend leans away from the middle; on its way it bends as the clear button does
+    float2 n = g + (1.0 - loose) * normalize(p - menu.xy + float2(0.001));
+    n = n / max(length(n), 0.0001);
+    float t = clamp(1.0 + s / rim.x, 0.0, 1.0);
     float d = (1.0 - sqrt(max(1.0 - t * t, 0.0))) * rim.y;
-    return content.eval(coord - d * g / l);
+    // on its way the edge splits the light a little, as the dock's lens does under a finger
+    float split = 0.22 * loose;
+    half4 m = content.eval(coord - d * n);
+    float3 c = float3(m.rgb);
+    if (split > 0.01 && d > 0.5) { c.r = float(content.eval(coord - d * (1.0 + split) * n).r); c.b = float(content.eval(coord - d * (1.0 - split) * n).b); }
+    c = calm(c, dark, mix(0.30, 0.45, loose));
+    c = mix(c, fill.rgb, fill.a);
+    // the lit edge: even when it rests, and running along the shape by the way it faces while that changes
+    float lit = abs(dot(g, float2(0.7071)));
+    float line = smoothstep(-1.4 * dp, -0.5 * dp, s);
+    float even = mix(0.10, 0.34, dark);
+    c += line * mix(even, 0.14 + 0.62 * lit, loose) + t * t * t * (0.04 + 0.14 * lit) * loose;
+    return half4(half3(clamp(c, 0.0, 1.0)), m.a);
 }"""

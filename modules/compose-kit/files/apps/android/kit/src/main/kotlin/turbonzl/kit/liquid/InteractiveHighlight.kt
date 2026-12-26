@@ -22,6 +22,8 @@ import kotlinx.coroutines.launch
 
 class InteractiveHighlight(
     val animationScope: CoroutineScope,
+    // changed here: the light can have a colour, and then there is less of it over the whole
+    private val light: Color = Color.White,
     val position: (size: Size, offset: Offset) -> Offset = { _, offset -> offset }
 ) {
 
@@ -39,7 +41,8 @@ class InteractiveHighlight(
     val pressProgress: Float get() = pressProgressAnimation.value
     val offset: Offset get() = positionAnimation.value - startPosition
 
-    private val shader =
+    // changed here: made at the first press, since a page has many buttons and few are pressed
+    private val shader by lazy {
         if (isRuntimeShaderSupported()) {
             RuntimeShader(
                 """
@@ -51,26 +54,28 @@ uniform float2 position;
 half4 main(float2 coord) {
     float dist = distance(coord, position);
     float intensity = smoothstep(radius, radius * 0.5, dist);
-    return color * intensity;
+    return half4(color.rgb * color.a, color.a) * intensity; // changed here: any colour, not only white
 }"""
             )
         } else {
             null
         }
+    }
 
     val modifier: Modifier =
         Modifier.drawWithContent {
             val progress = pressProgressAnimation.value
             if (progress > 0f) {
+                val shader = shader
                 if (shader != null) {
                     drawRect(
-                        Color.White.copy(0.08f * progress),
+                        light.copy((if (light == Color.White) 0.08f else 0.03f) * progress),
                         blendMode = BlendMode.Plus
                     )
                     shader.apply {
                         val position = position(size, positionAnimation.value)
                         setFloatUniform("size", size.width, size.height)
-                        setColorUniform("color", Color.White.copy(0.15f * progress))
+                        setColorUniform("color", light.copy((if (light == Color.White) 0.15f else 0.26f) * progress))
                         setFloatUniform("radius", size.minDimension * 1.5f)
                         setFloatUniform(
                             "position",

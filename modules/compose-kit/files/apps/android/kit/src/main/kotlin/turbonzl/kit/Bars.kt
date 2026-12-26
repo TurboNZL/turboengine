@@ -3,6 +3,7 @@
 // What frames an app: the wash of light behind it, the bar along the top, the pages along the bottom, and short messages.
 package turbonzl.kit
 
+import androidx.compose.ui.unit.sp
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.*
 import androidx.compose.animation.core.animateDpAsState
@@ -25,10 +26,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -48,11 +59,12 @@ import turbonzl.kit.liquid.LiquidBottomTabs
 
 /** The page itself. Liquid Glass: the engine's four soft lights, so that glass has something to bend; the other styles are one colour. */
 @Composable
-fun Modifier.wash(): Modifier {
+fun Modifier.wash(whole: Boolean = true): Modifier {
     val p = LocalPalette.current
     if (!LocalLook.current.glass) return background(p.bg)
     val d = p.dark
-    return background(p.bg).drawBehind {
+    val lights: DrawScope.() -> Unit = {
+        drawRect(p.bg)
         fun light(x: Float, y: Float, wide: Float, high: Float, c: Color, a: Float) {
             val r = wide.dp.toPx()
             withTransform({ translate(size.width * x, size.height * y); scale(1f, high / wide, Offset.Zero) }) { drawCircle(Brush.radialGradient(listOf(c.copy(alpha = a), c.copy(alpha = 0f)), Offset.Zero, r), r, Offset.Zero) }
@@ -62,10 +74,38 @@ fun Modifier.wash(): Modifier {
         light(0.62f, 1.12f, 555f, 397f, p.bad, if (d) 0.18f else 0.22f)
         light(0.30f, 0.60f, 384f, 288f, p.good, if (d) 0.10f else 0.16f)
     }
+    return if (whole) ground(p, draw = lights) else drawBehind(lights)
 }
 
-/** One page in the dock. */
-data class DockItem(@DrawableRes val icon: Int, val label: String)
+/** One page in the dock; `count`: how many things wait there, 0 shows nothing. */
+data class DockItem(@DrawableRes val icon: Int, val label: String, val count: Int = 0)
+
+/** The copy of the pages that shows in the glass dock's lens is painted in one colour, the accent: there a number on its badge has to be a hole. */
+internal val LocalOneColour = staticCompositionLocalOf { false }
+
+/** The number hangs outside the icon's upper corner, with a gap cut out of the icon around it, so that the icon stays whole. It takes no room: nothing moves when a number comes or goes. */
+@Composable
+private fun DockIcon(item: DockItem, size: Dp, ink: Color, modifier: Modifier = Modifier) = Box(modifier) {
+    if (item.count <= 0) { Glyph(item.icon, null, Modifier.size(size), ink); return@Box }
+    val p = LocalPalette.current
+    val hole = LocalOneColour.current
+    val high = 14.dp; val x = size - 4.dp; val y = (-6).dp; val gap = 2.dp
+    val round = minOf(LocalLook.current.control, high / 2)
+    var wide by remember { mutableIntStateOf(0) }
+    Glyph(item.icon, null, Modifier.size(size).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+        drawContent()
+        val w = maxOf(wide.toFloat(), high.toPx()) + 2 * gap.toPx(); val left = (x - gap).toPx()
+        drawRoundRect(Color.Black, Offset(if (layoutDirection == LayoutDirection.Ltr) left else this.size.width - left - w, (y - gap).toPx()), Size(w, (high + gap * 2).toPx()), CornerRadius((round + gap).toPx()), blendMode = BlendMode.Clear)
+    }, ink)
+    Box(Modifier.align(Alignment.TopStart).offset(x = x, y = y).wrapContentSize(Alignment.TopStart, unbounded = true).onSizeChanged { wide = it.width }.height(high).widthIn(min = high)
+        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.clip(RoundedCornerShape(round)).background(p.accent).padding(horizontal = if (item.count > 9) 4.dp else 0.dp), contentAlignment = Alignment.Center) {
+        val small = with(LocalDensity.current) { 9.5.dp.toSp() } // the badge does not grow with the phone's text size, so neither does what is in it
+        Text(if (item.count > 99) "99+" else "${item.count}", if (hole) Modifier.drawWithContent {
+            val canvas = drawContext.canvas
+            canvas.saveLayer(Rect(Offset.Zero, this.size), Paint().apply { blendMode = BlendMode.DstOut }); drawContent(); canvas.restore()
+        } else Modifier, color = p.accentInk, fontSize = small, lineHeight = small, letterSpacing = 0.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+    }
+}
 
 /** The pages: Apple's glass bar in Liquid Glass (drag the lens along it), the engine's bottom slab in Expressive, a bar along the edge in the others. */
 @Composable
@@ -79,16 +119,16 @@ fun Dock(items: List<DockItem>, at: Int, behind: LayerBackdrop, visit: (Int) -> 
         Row(Modifier.fillMaxWidth().glass(behind, 100.dp, pane = 3).height(64.dp).padding(4.dp)) {
             for ((i, item) in items.withIndex()) Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(100.dp)).background(if (i == at) p.fg.copy(alpha = 0.1f) else Color.Transparent), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)) {
                 val ink = if (i == at) p.accent else p.fg
-                Glyph(item.icon, null, Modifier.size(23.dp), ink); Text(item.label, style = MaterialTheme.typography.labelSmall, color = ink)
+                DockIcon(item, 23.dp, ink); Text(item.label, style = MaterialTheme.typography.labelSmall, color = ink)
             }
         }
         return
     }
     if (l.glass) {
-        key(items) {
+        key(items.size) {
             LiquidBottomTabs(remember { { now } }, { if (it != now) go(it) }, behind, items.size, Modifier.fillMaxWidth()) {
                 for ((i, item) in items.withIndex()) LiquidBottomTab({ go(i) }, Modifier.semantics { selected = i == at }) {
-                    Glyph(item.icon, null, Modifier.size(23.dp), p.fg)
+                    DockIcon(item, 23.dp, p.fg)
                     Text(item.label, style = MaterialTheme.typography.labelSmall, color = p.fg)
                 }
             }
@@ -114,7 +154,7 @@ fun Dock(items: List<DockItem>, at: Int, behind: LayerBackdrop, visit: (Int) -> 
                 Column(Modifier.weight(1f).fillMaxHeight().squeeze(source, 0.92f).clickable(source, null, role = Role.Tab) { visit(i) }.semantics { selected = on }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     val ink = if (on) l.tabInk(p) else p.muted
                     val pop by animateFloatAsState(if (on && l.expressive) 1.14f else 1f, spring(dampingRatio = 0.4f, stiffness = 500f), label = "pop")
-                    Glyph(item.icon, null, Modifier.size(22.dp).graphicsLayer { scaleX = pop; scaleY = pop }, ink)
+                    DockIcon(item, 22.dp, ink, Modifier.graphicsLayer { scaleX = pop; scaleY = pop })
                     Text(item.label, style = MaterialTheme.typography.labelSmall, fontWeight = if (on && l.expressive) FontWeight.ExtraBold else null, color = ink)
                 }
             }

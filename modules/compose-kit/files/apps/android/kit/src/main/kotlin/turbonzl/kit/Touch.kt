@@ -1,6 +1,17 @@
 // What a press looks like: light in the theme's own colour that starts under the finger and spreads, in place of Android's grey.
 package turbonzl.kit
 
+import kotlinx.coroutines.delay
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.Composable
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.IndicationNodeFactory
@@ -45,5 +56,25 @@ private class TouchNode(val source: InteractionSource, val touch: Touch) : Modif
         if (g <= 0f || size.minDimension <= 0f) return
         if (touch.flat) drawRect(touch.light.copy(alpha = touch.light.alpha * 0.6f * g))
         else drawRect(Brush.radialGradient(0f to touch.light.copy(alpha = touch.light.alpha * g), 0.55f to touch.light.copy(alpha = touch.light.alpha * 0.32f * g), 1f to touch.light.copy(alpha = 0f), center = if (at == Offset.Unspecified) center else at, radius = size.maxDimension * (0.25f + 0.55f * g)))
+    }
+}
+
+/**
+ * Which of a joined group is under a finger, -1: none. From the first touch, and long enough to be seen: in a page that scrolls Android holds back a button's own
+ * "pressed" until it knows that you are not scrolling, which for a quick tap is after the finger has left.
+ */
+class Held { var at by mutableIntStateOf(-1); internal var many = 0 }
+
+@Composable
+fun Modifier.held(group: Held, i: Int): Modifier {
+    val scope = rememberCoroutineScope()
+    return pointerInput(group, i) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            val turn = ++group.many
+            group.at = i
+            // the button itself takes the touch, which must not end this; a page that starts to scroll does
+            try { do { val e = awaitPointerEvent(PointerEventPass.Final) } while (e.changes.any { it.pressed } && e.changes.none { it.isConsumed && it.positionChanged() }) } finally { scope.launch { delay(110); if (group.many == turn) group.at = -1 } }
+        }
     }
 }
