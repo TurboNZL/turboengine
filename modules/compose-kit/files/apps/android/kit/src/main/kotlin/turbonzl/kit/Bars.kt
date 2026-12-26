@@ -107,7 +107,7 @@ private fun DockIcon(item: DockItem, size: Dp, ink: Color, modifier: Modifier = 
     }
 }
 
-/** The pages: Apple's glass bar in Liquid Glass (drag the lens along it), the engine's bottom slab in Expressive, a bar along the edge in the others. */
+/** `visit` is also called for the page that is open already (back to its start, or up to its top: the app's to say). The pages: Apple's glass bar in Liquid Glass (drag the lens along it), the engine's bottom slab in Expressive, a bar along the edge in the others. */
 @Composable
 fun Dock(items: List<DockItem>, at: Int, behind: LayerBackdrop, visit: (Int) -> Unit) {
     val p = LocalPalette.current
@@ -126,7 +126,7 @@ fun Dock(items: List<DockItem>, at: Int, behind: LayerBackdrop, visit: (Int) -> 
     }
     if (l.glass) {
         key(items.size) {
-            LiquidBottomTabs(remember { { now } }, { if (it != now) go(it) }, behind, items.size, Modifier.fillMaxWidth()) {
+            LiquidBottomTabs(remember { { now } }, { if (it != now) go(it) }, behind, items.size, Modifier.fillMaxWidth(), onTabAgain = { go(it) }) {
                 for ((i, item) in items.withIndex()) LiquidBottomTab({ go(i) }, Modifier.semantics { selected = i == at }) {
                     DockIcon(item, 23.dp, p.fg)
                     Text(item.label, style = MaterialTheme.typography.labelSmall, color = p.fg)

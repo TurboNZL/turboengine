@@ -37,8 +37,9 @@ KitTheme(style = "liquid", palette = "purple", follow = true, palettes) {
 | `Layers.kt` | `Sheet` (with a `Grown` it pulls up into a screen of its own), `Ask`; the few words the kit says itself (`Words`, `LocalWords`) |
 | `Touch.kt` | what a press looks like: accent light from under the finger; `Held` and `Modifier.held` for joined buttons |
 | `Bars.kt` | `wash` (the light behind the page), `Dock` (`DockItem(icon, label, count)`: the count is a small badge outside the icon, with a gap around it), `SearchBar`, `Notice` |
-| `Parts.kt` | `card`, `KButton` (with an `icon` if wanted), `Stepper` (less, a value, more), `Chip`, `KField`, `Section`, `Small`, `Loading`, `Level`, `Toggle`, `Confirm`, `AddButton` |
+| `Parts.kt` | `card`, `KButton` (with an `icon` if wanted; `big` for the one button of a screen), `Stepper` (less, a value, more), `Chip`, `KField`, `Section`, `Small`, `Loading`, `Level`, `Toggle`, `Confirm`, `AddButton` |
 | `Character.kt` | `Glyph`, `morph`, `Badge`, `enter`, `glassy` (glass for controls inside a page), `IconKey` (`on` with `filled`, `joined`, `enabled`), `Segments`, `Mark`, `Choices`, `OrderPill`, `Pick`, `Along`, `Blank` |
+| `Connect.kt` | the first screen: `ConnectPage` and the `Tour` of looks (see below) |
 | `Appearance.kt` | `AppearancePanel`: the engine's appearance card with its live preview |
 
 `node scripts/gen-kit-palettes.mjs <turboengine>` writes `palettes.json` again when the engine's palettes change.
@@ -59,8 +60,25 @@ Text on glass has to be read, so what is too bright for it (too dark in light mo
 - **Joined buttons move together** (Expressive): pressing or choosing one changes its neighbours' corners in the same instant. Give the row one `Held` and each button `Joined(held, i, many, on)`.
 - **An icon that shows a state is filled while it is on** (liked, saved, done): `IconKey(icon, ..., on = true, filled = R.drawable....)`.
 
+## The first screen
+Everybody's first look at an app, also of people who have never heard of a server. One screen for all apps:
+```kotlin
+val tour = rememberTour(chosen = settings.look)               // null until somebody has chosen a look in the settings
+KitTheme(tour.style, palette, follow = true, palettes) {
+    ConnectPage(ConnectWords("TurboPantry"), state, things = listOf(Thing(R.drawable.chef_hat), ...), scan = ::openCamera,
+        code = { typed -> /* what is wrong with it, or null */ }, copy = ::copy, back = ::startAgain, opened = ::enter,
+        tour = tour, other = { /* address, token ...: the app's own fields */ }) { size -> Emblem(size) }
+}
+```
+- **The app says how far it is** (`Joining`: `Welcome`, `Working(found)`, `Done(found)`, `Failed(why, fix, detail, help)`) and does the scanning and connecting; the kit draws. `opened` is called after the moment of success.
+- **Nobody has chosen a look yet**, so it goes through all six, about 9 seconds each. The emblem, the words and the button keep their place. It waits while a finger is down and while anything else goes on, and stands still with motion switched off or a screen reader on. With a `chosen` look it stays on that one. Save `tour.style` when they are in, so that the app opens in the look they came in with.
+- **`found` in the person's own words** ("Your kitchen"). **`why` is one plain sentence**, `fix` the one button that helps. Never a word like token, server, client ID or Cloudflare before "Other ways to connect" or "Details".
+- `things`: about eight icons (or covers, as `picture`) of what the app is about. `ConnectWords.how` has to say where the code really is in that app.
+- It needs `LayerHost` like any page, for its two sheets. Leave the dock out.
+
 ## Gotchas
 - **Only what floats looks through the page** (bars, menus, sheets). Glass inside the recorded page would have to look through itself: controls in a page use `glassy`, which sees what lies behind the page (`ground`) but not the page's own rows.
+- **`Dock` calls `visit` for the open page too** (scroll to the top, back to the start): once for each short press, in every look. An app that does not want that has to look for it.
 - **An app that paints its own cover behind the page must paint it with `Modifier.ground`**, or the buttons go on showing the lights. It fills the window, and a picture in it has to be a software bitmap.
 - **A colour given to a shader's `layout(color)` uniform is not multiplied by its alpha.** Return `rgb * a`, or the light under a finger turns grey.
 - **Android's own dialogs, sheets and pop-up menus are windows of their own**, and glass in them cannot see the app. That is why `Sheet`, `Ask` and the menus are drawn in the window.

@@ -26,6 +26,7 @@ class DampedDragAnimation(
     val pressedScale: Float,
     val onDragStarted: DampedDragAnimation.(position: Offset) -> Unit,
     val onDragStopped: DampedDragAnimation.() -> Unit,
+    private val onLetGo: DampedDragAnimation.() -> Unit = {},
     val onDrag: DampedDragAnimation.(size: IntSize, dragAmount: Offset) -> Unit,
 ) {
 
@@ -70,6 +71,7 @@ class DampedDragAnimation(
                 press()
             },
             onDragEnd = {
+                onLetGo() // changed here: only when the finger was lifted, not when the touch was taken away
                 onDragStopped()
                 release()
             },

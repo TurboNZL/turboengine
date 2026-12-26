@@ -33,6 +33,9 @@ A server that stores only a **hash** of each token cannot show it again, and Tur
 3. **Say it in the UI:** the code is a password; shown once; where the recovery is. Never write a token anywhere readable (TurboMusic keeps a plain `<data>/token` file by design; apps with hashed tokens must not).
 Also: the code is built from the **typed** Settings values; a `?pair=` link must ask before applying and then remove the code from the address bar (`history.replaceState`); inside the Android shell the page is `http://localhost`, so pasting the code is the way there (the Android app should also forward the applied address/token to the native bridge, see `android-shell`).
 
+## The screen on the phone
+A native Android app does not draw its own: `ConnectPage` in [`compose-kit`](../compose-kit/MODULE.md) is the one first screen of all apps. One button to scan; typing the code and where to find it a touch away; address, token and the Cloudflare fields behind "Other ways to connect". A web page that connects a device keeps the same order and the same words, and no page says token, server, client ID or Cloudflare before that. The app translates what this module knows (`PairCode.kt`, the reason of a failure) into `Joining`.
+
 ## Gotchas
 - **The code is the credentials.** Say so wherever it is shown (the panel does), never log it, never keep it after it was applied.
 - Build the code from what is typed, not what was saved: Settings fields for the service token only save with their Save button (TurboMusic found this the hard way).
