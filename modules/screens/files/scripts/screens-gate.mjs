@@ -4,8 +4,7 @@
 // Copies: every file of the modules under `copies` in native/screens.json is as the engine has it at the commit in .turboengine.json.
 // Words: no painter under `painters` says something of its own. What it may say stands under `says` with the reason.
 // The compiler and `cargo test` do the rest (kinds, layouts, features): see native/screens/README.md.
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -59,12 +58,13 @@ export function words(app, list) {
 }
 /** Where the app keeps a file of the engine: `moved` names files or whole folders. */
 export const place = (moved, f) => { if (moved?.[f]) return moved[f]; const d = Object.keys(moved ?? {}).filter((k) => f.startsWith(k + '/')).sort((a, b) => b.length - a.length)[0]; return d ? moved[d] + f.slice(d.length) : f; };
-export function copies(app, list, pin, read) {
+export async function copies(app, list, pin, read) {
   const out = [];
   for (const m of list.copies ?? ['screens']) {
     if (!pin.modules?.includes(m)) { out.push(`${m} is not under "modules" in .turboengine.json`); continue; }
-    const mod = read(`modules/${m}/module.json`); if (!mod) { out.push(`the engine has no ${m} at ${pin.engine.ref}`); continue; }
-    for (const f of JSON.parse(mod).files) { const p = place(pin.moved, f), at = join(app, p); if (!existsSync(at)) out.push(`${p} of ${m} is missing`); else if (!readFileSync(at).equals(read(`modules/${m}/files/${f}`) ?? Buffer.from('\0'))) out.push(`${p} is not as the engine has it. Change it in the engine, not here`); }
+    const mod = await read(`modules/${m}/module.json`); if (!mod) { out.push(`the engine has no ${m} at ${pin.engine.ref}`); continue; }
+    const files = JSON.parse(mod).files, theirs = await Promise.all(files.map((f) => read(`modules/${m}/files/${f}`)));
+    files.forEach((f, i) => { const p = place(pin.moved, f), at = join(app, p); if (!existsSync(at)) out.push(`${p} of ${m} is missing`); else if (!theirs[i] || !readFileSync(at).equals(theirs[i])) out.push(`${p} is not as the engine has it. Change it in the engine, not here`); });
   }
   return out;
 }
@@ -72,12 +72,11 @@ export function copies(app, list, pin, read) {
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const app = join(dirname(fileURLToPath(import.meta.url)), '..'), json = (f) => JSON.parse(readFileSync(join(app, f), 'utf8'));
   const list = json('native/screens.json'), pin = json('.turboengine.json');
-  const i = process.argv.indexOf('--engine'); let engine = i > 0 ? resolve(process.argv[i + 1]) : null, tmp = null;
-  const git = (...a) => spawnSync('git', a, { maxBuffer: 1 << 28 });
-  if (!engine) { engine = tmp = mkdtempSync(join(tmpdir(), 'engine-')); const r = git('clone', '-q', '--filter=blob:none', '--no-checkout', `https://github.com/${pin.engine.repo}.git`, tmp); if (r.status) { console.error(`The engine could not be fetched: ${r.stderr}`); process.exit(2); } }
-  const read = (p) => { const r = git('-C', engine, 'show', `${pin.engine.ref}:${p}`); return r.status === 0 ? r.stdout : null; };
-  const wrong = [...copies(app, list, pin, read), ...words(app, list)];
-  if (tmp) rmSync(tmp, { recursive: true, force: true });
+  const i = process.argv.indexOf('--engine'), engine = i > 0 ? resolve(process.argv[i + 1]) : null, ref = pin.engine.ref;
+  // straight from the commit: a clone takes minutes on a slow line. Only a 404 means that it is not there; anything else must not pass for a fault of the app
+  const online = async (p, again = 3) => { const r = await fetch(`https://raw.githubusercontent.com/${pin.engine.repo}/${ref}/${p}`).catch((e) => ({ status: String(e.cause ?? e) })); if (r.status === 200) return Buffer.from(await r.arrayBuffer()); if (r.status === 404) return null; if (again) { await new Promise((ok) => setTimeout(ok, 2000)); return online(p, again - 1); } console.error(`The engine could not be read (${r.status}): ${p}`); process.exit(2); };
+  const local = async (p) => { const r = spawnSync('git', ['-C', engine, 'show', `${ref}:${p}`], { maxBuffer: 1 << 28 }); return r.status === 0 ? r.stdout : null; };
+  const wrong = [...await copies(app, list, pin, engine ? local : online), ...words(app, list)];
   for (const w of wrong) console.log(`- ${w}`);
   console.log(wrong.length ? `${wrong.length} wrong` : 'The copies are as the engine has them, and no painter has words of its own.');
   process.exit(wrong.length ? 1 : 0);

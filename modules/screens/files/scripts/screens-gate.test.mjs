@@ -17,12 +17,12 @@ test('what a painter says by itself is heard', () => {
 test('names, keys and ids are not words', () => {
   assert.deepEqual(heard('s.text("title"); key("rows $from"); item("line ${l.text("id")}"); "$id title"; it.has("ask") // "Not this either"\n fn a<\'a>(x: &\'a str) {} "app.turbopantry"; "#ffffff"; Tone.valueOf("Strong"); x == "Enter"'), []);
 });
-test('an app is held to its list', () => {
+test('an app is held to its list', async () => {
   const app = mkdtempSync(join(tmpdir(), 'gate-')); mkdirSync(join(app, 'ui')); writeFileSync(join(app, 'ui/P.kt'), 'Text("Hello")\nText("Bye")\n');
   assert.equal(words(app, { painters: ['ui'], says: { Hello: 'a test', Bye: 'a test' } }).length, 0);
   const w = words(app, { painters: ['ui', 'gone'], says: { Hello: ' ', Old: 'was there once' } }); assert.equal(w.length, 4); assert.match(w[1], /P\.kt:2 says "Bye"/);
   const engine = { 'modules/screens/module.json': '{"files":["ui/P.kt","ui/Q.kt"]}', 'modules/screens/files/ui/P.kt': 'Text("Hello")\n' }; const read = (p) => engine[p] == null ? null : Buffer.from(engine[p]);
-  const c = copies(app, {}, { engine: { ref: 'x' }, modules: ['screens'] }, read); assert.match(c[0], /not as the engine has it/); assert.match(c[1], /missing/);
-  assert.match(copies(app, {}, { engine: { ref: 'x' }, modules: [] }, read)[0], /not under/);
+  const c = await copies(app, {}, { engine: { ref: 'x' }, modules: ['screens'] }, read); assert.match(c[0], /not as the engine has it/); assert.match(c[1], /missing/);
+  assert.match((await copies(app, {}, { engine: { ref: 'x' }, modules: [] }, read))[0], /not under/);
   assert.equal(place({ 'apps/android/kit': 'native/android/kit' }, 'apps/android/kit/a/B.kt'), 'native/android/kit/a/B.kt'); assert.equal(place({}, 'a'), 'a');
 });

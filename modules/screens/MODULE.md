@@ -1,7 +1,7 @@
 # screens
 Pages described once, in Rust, for every platform to paint. Merged from TurboPantry's (`13d97f6`) and TurboViewer's (`e2e9df5`) crates of the same name. How it works and how to use it: `files/native/screens/README.md`.
 
-**Taking it:** copy the files, add `native/screens.json` and the workspace member `screens`, then `cargo test --workspace` and `node scripts/screens-gate.mjs` in every build. The gate fetches the engine at the pinned commit; `--engine <checkout>` uses one that is there.
+**Taking it:** copy the files, add `native/screens.json` and the workspace member `screens`, then `cargo test --workspace` and `node scripts/screens-gate.mjs` in every build. The gate reads the engine's files at the pinned commit from GitHub; `--engine <checkout>` uses a checkout that is there.
 
 ## State
 | Check | |
