@@ -1,0 +1,23 @@
+# The screens module's own tests: every part, field and value in an example, layouts that forget nothing, and the gate script.
+name: Screens module
+on:
+  push:
+    paths: ['modules/screens/**', '.github/workflows/screens.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Every file of the module is listed, and none is listed that is not there
+        run: |
+          cd modules/screens
+          diff <(node -p "require('./module.json').files.sort().join('\n')") <(cd files && git ls-files | LC_ALL=C sort)
+      - name: The crate
+        run: cargo test
+        working-directory: modules/screens/files/native/screens
+      - name: The gate script
+        run: node --test modules/screens/files/scripts/screens-gate.test.mjs

@@ -16,6 +16,8 @@ Pages described once, in Rust, for every platform to paint. Merged from TurboPan
 
 The painters are still each app's own. The shared one for Compose comes next, then egui, then the browser.
 
+The module tests itself on every push that touches it (`.github/workflows/screens.yml`). **In an app, `cargo test --workspace` and the gate go into the build that makes the releases, before anything is published,** so that a fault stops the release.
+
 ## Coming from the older crates
 | Was | Is |
 |---|---|
