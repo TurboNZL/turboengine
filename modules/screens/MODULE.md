@@ -1,0 +1,38 @@
+# screens
+Pages described once, in Rust, for every platform to paint. Merged from TurboPantry's (`13d97f6`) and TurboViewer's (`e2e9df5`) crates of the same name. How it works and how to use it: `files/native/screens/README.md`.
+
+**Taking it:** copy the files, add `native/screens.json` and the workspace member `screens`, then `cargo test --workspace` and `node scripts/screens-gate.mjs` in every build. The gate fetches the engine at the pinned commit; `--engine <checkout>` uses one that is there.
+
+## State
+| Check | |
+|---|---|
+| 1. a kind is missing | yes: enums without an else |
+| 2. a field is ignored | the examples and `without` are here; drawing them comes with the shared painters |
+| 3. a painter has words of its own | yes, `screens-gate.mjs` |
+| 4. an app draws by itself | not yet |
+| 5. a copy was edited | yes, `screens-gate.mjs` |
+| 6. to 9. the painters say the same, every style, movement, speed | not yet, with the shared painters |
+| 10. a feature is forgotten | yes: `Layout::faults`, `unnamed`, `feature_faults`, in the app's tests |
+
+The painters are still each app's own. The shared one for Compose comes next, then egui, then the browser.
+
+## Coming from the older crates
+| Was | Is |
+|---|---|
+| `Row`, `Media` | `Line`, with `buttons`, `picture`, `rank`, `share` |
+| `Stepper` | `Number` without a label, `Amount` inside |
+| `tabs`, `tab`, `go` / `parts_of`, `at`, `go` | `places { all, at, go }` |
+| `Choices.on`: one id | a list, and `many` |
+| `bare: true` | `set: Set::Bare`; `section(id, title, set, parts)`, `card(id, title, parts)` |
+| `Input.secret` | `kind: Typing::Secret`; `input(id, label, text, kind)` |
+| `tools` of `MenuItem` | of `Key` |
+| `foot` of `Button`, one without an action | of parts: `foot([…])`, `button.part()`, a `text` between |
+| `item(icon, label, act)`, `choice(label, on, act)` | `item(label, act).icon(icon)`, `.lit(on)` |
+| `.after(title, text, yes)` | `.sure(title, text, yes)`; `.after(Ask { … })` for the rest |
+| `Tile`'s and `Picture`'s address | `Picture { url, name, icon, round }`: `icon` or the first letter of `name` stands in |
+| `Map` with or without a path | `front` says from where it is seen |
+| `Own { name: "looks" }` | `OwnPart::Looks`, with its reason in `native/screens.json` |
+
+## Learned
+- A painter that replaces a card when something in it changes cannot let a switch slide or a marker move (TurboViewer's desktop page, measured). Change what is there, found by id.
+- The first run of check 3 found 18 things in the two apps' painters that no core knew of, most of them only heard by somebody with a screen reader.

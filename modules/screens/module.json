@@ -1,0 +1,24 @@
+{
+  "name": "screens",
+  "title": "Screens as data: pages described once, painted by every platform",
+  "optional": true,
+  "summary": "A Rust crate with the parts a page is made of, what each does, the words painters need, layouts that place or leave out every named thing, examples of every field, and names for Kotlin and TypeScript painters. A gate script stops a build when a copy was edited or a painter has words of its own.",
+  "source": {
+    "repo": "TurboNZL/turboengine",
+    "ref": "main"
+  },
+  "files": [
+    "native/screens/Cargo.toml",
+    "native/screens/README.md",
+    "native/screens/build.rs",
+    "native/screens/src/examples.rs",
+    "native/screens/src/layout.rs",
+    "native/screens/src/lib.rs",
+    "native/screens/src/names.rs",
+    "native/screens/src/short.rs",
+    "native/screens/src/words.rs",
+    "native/screens/tests/module.rs",
+    "scripts/screens-gate.mjs",
+    "scripts/screens-gate.test.mjs"
+  ]
+}

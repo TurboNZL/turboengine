@@ -16,6 +16,8 @@ const show = args.includes('--show');
 const pinFile = join(app, '.turboengine.json');
 if (!existsSync(pinFile)) { console.error(`No .turboengine.json in ${app}`); process.exit(2); }
 const pin = JSON.parse(readFileSync(pinFile, 'utf8'));
+/** Where the app keeps a file: `moved` names files or whole folders. */
+const place = (f) => { if (pin.moved?.[f]) return pin.moved[f]; const d = Object.keys(pin.moved ?? {}).filter((k) => f.startsWith(k + '/')).sort((a, b) => b.length - a.length)[0]; return d ? pin.moved[d] + f.slice(d.length) : f; };
 const head = spawnSync('git', ['-C', engine, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim();
 console.log(`app ${app}\npinned to ${pin.engine?.repo ?? '?'} @ ${pin.engine?.ref ?? '?'}   (this engine checkout is ${head.slice(0, 7) || 'unknown'})\n`);
 
@@ -26,7 +28,7 @@ for (const name of pin.modules ?? []) {
   const m = JSON.parse(readFileSync(mfile, 'utf8'));
   console.log(`== ${name}: ${m.title}`);
   for (const f of m.files) {
-    const ours = join(app, pin.moved?.[f] ?? f), theirs = join(engine, 'modules', name, 'files', f);
+    const ours = join(app, place(f)), theirs = join(engine, 'modules', name, 'files', f);
     if (!existsSync(ours)) { counts.missingInApp++; console.log(`  missing in app  ${f}`); continue; }
     if (readFileSync(ours).equals(readFileSync(theirs))) { counts.same++; console.log(`  same            ${f}`); continue; }
     counts.changed++; console.log(`  changed         ${f}`);

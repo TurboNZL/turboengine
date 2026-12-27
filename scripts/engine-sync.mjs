@@ -39,6 +39,8 @@ const blob = (ref, path) => { const r = git('show', `${ref}:${path}`); return r.
 const pinFile = join(app, '.turboengine.json');
 if (!existsSync(pinFile)) fail(`No .turboengine.json in ${app}`);
 const pin = JSON.parse(readFileSync(pinFile, 'utf8'));
+/** Where the app keeps a file: `moved` names files or whole folders. */
+const place = (f) => { if (pin.moved?.[f]) return pin.moved[f]; const d = Object.keys(pin.moved ?? {}).filter((k) => f.startsWith(k + '/')).sort((a, b) => b.length - a.length)[0]; return d ? pin.moved[d] + f.slice(d.length) : f; };
 const baseRef = pin.engine?.ref;
 if (!baseRef) fail('.turboengine.json has no engine.ref');
 const baseSha = gitText('rev-parse', '--verify', `${baseRef}^{commit}`);
@@ -69,7 +71,7 @@ if (baseSha !== toSha) for (const name of pin.modules ?? []) {
     const theirs = blob(toSha, enginePath);
     if (!theirs) { result.notes.push(`${name}: ${f} is listed but missing in the engine`); continue; }
     const base = blob(baseSha, enginePath);
-    const ourPath = join(app, pin.moved?.[f] ?? f);
+    const ourPath = join(app, place(f));
     const ours = existsSync(ourPath) ? readFileSync(ourPath) : null;
     const label = `${name}/${f}`;
     if (ignored(label)) continue;
