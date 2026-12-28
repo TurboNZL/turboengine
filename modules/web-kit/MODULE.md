@@ -16,6 +16,12 @@ frame.show(window, said);                       // the core's window, after ever
 
 The frame lays itself over the whole window. It changes what is there instead of drawing anew, so that a field being typed in keeps the cursor.
 
+## Glass that costs too much
+
+Behind the bars only. A playing video is never blurred: a bar or lens over one is drawn clear. `frame.glass` is `auto` (full, and lighter only when scrolling is
+under 25 pictures a second), `full` or `light`; an app that offers the choice sets it. Without a graphics card (a headless Chromium, 8 cores), full glass scrolled at
+60 pictures a second at phone size, 30 at 1280 × 800 and 20 at 2560 × 1400 before the bars were kept to 680 px.
+
 ## What comes from where
 
 - Colours and the look of buttons, cards, fields, sliders and glass bars: the theme (`themes/`), by its classes. An installed extra look works too.
@@ -25,4 +31,4 @@ The frame lays itself over the whole window. It changes what is there instead of
 ## Checking it
 
 `check/web` draws every example of the screens module: `build.sh <dir>`, then `shots.cjs <dir> <out>` for pictures in the six styles and `gate.cjs <dir>`, which uses
-everything on every example and fails on a field the painter never read, or an error.
+everything on every example and fails on a field the painter never read, or an error. `demo.sh <file>` makes one page to try it all by hand.

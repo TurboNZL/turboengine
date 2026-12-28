@@ -90,6 +90,8 @@
 
 .pt .pt-low { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 8px; z-index: 6; pointer-events: none; }
 .pt .pt-low > * > * { pointer-events: auto; }
+/* on a wide window the bars stay as wide as a hand needs them; glass that is smaller is also much cheaper to draw */
+.pt .pt-message, .pt .pt-kept, .pt .pt-top { width: 100%; max-width: 680px; margin-left: auto; margin-right: auto; }
 .pt .pt-message { padding: 0 max(var(--pt-sides), 8px); }
 .pt .pt-kept { display: flex; flex-direction: column; gap: 8px; }
 .pt[data-look="expressive"] .pt-kept { gap: 2px; }
@@ -135,6 +137,9 @@
 .pt[data-look="liquid"] .pt-lens-row { inset: auto; height: 64px; }
 .pt[data-look="liquid"] .pt-lens-row .pt-tab { color: var(--pt-accent); }
 .pt[data-look="liquid"] .pt-lens-row .pt-tab-ic b { background: none; box-shadow: inset 0 0 0 7px var(--pt-accent); }
+
+/* the lighter glass, for a browser that cannot keep up: the same shapes, tints and rims, nothing blurred or bent behind the bars */
+.pt .bt-glasspanel[data-on-video], .pt .bt-window[data-on-video], .pt[data-light] .bt-glasspanel { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background-color: hsl(var(--surface) / .94) !important; }
 
 /* ---- what lies over a page ---- */
 .pt .pt-layer { position: absolute; inset: 0; }

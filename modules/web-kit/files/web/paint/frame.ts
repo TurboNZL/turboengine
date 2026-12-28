@@ -23,9 +23,29 @@ export class Frame {
     new MutationObserver(() => this.later()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-ui', 'data-theme', 'data-mode', 'data-glass'] });
     visualViewport?.addEventListener('resize', () => this.later()); this.root.addEventListener('focusin', () => this.later()); this.root.addEventListener('focusout', () => this.later());
     // the light follows a mouse, and a menu knows which page's desk it belongs to
+    for (const t of ['play', 'pause', 'ended']) this.root.addEventListener(t, () => this.clear(), true);
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !this.menus.open) this.leave(); });
   }
   private fresh(): Desk { const d: Desk = new Desk({ ...this.k, menu: (m) => this.menus.show(m, d) }, this.host.send, () => this.later()); return d; }
+  /**
+   * The glass behind the bars: 'full', 'light' (nothing blurred behind them), or 'auto', which starts full and turns light only when scrolling is really slow. An
+   * app that offers the choice sets this.
+   */
+  glass: 'auto' | 'full' | 'light' = 'auto';
+  private slow = false; private watching = false;
+  /** Frames are timed while a page scrolls; under 25 a second, twice over, is slow. */
+  private watch(): void {
+    if (this.watching || this.slow || this.glass !== 'auto' || document.documentElement.dataset.ui !== 'liquid') return;
+    this.watching = true; const t: number[] = []; let last = 0;
+    const f = (now: number) => { if (last) t.push(now - last); last = now; if (t.length < 24) return void requestAnimationFrame(f); t.sort((a, b) => a - b); if (t[12]! > 40) { if (++this.strikes >= 2) { this.slow = true; this.later(); } } else this.strikes = 0; setTimeout(() => (this.watching = false), 500); };
+    requestAnimationFrame(f);
+  }
+  private strikes = 0;
+  /** Glass never blurs a playing video: a bar or a lens with one behind it is drawn without blur for as long as that is so. */
+  private clear(): void {
+    const videos = [...this.root.querySelectorAll('video')].filter((v) => !v.paused && !v.ended).map((v) => v.getBoundingClientRect());
+    for (const e of this.root.querySelectorAll<HTMLElement>('.bt-glasspanel, .bt-window, .pt-dock')) { const r = e.getBoundingClientRect(); e.toggleAttribute('data-on-video', videos.some((v) => v.left < r.right && r.left < v.right && v.top < r.bottom && r.top < v.bottom)); }
+  }
   /** The core's window, and the message that is up now. */
   show(window: J | null, said: J | null = null): void { this.window = window; this.said = said; this.draw(); }
   /** The same again, once, when something small changed: a field, a turned heading, the look. */
@@ -36,6 +56,7 @@ export class Frame {
   private draw(): void {
     const w = this.window; if (!w) return; const s = w.screen as J, ui = document.documentElement.dataset.ui ?? '', glass = ui === 'liquid', apart = glass || ui === 'expressive', d = this.root.dataset; if (d.look !== ui) d.look = ui;
     if (w.key !== this.deskOf) { this.deskOf = w.key; this.desk = this.fresh(); this.over.clear(); }
+    this.root.toggleAttribute('data-light', this.glass === 'light' || (this.glass === 'auto' && this.slow));
     const tabs = (w.tabs ?? []) as J[], place: Place = { key: w.key, depth: w.depth ?? 0, tab: tabs.findIndex((t) => t.id === w.tab) }, was = this.place, right = place.depth !== was.depth ? place.depth > was.depth : place.tab >= was.tab, first = !was.key; this.place = place;
     const hand = document.activeElement, typing = matchMedia('(pointer: coarse)').matches && hand instanceof HTMLElement && this.root.contains(hand) && hand.matches('input:not([type=checkbox], [type=range]), textarea') && !!visualViewport && visualViewport.height < innerHeight * 0.8;
     const layers = this.layers(s), enter = (e: Element) => { if (!first && !still()) { e.animate([{ transform: `translateX(${right ? 20 : -20}%)` }, { transform: 'none' }], spring(0.9, 500)); e.animate([{ opacity: 0 }, { opacity: 1 }], 160); } this.scrolls(e as HTMLElement, w.key); };
@@ -99,13 +120,13 @@ export class Frame {
     // the chosen place within the page is brought into sight, and its page starts at the top
     const places = page.querySelector<HTMLElement>('.pt-places'), on = places?.querySelector<HTMLElement>('.pt-on'); if (places && on && this.seen !== `${at.key} ${s.places.at}`) { const same = this.seen.startsWith(`${at.key} `); this.seen = `${at.key} ${s.places.at}`; places.scrollTo({ left: on.offsetLeft - (places.clientWidth - on.offsetWidth) / 2, behavior: same && !still() ? 'smooth' : 'instant' }); if (same) page.scrollTo({ top: 0, behavior: 'instant' }); }
     if (s.look && this.look !== `${at.key} ${s.look}`) { const to = page.querySelector<HTMLElement>(`[data-section="${CSS.escape(s.look)}"]`); if (to) page.scrollTo({ top: to.offsetTop - 90, behavior: still() ? 'instant' : 'smooth' }); } this.look = `${at.key} ${s.look ?? ''}`;
-    this.more(page);
+    this.more(page); this.clear();
     // what opens takes the focus, and gives it back when it goes
     const top = this.root.querySelector<HTMLElement>('.pt-layers > .pt-layer:not([data-leaving]):last-child'), name = layers && top ? top.querySelector('[aria-modal]')?.getAttribute('aria-label') ?? '' : '';
     for (const l of this.root.querySelectorAll<HTMLElement>('.pt-layers > .pt-layer:not([data-leaving])')) l.inert = l !== top;
     if (name !== this.asked) { if (name && !this.asked) this.focus = this.focus?.isConnected ? this.focus : document.activeElement; this.asked = name; if (name) (top!.querySelector<HTMLElement>('.pt-ask input, .pt-ask textarea') ?? top!.querySelector<HTMLElement>('[aria-modal]'))?.focus({ preventScroll: true }); else { if (this.focus instanceof HTMLElement && this.focus.isConnected) this.focus.focus({ preventScroll: true }); this.focus = null; } }
   }
-  private scrolls(e: HTMLElement, name: string): void { requestAnimationFrame(() => { e.scrollTop = this.tops.get(name) ?? 0; }); e.addEventListener('scroll', () => { if (e.dataset.leaving == null) { this.tops.set(name, e.scrollTop); this.more(e); } }, { passive: true }); }
+  private scrolls(e: HTMLElement, name: string): void { requestAnimationFrame(() => { e.scrollTop = this.tops.get(name) ?? 0; }); e.addEventListener('scroll', () => { if (e.dataset.leaving == null) { this.tops.set(name, e.scrollTop); this.watch(); this.clear(); this.more(e); } }, { passive: true }); }
   private grown = '';
   /** Near the end the core is asked for more, once for each length the list has had. */
   private more(e: HTMLElement): void { const s = this.window?.screen as J; if (!s?.more || e.scrollTop + e.clientHeight * 2 < e.scrollHeight) return; const n = (s.sections as J[]).reduce((a, x) => a + (x.parts?.length ?? 0), 0), name = `${this.place.key} ${s.places?.at ?? ''} ${n}`; if (n && name !== this.grown) { this.grown = name; this.desk.use(s.more); } }
