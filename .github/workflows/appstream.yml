@@ -17,7 +17,7 @@ jobs:
       - name: A real package
         env: { GH_TOKEN: '${{ github.token }}' }
         run: gh release view v2026.12.168 -R TurboNZL/turbomusic --json assets -q '.assets[].name' | grep deb; mkdir debs; gh release download v2026.12.168 -R TurboNZL/turbomusic -p '*.deb' -D debs; for f in debs/*; do echo "$f $(dpkg-deb -f $f Package)"; dpkg-deb -c $f | grep -E 'applications|metainfo' || true; done
-      - run: sudo -E env "PATH=$PATH" check/discover/try.sh "./$(for f in debs/*; do [ "$(dpkg-deb -f $f Package)" = turbomusic ] && echo $f; done | head -1)"
+      - run: sudo -E env "PATH=$PATH" check/discover/try.sh "./$(for f in debs/*; do [ "$(dpkg-deb -f $f Package)" = turbomusic ] && echo $f; done | tail -1)"
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: shots, path: shots }

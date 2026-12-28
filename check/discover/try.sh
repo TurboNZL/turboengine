@@ -5,7 +5,7 @@ s=$(dirname "$0")/../../modules/appstream/files/scripts/appstream.mjs; d=$(mktem
 f() { dpkg-deb -f "$1" "$2"; }
 pkg=$(f "$1" Package); dpkg-deb -R "$1" "$d"; e=$(ls "$d"/usr/share/applications/*.desktop | head -1)
 to=$d$(node "$s" name --package "$pkg"); mkdir -p "$(dirname "$to")"
-node "$s" write --package "$pkg" --name "$(sed -n 's/^Name=//p' "$e" | head -1)" --summary "$(sed -n 's/^Comment=//p' "$e" | head -1)" --homepage "$(f "$1" Homepage)" --licence PolyForm-Noncommercial-1.0.0 --version "$(f "$1" Version)" --desktop "$(basename "$e")" --icon "$(sed -n 's/^Icon=//p' "$e")" > "$to"
+node "$s" write --package "$pkg" --entry "$e" --homepage "$(f "$1" Homepage)" --licence PolyForm-Noncommercial-1.0.0 --version "$(f "$1" Version)" > "$to"
 cat "$to"; dpkg-deb -Zxz --root-owner-group --build "$d" with.deb >/dev/null
 node "$s" check with.deb
 look() { # look NAME ARGS: a picture of Discover
