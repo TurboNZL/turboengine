@@ -14,6 +14,7 @@ Optional. Reference files are in `files/` (the paths are the paths in the app); 
 - Give each edition its own `appId`, `productName`, `executableName`, `desktopName`/`StartupWMClass` and update `channel`.
 - `electron-builder --dir` is enough to test the headless launcher without fpm/appimagetool.
 - A `//` comment appended inside a one-line `if (...) { ...; return; }` swallows the rest of the line (it happened twice).
+- An `afterInstall` of your own replaces electron-builder's whole script, also the part that links the program into `/usr/bin`. The server `.deb` came without that link up to TurboMusic v2026.12.168 and its service could not start (203/EXEC). The script makes the link itself, starts the service by its real path, and says it runs only when it does. Install the package in CI on a machine with systemd: TurboMusic's `apps/electron/ci/server-deb.mjs`.
 
 ## Files
 - `apps/electron/package.json`
