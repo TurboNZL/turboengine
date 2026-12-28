@@ -22,6 +22,7 @@ import kotlinx.coroutines.delay
 import org.json.JSONObject
 import turbonzl.kit.*
 import turbonzl.kit.paint.*
+import turbonzl.kit.paint.Words
 import java.io.File
 
 /** Draws each example in each style, takes a picture of each, and says "done" in the log. `palette`: "purple" unless the start says otherwise. `only`: examples whose name has this in it. */
