@@ -1,0 +1,10 @@
+{
+  "name": "appstream",
+  "title": "In the software centre's list",
+  "optional": true,
+  "summary": "An AppStream file in every Linux .deb, made from the app's own name, summary, licence, homepage and version, so that KDE Discover lists the app as installed. Updates stay the app's own.",
+  "files": [
+    "scripts/appstream.mjs",
+    "scripts/appstream.test.mjs"
+  ]
+}
