@@ -165,6 +165,8 @@ pub struct Line {
     #[serde(skip_serializing_if = "String::is_empty")] pub note: String,
     /// A line under it filled this far, 0 to 1.
     #[serde(skip_serializing_if = "Option::is_none")] pub share: Option<f64>,
+    /// A word that stands out, behind the title: "Update".
+    #[serde(skip_serializing_if = "String::is_empty")] pub badge: String,
     /// At the end, in the colour of `mark`.
     #[serde(skip_serializing_if = "String::is_empty")] pub value: String,
     pub mark: Mark,
@@ -233,8 +235,8 @@ pub enum Part {
     /// One of many: opens a menu.
     Pick { label: String, options: Vec<Choice>, on: String, act: Act },
     Swatches { options: Vec<Swatch>, on: String, act: Act },
-    /// Sends its number when it is let go.
-    Slider { label: String, value: f64, min: f64, max: f64, act: Act },
+    /// Sends its number when it is let go. `steps`: how many it goes in from one end to the other, else it is smooth. `said`: the value in words, beside the label.
+    Slider { label: String, #[serde(skip_serializing_if = "String::is_empty")] said: String, value: f64, min: f64, max: f64, #[serde(skip_serializing_if = "Option::is_none")] steps: Option<u32>, act: Act },
     /// Without a label only the number stands there.
     Number { #[serde(skip_serializing_if = "String::is_empty")] label: String, #[serde(skip_serializing_if = "String::is_empty")] note: String, amount: Amount },
     Buttons { buttons: Vec<Button> },

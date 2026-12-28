@@ -1,0 +1,9 @@
+[package]
+name = "examples"
+version = "0.1.0"
+edition = "2021"
+publish = false
+[dependencies]
+turbo-screens = { path = "../../modules/screens/files/native/screens" }
+serde_json = "1"
+[workspace]

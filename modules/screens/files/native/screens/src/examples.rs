@@ -12,7 +12,7 @@ fn key_() -> Key { Key { icon: Icon::Check, label: "Done".into(), word: "3".into
 fn menu_key_() -> Key { Key { act: None, menu: menu(), word: String::new(), on: false, bad: false, name: "More", ..key_() } }
 fn amount() -> Amount { Amount { text: "2".into(), unit: "kg".into(), of: "Flour".into(), less: Some(act_()), more: Some(act_()), set: Some(act_()) } }
 fn picture() -> Picture { Picture { url: "https://example.org/a.jpg".into(), name: "Anna".into(), icon: Some(Icon::Plus), round: true } }
-fn line() -> Line { Line { id: "line".into(), rank: "1".into(), picture: Some(picture()), icon: Some(Icon::Check), lead: "2 kg".into(), title: "Flour".into(), note: "White".into(), share: Some(0.6), value: "2 left".into(), mark: Mark::Good, guess: true, dim: true, ticked: Some(true), long: true, act: Some(act_()), amount: Some(amount()), buttons: vec![button_()], keys: vec![key_(), menu_key_()], menu: menu() } }
+fn line() -> Line { Line { id: "line".into(), rank: "1".into(), picture: Some(picture()), icon: Some(Icon::Check), lead: "2 kg".into(), title: "Flour".into(), note: "White".into(), share: Some(0.6), badge: "New".into(), value: "2 left".into(), mark: Mark::Good, guess: true, dim: true, ticked: Some(true), long: true, act: Some(act_()), amount: Some(amount()), buttons: vec![button_()], keys: vec![key_(), menu_key_()], menu: menu() } }
 fn tile() -> Tile { Tile { id: "tile".into(), title: "Pancakes".into(), note: "20 minutes".into(), picture: picture(), act: Some(act_()), menu: menu() } }
 fn choices_() -> Vec<Choice> { ["Red", "Green", "Blue"].map(|c| Choice { id: c.to_lowercase(), label: c.into(), group: "Colours".into() }).into() }
 fn sample() -> (String, String, Vec<(String, String)>, Vec<String>) { ("Search".into(), "Add".into(), vec![("Milk".into(), "2".into())], vec!["Edit".into(), "Delete".into()]) }
@@ -26,7 +26,7 @@ pub fn full(kind: &str) -> Part {
         "choices" => Part::Choices { options: choices_(), on: vec!["red".into(), "blue".into()], many: true, act: act_(), set: Spread::Chips, beside: Some(button_()) },
         "pick" => Part::Pick { label: "Colour".into(), options: choices_(), on: "green".into(), act: act_() },
         "swatches" => Part::Swatches { options: vec![Swatch { id: "ink".into(), label: "Ink".into(), colour: "#101018".into(), inner: "#7aa2ff".into() }, Swatch { id: "red".into(), label: "Red".into(), colour: "#cc3344".into(), inner: String::new() }], on: "ink".into(), act: act_() },
-        "slider" => Part::Slider { label: "Strength".into(), value: 40.0, min: 10.0, max: 100.0, act: act_() },
+        "slider" => Part::Slider { label: "Strength".into(), said: "40 %".into(), value: 40.0, min: 10.0, max: 100.0, steps: Some(9), act: act_() },
         "number" => Part::Number { label: "Portions".into(), note: "For four".into(), amount: amount() },
         "buttons" => Part::Buttons { buttons: vec![button_()] },
         "field" => Part::Field { field: Input { id: "name".into(), label: "Name".into(), text: "Anna".into(), lines: 1, kind: Typing::Title }, save: Some(button_()), live: Some(act_()) },
@@ -66,7 +66,7 @@ fn others() -> Vec<Section> {
         ]),
         section("spreads", "Choices", Set::Card, Spread::ALL.iter().map(|s| Part::Choices { options: options([("a", "First"), ("b", "Second"), ("c", "Third")]), on: vec!["b".into()], many: false, act: act_(), set: *s, beside: None }).collect()),
         section("fields", "Fields", Set::Card, Typing::ALL.iter().map(|k| field(&format!("{k:?}"), &format!("{k:?}"), "", *k)).chain([area("area", "More words", "One\nTwo", 4), Part::Field { field: input("saved", "With a key", "As it was", Typing::Words), save: Some(button("Save", act_())), live: None }]).collect()),
-        section("ends", "At its end", Set::Bare, vec![Part::Number { label: String::new(), note: String::new(), amount: Amount { text: "0".into(), of: "Flour".into(), more: Some(act_()), ..Amount::default() } }, Part::Slider { label: "All the way".into(), value: 1.0, min: 0.0, max: 1.0, act: act_() }, Part::Meter { label: "Not begun".into(), note: "0 of 5".into(), share: 0.0 }, switch("Off", false, act_())]),
+        section("ends", "At its end", Set::Bare, vec![Part::Number { label: String::new(), note: String::new(), amount: Amount { text: "0".into(), of: "Flour".into(), more: Some(act_()), ..Amount::default() } }, Part::Slider { label: "All the way".into(), said: String::new(), value: 1.0, min: 0.0, max: 1.0, steps: None, act: act_() }, Part::Meter { label: "Not begun".into(), note: "0 of 5".into(), share: 0.0 }, switch("Off", false, act_())]),
         section("steps", "Steps", Set::Card, vec![Part::Step { number: 1, spans: vec![Span { text: "Mix ".into(), ..Span::default() }, Span { text: "flour".into(), bold: true, act: None }], done: false, now: false, act: None }]),
         section("map", "From a corner", Set::Card, vec![Part::Map { boxes: vec![Solid { w: 2.0, d: 1.0, h: 2.0, colour: "#5588cc".into(), label: "Fridge".into(), ..Solid::default() }], path: vec![], label: "My kitchen".into(), front: false }]),
         section("captions", "Captions", Set::Card, Lettering::ALL.iter().flat_map(|f| Edge::ALL.iter().map(move |e| Part::TextSample { text: format!("{f:?}, {e:?}"), size: 100.0, font: *f, edge: *e, colour: "#ffffff".into(), back: "#000000".into(), strength: 0.0 })).collect()),

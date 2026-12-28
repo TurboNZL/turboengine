@@ -1,0 +1,5 @@
+check/examples/target
+check/examples/Cargo.lock
+check/android/**/build
+check/android/.gradle
+check/android/app/src/main/assets

@@ -1,0 +1,104 @@
+@file:OptIn(ExperimentalFoundationApi::class)
+
+package turbonzl.kit.paint
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.distinctUntilChanged
+import org.json.JSONObject
+import turbonzl.kit.*
+
+/** How wide a page is before things stand beside each other. */
+private val WIDE = 700.dp
+
+/**
+ * One page of the core's. The bar, the dock and the foot stand outside it, because they float over it: see [FootOf]. `room`: what they take. `tools`: the page has no
+ * bar over it, so its keys stand beside the title.
+ */
+@Composable
+fun Page(s: JSONObject, desk: Desk, room: PaddingValues, state: LazyGridState = rememberLazyGridState(), tools: Boolean = false) {
+    val gap = LocalLook.current.gap; val spots = remember { HashMap<String, Int>() }; val look = s.text("look"); val back = with(LocalDensity.current) { 90.dp.roundToPx() }
+    LaunchedEffect(look) { spots[look]?.let { state.animateScrollToItem(it, -back) } }
+    val within = s.optJSONObject("places"); val at = within?.text("at").orEmpty(); val was = remember { arrayOf(at) }; LaunchedEffect(at) { if (was[0] != at) { was[0] = at; state.scrollToItem(0) } }
+    val sections = s.optJSONArray("sections").objects(); val more by rememberUpdatedState(s.act("more")); val size = sections.sumOf { it.optJSONArray("parts")?.length() ?: 0 }
+    if (more != null) LaunchedEffect(state, size) { snapshotFlow { (state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= state.layoutInfo.totalItemsCount - 5 }.distinctUntilChanged().collect { end -> if (end && size > 0) more?.let { desk.use(it) } } }
+    BoxWithConstraints { val wide = maxWidth > WIDE; val half = if (wide) 2 else Int.MAX_VALUE
+        LazyVerticalGrid(GridCells.Fixed(if (wide) 4 else 2), Modifier.fillMaxSize().imePadding(), state, room, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            var n = 0; spots.clear()
+            fun cell(key: String, top: Dp, span: Int = Int.MAX_VALUE, draw: @Composable () -> Unit) { n++; item(key, { GridItemSpan(minOf(span, maxLineSpan)) }) { Box(Modifier.animateItem().padding(top = top)) { draw() } } }
+            val title = s.text("title").takeIf { s.act("back") == null }.orEmpty(); val keys = s.optJSONArray("by_title").objects() + if (tools) s.optJSONArray("tools").objects() else emptyList()
+            if (title.isNotEmpty() || keys.isNotEmpty()) cell("title", 0.dp) { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { Text(title, Modifier.weight(1f).padding(start = 4.dp, bottom = 2.dp).semantics { heading() }, style = MaterialTheme.typography.headlineMedium); for (k in keys) KeyOf(k, desk, 44.dp) } }
+            if (within != null) cell("places", 4.dp) { PlacesOf(within, desk) }
+            val top = s.optJSONArray("top").objects(); if (top.isNotEmpty()) cell("top", 10.dp) { Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) { Parts(top, desk) } }
+            for ((i, x) in sections.withIndex()) {
+                val id = "$at ${x.text("id").ifEmpty { "$i" }}"; val name = x.text("title"); val parts = x.optJSONArray("parts").objects(); val whole = if (x.optBoolean("wide")) Int.MAX_VALUE else half; spots[x.text("id")] = n
+                fun head() { if (name.isNotEmpty()) cell("$id title", 14.dp) { Text(name, Modifier.padding(start = 6.dp, bottom = 5.dp).semantics { heading() }, style = MaterialTheme.typography.titleSmall, color = LocalPalette.current.muted) } }
+                when (SetKind.valueOf(x.text("set"))) {
+                    SetKind.card -> cell(id, gap.coerceAtLeast(10.dp), whole) { if (name.isEmpty()) Column(Modifier.fillMaxWidth().card().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { Parts(parts, desk) } else Section(name) { Parts(parts, desk) } }
+                    // each part is a line of the page by itself, so that a long list is only drawn where it is seen
+                    SetKind.bare -> { head(); steady(parts).forEachIndexed { k, key -> val p = parts[k]; val row = p.text("part") == PartKind.line.name
+                        cell("$id $key", if (k == 0 && name.isNotEmpty()) 0.dp else 10.dp, if (row && p.has("picture")) half else Int.MAX_VALUE) { if (row) LineRow(p, desk, Edge(true, true)) else Column(Modifier.fillMaxWidth()) { PartOf(p, desk) } } } }
+                    SetKind.lines -> { head(); steady(parts).forEachIndexed { k, key -> val p = parts[k]; cell("$id $key", if (k > 0) 2.dp else if (name.isEmpty()) 10.dp else 0.dp) { if (p.text("part") == PartKind.line.name) LineRow(p, desk, Edge(k == 0, k == parts.lastIndex)) else Column(Modifier.fillMaxWidth()) { PartOf(p, desk) } } } }
+                    SetKind.grid -> { head(); steady(parts).forEachIndexed { k, key -> cell("$id $key", 10.dp, 1) { Column { PartOf(parts[k], desk) } } } }
+                }
+            }
+        }
+    }
+}
+
+/** The places within a page; the chosen one is brought into sight. */
+@Composable
+private fun PlacesOf(o: JSONObject, desk: Desk) {
+    val all = o.optJSONArray("all").objects(); val at = o.text("at"); val along = rememberScrollState(); val nth = all.indexOfFirst { it.text("id") == at }
+    LaunchedEffect(nth, along.maxValue) { if (along.maxValue in 1..<Int.MAX_VALUE && all.size > 1) along.animateScrollTo(along.maxValue * nth.coerceAtLeast(0) / (all.size - 1)) }
+    Row(Modifier.horizontalScroll(along), horizontalArrangement = Arrangement.spacedBy(6.dp)) { for (c in all) key(c.text("id")) { Chip(c.text("label"), c.text("id") == at) { o.act("go")?.let { desk.use(it, c.text("id")) } } } }
+}
+
+/** What to do with a page: buttons beside each other, each as wide as the others, and words between them. `before`: what a press does first, such as putting the keyboard away. */
+@Composable
+fun RowScope.FootOf(parts: List<JSONObject>, desk: Desk, before: () -> Unit = {}) {
+    for (p in parts) if (p.text("part") == PartKind.buttons.name) { for (b in p.optJSONArray("buttons").objects()) Press(b, desk, Modifier.weight(1f), before) }
+        else Text(p.text("text"), Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge, color = LocalPalette.current.muted)
+}
+
+/** What lies over a page: its sheet, the question an action asks first, and the one the core has open. `sheet` keeps its fields apart from the page's. */
+@Composable
+fun Over(s: JSONObject, desk: Desk, sheet: () -> Desk) {
+    s.optJSONObject("sheet")?.let { x -> key(x.text("key")) { SheetOf(x, remember { sheet() }) } }
+    Waiting(desk)
+    s.optJSONObject("asking")?.let { o -> val q = o.getJSONObject("ask"); Question(q, desk, { desk.answer(o.getJSONObject("no"), null, q) }) { desk.answer(o.getJSONObject("yes"), null, q) } }
+}
+@Composable
+private fun Waiting(desk: Desk) = desk.waiting?.let { (a, v) -> val q = a.getJSONObject("ask"); Question(q, desk, { desk.waiting = null }) { desk.waiting = null; desk.answer(a, v, q) } }
+
+@Composable
+fun SheetOf(s: JSONObject, desk: Desk) {
+    Sheet({ s.act("close")?.let { desk.use(it) } }, s.text("title"), beside = { s.optJSONObject("button")?.let { Press(it, desk) } }) {
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 4.dp).padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { Parts(s.optJSONArray("parts").objects(), desk) }
+        val foot = s.optJSONArray("foot").objects(); if (foot.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { FootOf(foot, desk) }
+    }
+    Waiting(desk)
+}
+
+@Composable
+private fun Question(q: JSONObject, desk: Desk, no: () -> Unit, yes: () -> Unit) {
+    val field = q.optJSONObject("field"); val bad = q.optBoolean("bad"); val k = LocalKitchen.current
+    Ask(no, q.text("title").ifEmpty { null }, k.icon(q.text("icon")), bad, confirm = { KButton(q.text("yes"), strong = !bad, bad = bad, enabled = field == null || (desk.fields[field.text("id")] ?: field.text("text")).isNotBlank(), onClick = yes) }, dismiss = q.text("no").ifEmpty { k.words.cancel }) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { if (q.text("text").isNotEmpty()) Text(q.text("text"), style = MaterialTheme.typography.bodyLarge); if (field != null) Typed(field, desk) }
+    }
+}
