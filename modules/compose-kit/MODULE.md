@@ -84,7 +84,7 @@ val kitchen = Kitchen(Words(core.words()), icon = ::icon, wearing = { Wearing(st
 val host = Host(kitchen, send = { act, value, fields -> core.use(act, value, fields) }, back = ::back, visit = { tab -> ... }, hush = { said = null }, wrong = { typed -> core.wrong(typed) }) { size -> Emblem(size) }
 setContent { Frame(window, said, host) }          // window: the core's Window as JSON; said: the message that is up, or null
 ```
-- **`Frame`** is the page with its bar, its own buttons, what runs, the dock, the message, sheets, questions, menus and the first screen. `Page`, `Parts` and `LineRow` can be used alone, for an app that has a player over everything.
+- **`Frame`** is the page with its bar, its own buttons, what runs, the dock, the message, sheets, questions, menus and the first screen. `Page`, `Parts` and `LineRow` can be used alone, for an app that has a player over everything. Without `Frame`, provide `LocalKitchen` and `LocalWords` above `LayerHost`, not only around the page: sheets and questions are composed there, and without them the first question crashes.
 - **What the app gives:** pictures for the names on its icon list, loading a photo from an address (an address may be the app's own kind, such as `app:package.name`), the look that is kept, and its `own` parts.
 - **Menus** can hold a switch and a counter, which leave the menu open and change in place (`MenuSpec.live`), and a group that opens in the menu's place.
 - **A steady id** keeps a part the same one from one description to the next, so that a switch slides and a row moves. `steady` makes it from the part's id, its field's id, or its kind with what it does. Give rows an `id`.
