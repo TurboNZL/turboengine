@@ -35,18 +35,19 @@ pub struct Window {
 #[derive(Clone, Debug, Serialize)]
 pub struct Tab { pub id: String, pub label: String, pub icon: Icon, #[serde(skip_serializing_if = "String::is_empty")] pub count: String }
 
-/// A short message that goes away by itself. It is a deed, not a part of the page: it is said once. `undo` is offered beside it.
-#[derive(Clone, Debug, Default, Serialize)]
-pub struct Say { pub text: String, #[serde(skip_serializing_if = "Option::is_none")] pub seconds: Option<f64>, #[serde(skip_serializing_if = "Option::is_none")] pub undo: Option<Act> }
+/// A short message that goes away by itself after `seconds`. It is a deed, not a part of the page: it is said once. `undo` is offered beside it. Made with `say`.
+#[derive(Clone, Debug, Serialize)]
+pub struct Say { pub text: String, pub seconds: f64, #[serde(skip_serializing_if = "Option::is_none")] pub undo: Option<Act> }
 
 /// The first screen, drawn by the kit (ConnectPage). `why`: one plain sentence; `fix` and `help`: the one button that helps; `detail`: for whoever is asked to help,
-/// folded away. `code`: takes what was typed; `other`: for the few who have an address and a token.
-#[derive(Clone, Debug, Serialize)]
+/// folded away. `icons`: what the app is about, circling its emblem. `code`: takes what was typed; `other`: for the few who have an address and a token.
+#[derive(Clone, Debug, Default, Serialize)]
 pub struct Join {
     pub step: Step,
     pub app: String,
     pub line: String,
     pub how: Vec<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")] pub icons: Vec<Icon>,
     #[serde(skip_serializing_if = "String::is_empty")] pub found: String,
     #[serde(skip_serializing_if = "String::is_empty")] pub why: String,
     #[serde(skip_serializing_if = "String::is_empty")] pub fix: String,

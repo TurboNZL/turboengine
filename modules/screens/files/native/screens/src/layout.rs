@@ -52,6 +52,12 @@ pub fn unnamed<P: PageName>(s: &Screen) -> Vec<String> {
     s.sections.iter().filter(|x| !ok(x.name)).map(|x| format!("{}: section \"{}\" ({}) has no name of this page", P::PAGE, x.id, x.title)).chain(s.by_title.iter().chain(&s.tools).filter(|k| !ok(k.name)).map(|k| format!("{}: the tool \"{}\" has no name of this page", P::PAGE, k.label))).collect()
 }
 
+/// The names on this screen, for `unseen`.
+pub fn names_on(s: &Screen) -> impl Iterator<Item = &'static str> + '_ { s.sections.iter().map(|x| x.name).chain(s.by_title.iter().chain(&s.tools).map(|k| k.name)) }
+/// The names of a page that no test has seen on a screen: gone from the app, or in a state the tests do not reach. `seen`: `names_on` of every screen they do reach,
+/// before it is arranged.
+pub fn unseen<P: PageName>(seen: &std::collections::BTreeSet<&str>) -> Vec<String> { P::NAMES.iter().filter(|n| !seen.contains(*n)).map(|n| format!("{}: {n} was on no screen the tests came to", P::PAGE)).collect() }
+
 /// One line of an app's list of features: described on a page, or missing with a reason.
 #[derive(Clone, Copy, Debug)]
 pub enum Where { On(&'static str, &'static str), Missing(&'static str) }

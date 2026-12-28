@@ -3,7 +3,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use strum::VariantNames;
 use turbo_screens::{examples::*, *};
 
-fn all() -> Vec<(String, Value)> { examples(own).into_iter().map(|(n, w)| (n, serde_json::to_value(w).unwrap())).chain([("say".to_string(), serde_json::to_value(say()).unwrap())]).collect() }
+fn all() -> Vec<(String, Value)> { examples(own).into_iter().map(|(n, w)| (n, serde_json::to_value(w).unwrap())).chain([("say".to_string(), serde_json::to_value(message()).unwrap())]).collect() }
 fn each(v: &Value, f: &mut impl FnMut(&str, &Value)) { match v { Value::Object(o) => for (k, x) in o { f(k, x); each(x, f); }, Value::Array(l) => l.iter().for_each(|x| each(x, f)), _ => {} } }
 fn nothing(v: &Value) -> bool { match v { Value::Null => true, Value::Bool(b) => !b, Value::String(s) => s.is_empty(), Value::Array(l) => l.is_empty(), _ => false } }
 
@@ -54,6 +54,8 @@ fn nothing_can_be_forgotten() {
     // what has no place is still in sight, at the end
     let mut s = shop(); Layout { put: &[(Area::Main, &["Often"])], not: &[], ..GOOD }.arrange(&mut s); assert_eq!(s.sections.iter().map(|x| x.name).collect::<Vec<_>>(), ["Often", "List"]); assert_eq!(s.tools.len(), 2);
     let mut s = shop(); s.sections.push(section("new", "New", Set::Card, vec![])); s.tools.push(key(Icon::Plus, "Add", act("add"))); assert_eq!(unnamed::<Shop>(&s).len(), 2);
+    let shop = shop(); let mut seen: BTreeSet<&str> = names_on(&shop).collect(); assert_eq!(unseen::<Shop>(&seen), Vec::<String>::new()); seen.remove("Map"); assert_eq!(unseen::<Shop>(&seen), ["Shop: Map was on no screen the tests came to"]);
+    let s = named(Shop::Often, "Often", Set::Card, vec![]); assert_eq!((s.id.as_str(), s.name), ("Often", "Often")); assert_eq!((say("a", None).seconds, say("a", Some(act("b"))).seconds), (4.5, 9.0));
     let list = [("A list", Where::On("Shop", "List")), ("What you often buy", Where::On("Shop", "Often")), ("Settings", Where::On("Shop", "Settings")), ("Voice", Where::Missing(""))]; let f = feature_faults(&list, &[(Shop::PAGE, Shop::NAMES)]);
     assert_eq!(f, ["Voice: missing without a reason", "Shop: Map belongs to no feature in the list"]);
 }

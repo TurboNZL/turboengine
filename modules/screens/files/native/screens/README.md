@@ -28,7 +28,7 @@ What an app shows, as data. The core (Rust) says which parts a page has, in whic
 **The base** names everything a page can have, also what shows only sometimes:
 ```rust
 pages! { Shop { List, Often, Map, Settings } }
-section("often", "Often on a list", Set::Card, parts).named(Shop::Often)
+named(Shop::Often, "Often on a list", Set::Card, parts) // or section(id, …).named(…), for one that a page has several of
 ```
 **A layout** is data for one platform. It places those names, groups and orders them. It cannot add anything:
 ```rust
@@ -37,6 +37,7 @@ const PHONE: Layout = Layout { page: "Shop", put: &[(Area::Main, &["List", "Ofte
 `PHONE.arrange(&mut screen)` is called by the core before it hands the page out. In the app's tests:
 - `PHONE.faults::<Shop>()` is empty: every name is placed once, or left out with a reason.
 - `unnamed::<Shop>(&screen)` is empty for every page the tests reach: nothing is described that has no name.
+- `unseen::<Shop>(&seen)` is empty, with `seen` the `names_on` of every page the tests reach: without it the check before this one says nothing about a state nobody tried.
 - `feature_faults(LIST, &[(Shop::PAGE, Shop::NAMES)])` is empty: each of the app's features is on a page or missing with a reason, and nothing on a page belongs to no feature.
 
 A platform without a layout for a page gets the order the core gives. What a layout forgets stands at the end of the page, in sight, and the test fails.

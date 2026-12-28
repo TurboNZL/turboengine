@@ -12,11 +12,11 @@ Pages described once, in Rust, for every platform to paint. Merged from TurboPan
 | 4. an app draws by itself | not yet |
 | 5. a copy was edited | yes, `screens-gate.mjs` |
 | 6. to 9. the painters say the same, every style, movement, speed | not yet, with the shared painters |
-| 10. a feature is forgotten | yes: `Layout::faults`, `unnamed`, `feature_faults`, in the app's tests |
+| 10. a feature is forgotten | yes: `Layout::faults`, `unnamed`, `unseen`, `feature_faults`, in the app's tests |
 
 The painters are still each app's own. The shared one for Compose comes next, then egui, then the browser.
 
-The module tests itself on every push that touches it (`.github/workflows/screens.yml`). **In an app, `cargo test --workspace` and the gate go into the build that makes the releases, before anything is published,** so that a fault stops the release.
+The module tests itself on every push that touches it (`.github/workflows/screens.yml`). **In an app, `cargo test --workspace` and the gate go into the build that makes the releases, before anything is published,** so that a fault stops the release. An app that takes engine updates by itself (`engine-sync`) also needs `cargo test --locked --workspace` in its `syncCheck` (`.turboengine.json`), or a new version of this crate reaches its main branch without its core ever being built.
 
 ## Coming from the older crates
 | Was | Is |

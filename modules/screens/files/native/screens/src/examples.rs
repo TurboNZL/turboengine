@@ -90,7 +90,7 @@ fn join(step: Step) -> Screen {
     let bad = step == Step::Failed;
     let said = |s: &str| if bad { s.to_string() } else { String::new() };
     Screen { title: "Example".into(), join: Some(Join {
-        step, app: "Example".into(), line: "Open Example on your computer.".into(), how: vec!["Open Example on your computer.".into(), "Go to Settings.".into(), "Point this phone at the code.".into()], found: if step == Step::Done { "Home".into() } else { String::new() },
+        step, app: "Example".into(), line: "Open Example on your computer.".into(), how: vec!["Open Example on your computer.".into(), "Go to Settings.".into(), "Point this phone at the code.".into()], icons: vec![Icon::Plus, Icon::Check], found: if step == Step::Done { "Home".into() } else { String::new() },
         why: said("Your server did not answer."), fix: said("Try again"), help: bad.then(act_), detail: said("Status 502"), other: vec![field("address", "Address", "", Typing::Address), field("token", "Token", "", Typing::Secret)], scan: act_(), code: act_(), copy: act_(), back: act_(), opened: act_(),
     }), ..Screen::default() }
 }
@@ -108,7 +108,7 @@ pub fn examples(own: impl Fn(OwnPart) -> Part) -> Vec<(String, Window)> {
     out
 }
 /// A message with everything it can have.
-pub fn say() -> Say { Say { text: "Put on the list".into(), seconds: Some(6.0), undo: Some(act_()) } }
+pub fn message() -> Say { Say { text: "Put on the list".into(), seconds: 9.0, undo: Some(act_()) } }
 /// The same picture without one field, for every field it has: a painter that draws both alike ignores that field. Each comes with the way to it.
 pub fn without(v: &Value) -> Vec<(String, Value)> {
     fn walk(v: &Value, at: &str, whole: &Value, out: &mut Vec<(String, Value)>) {

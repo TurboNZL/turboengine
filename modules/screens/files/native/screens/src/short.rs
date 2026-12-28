@@ -8,6 +8,8 @@ impl Act {
     /// Asked first, as something that cannot be undone.
     pub fn sure(self, title: impl Into<String>, text: &str, yes: &str) -> Act { self.after(Ask { title: title.into(), text: text.into(), yes: yes.into(), bad: true, ..Ask::default() }) }
 }
+/// A short message: 4.5 seconds, or 9 when there is something to take back.
+pub fn say(text: impl Into<String>, undo: Option<Act>) -> Say { Say { text: text.into(), seconds: if undo.is_some() { 9.0 } else { 4.5 }, undo } }
 pub fn button(label: impl Into<String>, a: Act) -> Button { Button { label: label.into(), tone: Tone::Plain, wide: false, enabled: true, icon: None, act: a } }
 impl Button {
     pub fn tone(mut self, t: Tone) -> Button { self.tone = t; self }
@@ -53,6 +55,8 @@ pub fn section(id: impl Into<String>, title: impl Into<String>, set: Set, parts:
 pub fn foot(all: impl IntoIterator<Item = Button>) -> Vec<Part> { all.into_iter().map(Button::part).collect() }
 /// The usual one.
 pub fn card(id: impl Into<String>, title: impl Into<String>, parts: Vec<Part>) -> Section { section(id, title, Set::Card, parts) }
+/// A section a page has only once: its name is its id too.
+pub fn named(name: impl PageName, title: impl Into<String>, set: Set, parts: Vec<Part>) -> Section { section(name.name(), title, set, parts).named(name) }
 impl Section {
     pub fn bare(mut self) -> Section { self.set = Set::Bare; self }
     pub fn wide(mut self) -> Section { self.wide = true; self }
