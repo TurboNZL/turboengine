@@ -23,6 +23,15 @@ Sessions push straight to `main`, and ONE workflow does everything (`variants/ma
 - No reuse script, no `release-meta`, no pull-request builds: nothing from `prebuilt-release` is needed. Do not pin `prebuilt-release` for such an app.
 - If the app has an engine-sync workflow, set `buildWorkflow` to `build.yml` in `.turboengine.json` and list `release-pipeline/.github/workflows/*` in `syncIgnore` (the module's own files describe the pull-request flow).
 
+## Holding releases back (TurboMusic, 2026-12-28)
+Work often lands on `main` before the owner has agreed to a release, and a release can start without anyone pushing: the engine sync dispatches the build, and "Run workflow" is one press. A marker in a commit message covers only its own push. So the hold is a **file**: while `release-hold` is in the repository's root, nothing is published, however the run was started. Its first line says why; the run's page shows it.
+- **Without the file nothing changes.** The `version` job reads it and passes on `release: yes|no`; the release job (and builds that only serve a release) run on `yes`, the tests run either way. Built into `variants/main-only`, and into `variants/direct-push` and `variants/main-only-feeds` of `prebuilt-release`.
+- Just before publishing, the release job asks GitHub again whether the file is on the branch now, so a hold set during a build still counts. Only a plain "no such file" (404) goes on: an answer that cannot be read publishes nothing.
+- **Taking the file away is the release**, so that push needs the owner's yes. Put it back when unapproved work follows.
+- `release-hold` must **not** be in `paths-ignore`: taking it away would then start nothing.
+- A run started before the hold reached the repository does not know it. Do not re-run such old runs.
+- Seen on GitHub in TurboMusic: a push and a build started by the engine sync, both held, with the tests passing and nothing published. **Not seen**: a hold set during a build, taking the hold away, and the three variants here (checked as valid workflow files only).
+
 ## Before the first release (see `templates/NEW_APP_CHECKLIST.md`)
 The repository needs a default `main` branch, GitHub Actions enabled, workflow permission **Read and write** with **Allow GitHub Actions to create and approve pull requests**, and (if Claude is limited to selected repositories) the repo added to the Claude connection. Remind the user of each; the pipeline fails silently or with a 403 without them.
 

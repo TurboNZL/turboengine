@@ -10,6 +10,8 @@
 # - Documentation-only changes build and release nothing.
 # - The update feeds (latest*.yml) and the blockmaps (for differential downloads) are NOT downloads: they go on a rolling prerelease called
 #   `updates`, so the numbered releases list only installers. The app's updater points at that release (electron/updater.ts, blockmapUrl.ts).
+# While a file `release-hold` is in the repository nothing is published, however the run was started (release-pipeline MODULE.md, "Holding
+# releases back"). Without the file nothing changes.
 name: Build
 on:
   push:
@@ -30,9 +32,20 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.pick.outputs.version }}
+      release: ${{ steps.hold.outputs.release }}
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
+      - name: Is there a hold?
+        id: hold
+        run: |
+          if [ -e release-hold ]; then
+            { echo "### On hold: nothing is published"; echo; cat release-hold; echo; echo "The tests still run. Taking the file release-hold away releases what is on this branch: only after the owner's yes."; } >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice title=On hold, nothing is published::$(head -1 release-hold)"
+            echo "release=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "release=yes" >> "$GITHUB_OUTPUT"
+          fi
       - id: pick
         run: |
           prefix="$(date -u +%Y.%-m)."
@@ -56,6 +69,7 @@ jobs:
 
   desktop:
     needs: version
+    if: needs.version.outputs.release == 'yes'
     name: Desktop (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
@@ -95,6 +109,7 @@ jobs:
   release:
     name: Publish release
     needs: [version, test, desktop]
+    if: needs.version.outputs.release == 'yes'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -124,6 +139,13 @@ jobs:
                   if not os.path.exists(os.path.join("files", m.group(1))): sys.exit(f"{y} names {m.group(1)}, which is missing")
           print("feeds complete:", ", ".join(os.path.basename(f) for f in feeds))
           PY
+      - name: No hold was set while this was building
+        run: |
+          if out=$(gh api "repos/$GITHUB_REPOSITORY/contents/release-hold?ref=$GITHUB_REF_NAME" 2>&1); then
+            echo "::error title=On hold, nothing is published::release-hold was set on $GITHUB_REF_NAME while this was building"; exit 1
+          fi
+          # anything but "there is no such file" is no answer, and without one nothing is published
+          grep -q 'HTTP 404' <<<"$out" || { echo "$out"; exit 1; }
       - name: Create the release (this also creates the tag)
         run: |
           VERSION='${{ needs.version.outputs.version }}'

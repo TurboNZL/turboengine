@@ -4,6 +4,8 @@ name: Build
 # There are no pull requests: every push builds and keeps its files as workflow artifacts. A push to main publishes a
 # release; if the same commit was already built by an earlier push (the branch), those files are published as they are
 # and nothing is built (scripts/ci/reuse-build.mjs). Anything else builds again.
+# While a file `release-hold` is in the repository nothing is published, however the run was started (release-pipeline MODULE.md, "Holding
+# releases back"). Without the file nothing changes.
 on:
   push:
     paths-ignore: ['docs/**', '*.md']
@@ -23,11 +25,22 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.pick.outputs.version }}
+      release: ${{ steps.hold.outputs.release }}
       reuse: ${{ steps.reuse.outputs.run }}
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
+      - name: Is there a hold?
+        id: hold
+        run: |
+          if [ -e release-hold ]; then
+            { echo "### On hold: nothing is published"; echo; cat release-hold; echo; echo "The build still runs and keeps its files on this run. Taking the file release-hold away releases what is on this branch: only after the owner's yes."; } >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice title=On hold, nothing is published::$(head -1 release-hold)"
+            echo "release=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "release=yes" >> "$GITHUB_OUTPUT"
+          fi
       - id: pick
         run: |
           Y=$(date -u +%Y); M=$(date -u +%-m)
@@ -91,7 +104,7 @@ jobs:
     name: Publish release
     needs: [version, server, web]
     # Runs when the builds succeeded, or were skipped because an earlier build of this commit is reused. Only on main.
-    if: ${{ !cancelled() && !failure() && github.ref == 'refs/heads/main' }}
+    if: ${{ !cancelled() && !failure() && github.ref == 'refs/heads/main' && needs.version.outputs.release == 'yes' }}
     runs-on: ubuntu-latest
     permissions: { contents: write, actions: read }
     env:
@@ -111,6 +124,13 @@ jobs:
           gh run download "${{ needs.version.outputs.reuse }}" --repo "$GITHUB_REPOSITORY" -D files-all
           find files-all -type f ! -name meta.json -exec mv {} files/ \;
       - run: ls -lh files
+      - name: No hold was set while this was building
+        run: |
+          if out=$(gh api "repos/$GITHUB_REPOSITORY/contents/release-hold?ref=$GITHUB_REF_NAME" 2>&1); then
+            echo "::error title=On hold, nothing is published::release-hold was set on $GITHUB_REF_NAME while this was building"; exit 1
+          fi
+          # anything but "there is no such file" is no answer, and without one nothing is published
+          grep -q 'HTTP 404' <<<"$out" || { echo "$out"; exit 1; }
       - name: Create the release
         run: |
           VERSION="${{ needs.version.outputs.version }}"
