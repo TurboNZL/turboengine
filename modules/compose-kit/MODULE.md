@@ -40,6 +40,7 @@ KitTheme(style = "liquid", palette = "purple", follow = true, palettes) {
 | `Parts.kt` | `card`, `KButton` (with an `icon` if wanted; `big` for the one button of a screen), `Stepper` (less, a value, more), `Chip`, `KField`, `Section`, `Small`, `Loading`, `Level`, `Toggle`, `Confirm`, `AddButton` |
 | `Character.kt` | `Glyph`, `morph`, `Badge`, `enter`, `glassy` (glass for controls inside a page), `IconKey` (`on` with `filled`, `joined`, `enabled`), `Segments`, `Mark`, `Choices`, `OrderPill`, `Pick`, `Along`, `Blank` |
 | `Connect.kt` | the first screen: `ConnectPage` and the `Tour` of looks (see below) |
+| `paint/` | the painter of what an app's Rust core describes with the `screens` module: `Frame` and every part (see below) |
 | `Appearance.kt` | `AppearancePanel`: the engine's appearance card with its live preview |
 
 `node scripts/gen-kit-palettes.mjs <turboengine>` writes `palettes.json` again when the engine's palettes change.
@@ -75,6 +76,20 @@ KitTheme(tour.style, palette, follow = true, palettes) {
 - **`found` in the person's own words** ("Your kitchen"). **`why` is one plain sentence**, `fix` the one button that helps. Never a word like token, server, client ID or Cloudflare before "Other ways to connect" or "Details".
 - `things`: about eight icons (or covers, as `picture`) of what the app is about. `ConnectWords.how` has to say where the code really is in that app.
 - It needs `LayerHost` like any page, for its two sheets. Leave the dock out.
+
+## The painter
+An app whose pages are described by the `screens` module has no drawing code of its own: `turbonzl.kit.paint` draws the whole window.
+```kotlin
+val kitchen = Kitchen(Words(core.words()), icon = ::icon, wearing = { Wearing(style, palette, follow, palettes) }, photo = { url, m -> Photo(url, m) }, own = { name -> /* the parts on the app's `own` list */ })
+val host = Host(kitchen, send = { act, value, fields -> core.use(act, value, fields) }, back = ::back, visit = { tab -> ... }, hush = { said = null }, wrong = { typed -> core.wrong(typed) }) { size -> Emblem(size) }
+setContent { Frame(window, said, host) }          // window: the core's Window as JSON; said: the message that is up, or null
+```
+- **`Frame`** is the page with its bar, its own buttons, what runs, the dock, the message, sheets, questions, menus and the first screen. `Page`, `Parts` and `LineRow` can be used alone, for an app that has a player over everything.
+- **What the app gives:** pictures for the names on its icon list, loading a photo from an address (an address may be the app's own kind, such as `app:package.name`), the look that is kept, and its `own` parts.
+- **A steady id** keeps a part the same one from one description to the next, so that a switch slides and a row moves. `steady` makes it from the part's id, its field's id, or its kind with what it does. Give rows an `id`.
+- **A long press opens a row's menu;** the dots stand there too when nothing else stands at the row's end.
+- **`Names.kt` is written by the screens module's tests.** A part, tone or set the crate has and `Parts.kt` does not draw fails to compile.
+- **The check** (`check/` in the engine, workflow "Compose kit") draws every example in every style on an emulator and keeps the pictures, then uses everything on each example and fails when the painter never read a field. What it cannot see: a field that is read and drawn wrongly. Look at the pictures.
 
 ## Gotchas
 - **Only what floats looks through the page** (bars, menus, sheets). Glass inside the recorded page would have to look through itself: controls in a page use `glassy`, which sees what lies behind the page (`ground`) but not the page's own rows.

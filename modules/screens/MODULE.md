@@ -7,14 +7,14 @@ Pages described once, in Rust, for every platform to paint. Merged from TurboPan
 | Check | |
 |---|---|
 | 1. a kind is missing | yes: enums without an else |
-| 2. a field is ignored | the examples and `without` are here; drawing them comes with the shared painters |
+| 2. a field is ignored | in Compose: yes, by what the painter reads (`check/`). Whether what it reads is drawn: by eye, `without` is there for a comparison of pictures |
 | 3. a painter has words of its own | yes, `screens-gate.mjs` |
 | 4. an app draws by itself | not yet |
 | 5. a copy was edited | yes, `screens-gate.mjs` |
 | 6. to 9. the painters say the same, every style, movement, speed | not yet, with the shared painters |
 | 10. a feature is forgotten | yes: `Layout::faults`, `unnamed`, `unseen`, `feature_faults`, in the app's tests |
 
-The painters are still each app's own. The shared one for Compose comes next, then egui, then the browser.
+The shared painter for Compose is in `compose-kit` (`turbonzl.kit.paint`). egui comes next, then the browser.
 
 The module tests itself on every push that touches it (`.github/workflows/screens.yml`). **In an app, `cargo test --workspace` and the gate go into the build that makes the releases, before anything is published,** so that a fault stops the release. An app that takes engine updates by itself (`engine-sync`) also needs `cargo test --locked --workspace` in its `syncCheck` (`.turboengine.json`), or a new version of this crate reaches its main branch without its core ever being built.
 
@@ -37,4 +37,5 @@ The module tests itself on every push that touches it (`.github/workflows/screen
 
 ## Learned
 - A painter that replaces a card when something in it changes cannot let a switch slide or a marker move (TurboViewer's desktop page, measured). Change what is there, found by id.
+- An app with vitest needs `--exclude 'scripts/**'`, or vitest takes the gate's own node test for an empty suite.
 - The first run of check 3 found 18 things in the two apps' painters that no core knew of, most of them only heard by somebody with a screen reader.

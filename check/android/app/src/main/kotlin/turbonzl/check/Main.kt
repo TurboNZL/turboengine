@@ -64,7 +64,7 @@ class Main : ComponentActivity() {
                         val now = nodes(); val todo = now.flatMap { deeds(it) }; if (i >= todo.size) break
                         todo[i++](); frames(3); var old = now.map { it.id }.toSet()
                         // a menu, a question or a sheet that came up: everything on it as well
-                        repeat(3) { val new = nodes().filter { it.id !in old }; old = old + new.map { it.id }; for (n in new) for (d in deeds(n)) { d(); frames(1) } }
+                        repeat(3) { val new = nodes().filter { it.id !in old }; old = old + new.map { it.id }; for (n in new) for (d in deeds(n)) if (n.layoutInfo.isAttached) { d(); frames(1) } }
                     }
                 }
                 File(out, "ignored.txt").writeText(seen.ignored().joinToString("\n")); for (x in seen.ignored()) Log.i("kitcheck", "ignored: $x")

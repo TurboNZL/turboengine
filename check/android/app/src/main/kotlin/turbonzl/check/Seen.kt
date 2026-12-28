@@ -37,7 +37,7 @@ class Seen private constructor(from: JSONObject, private val kind: String, priva
 fun deeds(n: SemanticsNode): List<() -> Unit> {
     val c = n.config; if (c.getOrNull(SemanticsProperties.Disabled) != null) return emptyList()
     return listOfNotNull(
-        c.getOrNull(SemanticsActions.SetText)?.action?.let { a -> { c.getOrNull(SemanticsActions.RequestFocus)?.action?.invoke(); a(AnnotatedString("typed")); c.getOrNull(SemanticsActions.OnImeAction)?.action?.invoke() } },
+        c.getOrNull(SemanticsActions.SetText)?.action?.let { a -> { c.getOrNull(SemanticsActions.RequestFocus)?.action?.invoke(); a(AnnotatedString("typed")); if (n.layoutInfo.isAttached) c.getOrNull(SemanticsActions.OnImeAction)?.action?.invoke() } },
         c.getOrNull(SemanticsActions.SetProgress)?.action?.let { a -> { a(0.7f) } },
         c.getOrNull(SemanticsActions.OnClick)?.action?.let { a -> { a() } },
         c.getOrNull(SemanticsActions.OnLongClick)?.action?.let { a -> { a() } },
