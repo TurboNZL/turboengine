@@ -3,6 +3,7 @@
 // What frames an app: the wash of light behind it, the bar along the top, the pages along the bottom, and short messages.
 package turbonzl.kit
 
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.unit.sp
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.*
@@ -203,3 +204,20 @@ fun Notice(message: String?, behind: LayerBackdrop, act: String, onAct: (() -> U
             action = n.second?.let { { TextButton(onClick = it) { Text(act, color = p.bg) } } }) { Text(n.first) }
     }
 }
+
+/**
+ * For what scrolls, not for what lies behind it: it is gone before it reaches the phone's clock. Nothing is painted there, so the page's ground runs on behind the
+ * clock without a band, and no line of text is cut in half. Goes on the page's content, inside the box that has `wash`.
+ */
+@Composable
+fun Modifier.underClock(): Modifier {
+    val top = WindowInsets.statusBars.getTop(LocalDensity.current).toFloat()
+    if (clockTry == 0 || top <= 0f) return this
+    if (clockTry == 1) return drawWithContent { clipRect(top = top) { this@drawWithContent.drawContent() } }
+    return graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+        drawContent(); val end = top + 14.dp.toPx()
+        drawRect(Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, startY = top - 4.dp.toPx(), endY = end), size = Size(size.width, end), blendMode = BlendMode.DstIn)
+    }
+}
+/** Only while the three ways are compared. */
+var clockTry by mutableIntStateOf(2)

@@ -19,14 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -127,16 +120,6 @@ private fun Shell(w: JSONObject, said: JSONObject?, host: Host, menus: Menus, la
         Over(s, desk) { Desk(host.send) }
         LayerHost(layers, behind); MenuHost(menus, behind) // over everything else
     }
-}
-
-/** TRYING THREE: 0 passes behind the clock, 1 ends in a line below it, 2 goes away just below it. */
-var clock by mutableIntStateOf(2)
-/** What scrolls ends below the phone's clock. Nothing is painted there: the page's ground runs on behind the clock, only the content goes. */
-@Composable
-private fun Modifier.underClock(): Modifier {
-    val top = WindowInsets.statusBars.getTop(LocalDensity.current).toFloat(); val how = clock
-    return when (how) { 0 -> this; 1 -> drawWithContent { clipRect(top = top) { this@drawWithContent.drawContent() } }
-        else -> graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent { drawContent(); drawRect(Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, startY = top - 4.dp.toPx(), endY = top + 14.dp.toPx()), size = Size(size.width, top + 14.dp.toPx()), blendMode = BlendMode.DstIn) } }
 }
 
 @Composable
