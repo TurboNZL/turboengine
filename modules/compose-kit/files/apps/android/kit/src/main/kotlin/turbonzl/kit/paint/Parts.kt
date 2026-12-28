@@ -59,7 +59,7 @@ private fun items(menu: JSONArray?, desk: Desk, k: Kitchen) = menu.objects().map
 @Composable
 fun KeyOf(o: JSONObject, desk: Desk, size: Dp = 40.dp, bare: Boolean = false) {
     val k = LocalKitchen.current; val menus = LocalMenus.current; val spot = remember { Spot() }; val name = o.text("label"); val draw = k.icon(o.text("icon")) ?: return; val id = "key:$name"; val on = o.optBoolean("enabled"); val lit = o.optBoolean("on")
-    val menu = o.optJSONArray("menu"); val word = o.text("word"); val ink = if (o.optBoolean("bad")) LocalPalette.current.bad else null
+    val menu = o.optJSONArray("menu"); val word = o.text("word"); val ink = if (o.optBoolean("bad") && !lit) LocalPalette.current.bad else null // red on the accent cannot be read
     if (word.isNotEmpty()) {
         Box(Modifier.spot(spot).graphicsLayer { alpha = if (on) 1f else 0.45f }.semantics { contentDescription = "$name $word"; if (!on) disabled() }) { Chip(word, lit, leading = { if (ink != null) Glyph(draw, null, Modifier.size(17.dp), ink) else Glyph(draw, null, Modifier.size(17.dp)) }) { if (on) { if (menu != null) menus.open = MenuSpec(spot.rect, items(menu, desk, k), name) else o.act()?.let { desk.use(it) } } } }
         return
@@ -123,10 +123,13 @@ fun LineRow(l: JSONObject, desk: Desk, edge: Edge?) {
     val inner = if (look.grouped) 6.dp else minOf(look.card, 5.dp); val shape = if (edge == null) RoundedCornerShape(minOf(look.card, 12.dp)) else { val a = if (edge.first) look.card else inner; val b = if (edge.last) look.card else inner; RoundedCornerShape(a, a, b, b) }
     val faded by animateFloatAsState(if (l.optBoolean("dim")) 0.5f else 1f, label = "dim")
     val state = ticked?.let { if (it) k.words.ticked else k.words.notTicked }
-    Row(Modifier.fillMaxWidth().then(where).then(if (edge != null) Modifier.squeeze(source, 0.985f).card(shape) else Modifier).clip(shape)
+    val keys = l.optJSONArray("keys").objects(); val buttons = l.optJSONArray("buttons").objects(); val below = buttons.size + keys.size + (if (l.has("amount")) 3 else 0) + (if (value.isNotEmpty()) 1 else 0) > 4 // it would leave the words no room
+    @Composable fun End() { l.optJSONObject("amount")?.let { AmountOf(it, desk) }; for (b in buttons) { Spacer(Modifier.width(8.dp)); Press(JSONObject(b.toString()).put("wide", false), desk) }; for (x in keys) KeyOf(x, desk, bare = true) }
+    Column(Modifier.fillMaxWidth().then(where).then(if (edge != null) Modifier.squeeze(source, 0.985f).card(shape) else Modifier).clip(shape)
         .then(if (act != null || hold != null) Modifier.combinedClickable(source, LocalIndication.current, onLongClickLabel = if (hold != null) k.words.menu else null, onLongClick = hold, onClick = { if (act != null) { if (ticked == false) haptic.performHapticFeedback(HapticFeedbackType.Confirm); desk.use(act) } }) else Modifier)
         .then(if (state != null) Modifier.semantics { stateDescription = state } else Modifier)
-        .heightIn(min = if (edge != null) 52.dp else 46.dp).padding(start = if (edge == null) 2.dp else if (pic != null) 8.dp else 14.dp, end = 4.dp, top = 3.dp, bottom = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+        .heightIn(min = if (edge != null) 52.dp else 46.dp).padding(start = if (edge == null) 2.dp else if (pic != null) 8.dp else 14.dp, end = 4.dp, top = 3.dp, bottom = 3.dp), verticalArrangement = Arrangement.Center) {
+      Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         if (ticked != null) { Mark(ticked); Spacer(Modifier.width(12.dp)) }
         if (l.text("rank").isNotEmpty()) Text(l.text("rank"), Modifier.widthIn(min = 26.dp), color = p.muted, style = t.labelLarge)
         // a full dot is known, a ring is a guess
@@ -143,18 +146,18 @@ fun LineRow(l: JSONObject, desk: Desk, edge: Edge?) {
             if (l.has("share")) { Spacer(Modifier.height(4.dp)); Filled(l.optDouble("share"), 4.dp, false) }
         }
         if (value.isNotEmpty()) Text(value, Modifier.padding(horizontal = 10.dp), style = t.labelLarge, color = if (l.text("mark") == MarkKind.accent.name) p.accent else p.muted, maxLines = 1)
-        l.optJSONObject("amount")?.let { AmountOf(it, desk) }
-        for (b in l.optJSONArray("buttons").objects()) { Spacer(Modifier.width(8.dp)); Press(b, desk) }
-        for (x in l.optJSONArray("keys").objects()) KeyOf(x, desk, bare = true)
+        if (!below) End()
         // the dots show that there is a menu, where nothing else stands at the end
         if (menu != null && value.isEmpty() && !l.has("amount") && !l.has("buttons") && !l.has("keys")) Dots(menu, title, desk)
+      }
+      if (below) FlowRow(Modifier.align(Alignment.End), itemVerticalAlignment = Alignment.CenterVertically) { End() }
     }
 }
 @Composable
 private fun TileOf(o: JSONObject, desk: Desk, wide: Float = 4 / 3f) {
     val shape = RoundedCornerShape(LocalLook.current.card); val source = remember { MutableInteractionSource() }; val act = o.act(); val (where, hold) = held(o.optJSONArray("menu"), o.text("title"), desk); val more = LocalKitchen.current.words.menu
     Column(Modifier.fillMaxWidth().then(where).squeeze(source, 0.97f).card(shape).clip(shape).then(if (act != null || hold != null) Modifier.combinedClickable(source, LocalIndication.current, onLongClickLabel = if (hold != null) more else null, onLongClick = hold) { act?.let { desk.use(it) } } else Modifier)) {
-        o.optJSONObject("picture")?.let { PictureOf(it, if (it.optBoolean("round")) Modifier.padding(12.dp).fillMaxWidth().aspectRatio(1f) else Modifier.fillMaxWidth().aspectRatio(wide), RoundedCornerShape(0.dp)) }
+        o.optJSONObject("picture")?.let { PictureOf(it, if (it.optBoolean("round")) Modifier.padding(12.dp).widthIn(max = 200.dp).fillMaxWidth().aspectRatio(1f).align(Alignment.CenterHorizontally) else Modifier.fillMaxWidth().aspectRatio(wide), RoundedCornerShape(0.dp)) }
         Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) { Text(o.text("title"), style = MaterialTheme.typography.titleSmall, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis); Text(o.text("note"), style = MaterialTheme.typography.bodySmall, color = LocalPalette.current.muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
     }
 }
@@ -231,7 +234,7 @@ private fun ChoicesOf(p: JSONObject, desk: Desk, use: (String) -> Unit) {
         Spread.tiles -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { val c = LocalPalette.current; val shape = RoundedCornerShape(minOf(LocalLook.current.card, 12.dp))
             for (two in all.chunked(2)) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (o in two) { val yes = o.text("id") in on
-                    Row(Modifier.weight(1f).heightIn(min = 44.dp).clip(shape).background(c.raised.copy(alpha = 0.4f)).border(if (yes) 2.dp else 1.dp, if (yes) c.accent else c.line, shape).then(if (many) Modifier.toggled(yes) { use(o.text("id")) } else Modifier.selectable(yes, role = Role.RadioButton) { use(o.text("id")) }).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) { Text(o.text("label"), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis); if (yes) Glyph(turbonzl.kit.R.drawable.kit_check, null, Modifier.size(16.dp), c.accent) } }
+                    Row(Modifier.weight(1f).heightIn(min = 44.dp).clip(shape).background(c.raised.copy(alpha = 0.4f)).border(if (yes) 2.dp else 1.dp, if (yes) c.accent else c.muted.copy(alpha = 0.35f), shape).then(if (many) Modifier.toggled(yes) { use(o.text("id")) } else Modifier.selectable(yes, role = Role.RadioButton) { use(o.text("id")) }).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) { Text(o.text("label"), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis); if (yes) Glyph(turbonzl.kit.R.drawable.kit_check, null, Modifier.size(16.dp), c.accent) } }
                 repeat(2 - two.size) { Spacer(Modifier.weight(1f)) }
             }
             if (beside != null) Press(beside, desk) }

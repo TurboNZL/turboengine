@@ -111,7 +111,7 @@ private fun Shell(w: JSONObject, said: JSONObject?, host: Host, menus: Menus, la
             Box(Modifier.padding(horizontal = sides.coerceAtLeast(8.dp))) { Message(said, behind, host) }
             Column(Modifier.onSizeChanged { bottom = it.height }.then(if (attached && !full && tabs.isNotEmpty()) Modifier else Modifier.navigationBarsPadding()).then(if (typing || !attached) Modifier.padding(bottom = 8.dp) else Modifier), verticalArrangement = Arrangement.spacedBy(if (look.grouped) 2.dp else 8.dp)) {
                 val inset = Modifier.padding(horizontal = sides.coerceAtLeast(8.dp))
-                w.optJSONArray("running").objects().let { all -> if (all.isNotEmpty() && !typing) Column(inset.fillMaxWidth().bar(behind, RoundedCornerShape(minOf(look.card, 26.dp)), pane = 2).padding(horizontal = 4.dp)) { for (l in all) key(l.text("id")) { LineRow(l, desk, null) } } }
+                w.optJSONArray("running").objects().let { all -> if (all.isNotEmpty() && !typing) Column(inset.fillMaxWidth().bar(behind, RoundedCornerShape(minOf(look.card, 26.dp)), pane = 2).padding(start = 14.dp, end = 4.dp)) { for (l in all) key(l.text("id")) { LineRow(l, desk, null) } } }
                 val foot = s.optJSONArray("foot").objects()
                 if (foot.isNotEmpty() && !typing) Row(inset.fillMaxWidth().bar(behind, RoundedCornerShape(if (look.glass) 32.dp else minOf(look.card, 26.dp)), pane = 2).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { FootOf(foot, desk) { rest() } }
                 // with the keyboard up, what is being typed gets the room
@@ -129,7 +129,7 @@ private fun TopBar(s: JSONObject, desk: Desk, behind: LayerBackdrop, host: Host,
     val keys = @Composable { for (k in tools) KeyOf(k, desk, high) }
     if (find != null) {
         val turn = find.optInt("turn"); var text by remember(turn) { val t = find.text("text"); mutableStateOf(TextFieldValue(t, TextRange(t.length))) }; val live = find.getJSONObject("live")
-        SearchBar(text, { val was = text.text; text = it; if (it.text != was) desk.use(live, it.text) }, find.text("hint"), find.text("clear"), behind, onFocus = {}, onSearch = { rest(); desk.use(find.getJSONObject("enter")) }, onClear = {}, emblem = { host.emblem(33.dp) }) { Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { keys() } }
+        SearchBar(text, { val was = text.text; text = it; if (it.text != was) desk.use(live, it.text) }, find.text("hint"), find.text("clear"), behind, onFocus = {}, onSearch = { rest(); desk.use(find.getJSONObject("enter")) }, onClear = {}, emblem = { host.emblem(33.dp) }) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { keys() } }
     } else if (back != null) Row(Modifier.fillMaxWidth().then(if (apart) Modifier.padding(vertical = 3.dp) else Modifier.bar(behind).padding(6.dp)), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         IconKey(turbonzl.kit.R.drawable.kit_arrow_left, LocalWords.current.back, size = high) { rest(); desk.use(back) }
         val box = when { l.glass -> Modifier.height(high).glass(behind, 100.dp); l.expressive -> Modifier.height(high).clip(RoundedCornerShape(100.dp)).background(p.ex.s2); else -> Modifier.height(high) }

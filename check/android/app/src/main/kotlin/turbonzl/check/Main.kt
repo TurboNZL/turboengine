@@ -43,7 +43,7 @@ class Main : ComponentActivity() {
                     for (i in 0 until list.length()) {
                         val o = list.getJSONObject(i); val name = o.getString("name"); if (only !in name) continue
                         Log.i("kitcheck", "${look.id}: $name"); window = o.getJSONObject("window").put("key", name); said = if (name == "empty") all.getJSONObject("said") else null
-                        delay(900); shoot(File(out, "${name.replace(' ', '-')}.${look.id}.jpg"))
+                        repeat(12) { withFrameNanos { } }; delay(700); repeat(2) { withFrameNanos { } }; shoot(File(out, "${name.replace(' ', '-')}.${look.id}.jpg"))
                     }
                 }
                 Log.i("kitcheck", "done")

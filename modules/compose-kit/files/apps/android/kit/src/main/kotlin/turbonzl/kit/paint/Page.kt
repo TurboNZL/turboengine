@@ -49,7 +49,7 @@ fun Page(s: JSONObject, desk: Desk, room: PaddingValues, state: LazyGridState = 
                 val id = "$at ${x.text("id").ifEmpty { "$i" }}"; val name = x.text("title"); val parts = x.optJSONArray("parts").objects(); val whole = if (x.optBoolean("wide")) Int.MAX_VALUE else half; spots[x.text("id")] = n
                 fun head() { if (name.isNotEmpty()) cell("$id title", 14.dp) { Text(name, Modifier.padding(start = 6.dp, bottom = 5.dp).semantics { heading() }, style = MaterialTheme.typography.titleSmall, color = LocalPalette.current.muted) } }
                 when (SetKind.valueOf(x.text("set"))) {
-                    SetKind.card -> cell(id, gap.coerceAtLeast(10.dp), whole) { if (name.isEmpty()) Column(Modifier.fillMaxWidth().card().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { Parts(parts, desk) } else Section(name) { Parts(parts, desk) } }
+                    SetKind.card -> cell(id, gap.coerceAtLeast(10.dp), whole) { if (name.isEmpty()) Column(Modifier.fillMaxWidth().card().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { val here = this; Inside { here.Parts(parts, desk) } } else Section(name) { val here = this; Inside { here.Parts(parts, desk) } } }
                     // each part is a line of the page by itself, so that a long list is only drawn where it is seen
                     SetKind.bare -> { head(); steady(parts).forEachIndexed { k, key -> val p = parts[k]; val row = p.text("part") == PartKind.line.name
                         cell("$id $key", if (k == 0 && name.isNotEmpty()) 0.dp else 10.dp, if (row && p.has("picture")) half else Int.MAX_VALUE) { if (row) LineRow(p, desk, Edge(true, true)) else Column(Modifier.fillMaxWidth()) { PartOf(p, desk) } } } }

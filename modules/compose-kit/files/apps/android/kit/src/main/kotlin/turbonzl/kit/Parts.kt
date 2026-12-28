@@ -73,12 +73,18 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
+/** What is drawn in here lies in a card already: one more card gets a tone of its own where a style tells cards apart by their fill alone. */
+@Composable
+fun Inside(content: @Composable () -> Unit) = CompositionLocalProvider(LocalInside provides true, content = content)
+private val LocalInside = staticCompositionLocalOf { false }
+
 /** A card in the style's shape, fill and outline. */
 @Composable
 fun Modifier.card(shape: RoundedCornerShape = RoundedCornerShape(LocalLook.current.card)): Modifier {
     val p = LocalPalette.current
     val l = LocalLook.current
     val line = l.cardLine(p)
+    if (l.expressive && LocalInside.current) return clip(shape).background(p.ex.s2)
     if (l.glass) return clip(shape).background(l.cardFill(p)).drawBehind { sheen(p.dark) }.rim(p.dark, shape)
     return clip(shape).background(l.cardFill(p)).then(if (line != null) Modifier.border(1.dp, line, shape) else Modifier)
 }
