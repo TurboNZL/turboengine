@@ -68,6 +68,15 @@ fn the_kits_names_are_up_to_date() {
     let file = dir.join("Names.kt"); if std::env::var_os("WRITE").is_some() { std::fs::write(&file, &want).unwrap(); }
     assert!(std::fs::read_to_string(&file).unwrap_or_default() == want, "the kit's Names.kt is old: WRITE=1 cargo test");
 }
+/// The same for the shared web painter.
+#[test]
+fn the_web_kits_names_are_up_to_date() {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../web-kit/files/web/paint"); if !dir.exists() { return; }
+    let all = [("PartKind", Part::VARIANTS), ("Tone", Tone::VARIANTS), ("MarkKind", Mark::VARIANTS), ("SetKind", Set::VARIANTS), ("Spread", Spread::VARIANTS), ("Typing", Typing::VARIANTS), ("Step", Step::VARIANTS), ("Lettering", Lettering::VARIANTS), ("Edges", Edge::VARIANTS), ("Area", Area::VARIANTS)];
+    let want = format!("// Written by the screens module (WRITE=1 cargo test, in modules/screens/files/native/screens). Do not edit.\n{}{}", all.iter().map(|(n, v)| typescript(n, v)).collect::<String>(), typescript_words());
+    let file = dir.join("names.ts"); if std::env::var_os("WRITE").is_some() { std::fs::write(&file, &want).unwrap(); }
+    assert!(std::fs::read_to_string(&file).unwrap_or_default() == want, "the web kit's names.ts is old: WRITE=1 cargo test");
+}
 #[test]
 fn names_for_other_languages() {
     assert_eq!(kotlin("Icon", &["package", "plus"]), "enum class Icon { `package`, plus }\n"); assert_eq!(typescript("Tone", &["a", "b"]), "export type Tone = 'a' | 'b';\n"); assert_eq!(typescript("Own", &[]), "export type Own = never;\n");
