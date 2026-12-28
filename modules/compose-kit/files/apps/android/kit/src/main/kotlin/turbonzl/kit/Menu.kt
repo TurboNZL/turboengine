@@ -58,6 +58,12 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
@@ -66,11 +72,16 @@ import com.kyant.backdrop.isRenderEffectSupported
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
-/** `group`: a line above it. `run` happens as the menu closes. */
-class MenuItem(val label: String, val bad: Boolean = false, val on: Boolean = false, val group: Boolean = false, val icon: Int? = null, val run: () -> Unit)
+/**
+ * `group`: a line above it. `run` happens as the menu closes. With `switch` or `count` the menu stays open, and new lines come from [MenuSpec.live]. With `under` those
+ * take the menu's place, and a line leads back.
+ */
+class MenuItem(val label: String, val bad: Boolean = false, val on: Boolean = false, val group: Boolean = false, val icon: Int? = null, val switch: Boolean? = null, val count: MenuCount? = null, val under: List<MenuItem> = emptyList(), val run: () -> Unit)
+/** A number with less and more; one that is null is at its end. */
+class MenuCount(val text: String, val lessName: String, val moreName: String, val less: (() -> Unit)?, val more: (() -> Unit)?)
 
-/** `from`: what was pressed, in the window (a point for a held finger). `face`: what lies on the button, drawn again on the glass while it fades into the menu; `glassy`: the button is glass of its own. */
-class MenuSpec(val from: Rect, val items: List<MenuItem>, val title: String = "", val key: String = "", val glassy: Boolean = false, val face: (@Composable () -> Unit)? = null)
+/** `from`: what was pressed, in the window (a point for a held finger). `face`: what lies on the button, drawn again on the glass while it fades into the menu; `glassy`: the button is glass of its own. `live`: the lines as they are now, for a menu that stays open while something in it changes. */
+class MenuSpec(val from: Rect, val items: List<MenuItem>, val title: String = "", val key: String = "", val glassy: Boolean = false, val face: (@Composable () -> Unit)? = null, val live: (() -> List<MenuItem>)? = null)
 
 /** `worn`: the key of the menu whose glass now lies over its button; the button hides its own meanwhile. */
 class Menus { var open by mutableStateOf<MenuSpec?>(null); var worn by mutableStateOf("") }
@@ -97,7 +108,8 @@ fun MenuHost(menus: Menus, behind: LayerBackdrop) {
     val keyboard = WindowInsets.ime.getBottom(density)
     LaunchedEffect(spec) { if (spec != null) shown = spec }
     val now = shown ?: return
-    BackHandler(spec != null) { menus.open = null }
+    var inside by remember(now) { mutableStateOf<String?>(null) }; val all = now.live?.invoke() ?: now.items; val group = all.firstOrNull { it.under.isNotEmpty() && it.label == inside }; val items = group?.under ?: all
+    BackHandler(spec != null) { if (group != null) inside = null else menus.open = null }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         if (spec != null) Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null) { menus.open = null })
         val d = density.density
@@ -115,11 +127,15 @@ fun MenuHost(menus: Menus, behind: LayerBackdrop) {
         val y = (if (down) now.from.bottom + gap else now.from.top - gap - size.height).coerceIn(top, maxOf(top, end - size.height))
         val panel = Rect(x, y, x + wide, y + size.height)
         val ends: () -> Unit = { shown = null }
-        val held = remember(now) { Held() }
+        val held = remember(now, group == null) { Held() }; val first = if (group != null) 1 else 0
         val rows: @Composable (Modifier, (Int) -> Float) -> Unit = { m, arrived ->
             Column(Modifier.offset { IntOffset(x.roundToInt(), y.roundToInt()) }.width(236.dp).heightIn(max = with(density) { most.toDp() }).onSizeChanged { size = it }.then(m).pointerInput(Unit) { awaitEachGesture { awaitFirstDown() } }.verticalScroll(rememberScrollState()).padding(if (look.glass) 7.dp else if (look.expressive) 8.dp else 4.dp), verticalArrangement = Arrangement.spacedBy(if (look.expressive) 2.dp else 0.dp)) {
                 if (now.title.isNotEmpty()) Text(now.title, Modifier.graphicsLayer { alpha = arrived(0) }.padding(horizontal = 12.dp, vertical = 8.dp), style = MaterialTheme.typography.labelMedium, color = LocalPalette.current.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                now.items.forEachIndexed { i, item -> MenuRow(menus, item, now, Joined(held, i, now.items.size) { now.items[it].on }) { arrived(i) } }
+                key(inside) {
+                    val back = LocalWords.current.back
+                    if (group != null) MenuRow(MenuItem(group.label, icon = R.drawable.kit_arrow_left) {}, now, Joined(held, 0, items.size + 1), "$back, ${group.label}", { inside = null }) { arrived(0) }
+                    items.forEachIndexed { i, item -> MenuRow(item, now, Joined(held, i + first, items.size + first) { items.getOrNull(it - first)?.on == true }, null, { if (item.under.isNotEmpty()) inside = item.label else { if (item.switch == null) menus.open = null; item.run() } }) { arrived(i + first) } }
+                }
             }
         }
         if (look.glass) GlassMenu(menus, now, spec != null, panel.takeIf { size != IntSize.Zero }, Rect(0f, 0f, w, constraints.maxHeight.toFloat()), behind, ends, rows) else PlainMenu(now, spec != null, panel, ends, rows)
@@ -194,7 +210,7 @@ private fun PlainMenu(now: MenuSpec, open: Boolean, panel: Rect, ends: () -> Uni
 }
 
 @Composable
-private fun MenuRow(menus: Menus, item: MenuItem, spec: MenuSpec, place: Joined, arrived: () -> Float) {
+private fun MenuRow(item: MenuItem, spec: MenuSpec, place: Joined, name: String?, press: () -> Unit, arrived: () -> Float) {
     val p = LocalPalette.current
     val look = LocalLook.current
     val expressive = look.expressive
@@ -207,9 +223,22 @@ private fun MenuRow(menus: Menus, item: MenuItem, spec: MenuSpec, place: Joined,
     val end by animateDpAsState(place.corner(place.i + 1, 22.dp, 16.dp), spring(dampingRatio = 0.6f, stiffness = 800f), label = "end")
     val shape = when { expressive -> RoundedCornerShape(top.coerceAtLeast(0.dp), top.coerceAtLeast(0.dp), end.coerceAtLeast(0.dp), end.coerceAtLeast(0.dp)); else -> RoundedCornerShape((look.menu - 7.dp).coerceAtLeast(0.dp)) }
     val fill = when { item.on && expressive -> p.ex.pc; item.on -> p.accent.copy(alpha = 0.22f); expressive -> p.ex.s2; else -> Color.Transparent }
-    Row(Modifier.fillMaxWidth().graphicsLayer { val g = pop.value; val a = arrived(); alpha = g.coerceIn(0f, 1f) * a; translationY = (1f - a) * 6.dp.toPx(); scaleX = 0.72f + 0.28f * g; scaleY = 0.72f + 0.28f * g }.held(place.held, place.i).squeeze(source, 0.97f).clip(shape).background(fill).clickable(source, LocalIndication.current, role = Role.Button) { menus.open = null; item.run() }.heightIn(min = 44.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().graphicsLayer { val g = pop.value; val a = arrived(); alpha = g.coerceIn(0f, 1f) * a; translationY = (1f - a) * 6.dp.toPx(); scaleX = 0.72f + 0.28f * g; scaleY = 0.72f + 0.28f * g }.held(place.held, place.i).squeeze(source, 0.97f).clip(shape).background(fill).then(if (item.count != null) Modifier else if (item.switch != null) Modifier.toggleable(item.switch, source, LocalIndication.current, role = Role.Switch) { press() } else Modifier.clickable(source, LocalIndication.current, role = Role.Button, onClick = press)).then(if (name != null) Modifier.semantics { contentDescription = name } else Modifier).heightIn(min = 44.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         if (item.icon != null) { Glyph(item.icon, null, Modifier.size(18.dp), if (item.bad) p.bad else p.fg); Spacer(Modifier.width(12.dp)) }
         Text(item.label, Modifier.weight(1f), color = if (item.bad) p.bad else if (item.on && expressive) p.ex.onPc else p.fg, fontSize = 15.sp, style = MaterialTheme.typography.bodyLarge)
         if (item.on) Icon(Icons.Filled.Check, null, Modifier.size(18.dp), tint = if (expressive) p.ex.onPc else p.accent)
+        if (item.under.isNotEmpty()) Glyph(R.drawable.kit_chevron_down, null, Modifier.size(18.dp).graphicsLayer { rotationZ = -90f }, p.muted)
+        item.switch?.let { MenuSwitch(it) }
+        item.count?.let { c -> Stepper(c.text, item.label, c.lessName, c.moreName, c.less, c.more, null, size = 32.dp, wide = 28.dp) }
+    }
+}
+
+/** Only shows how it stands; the whole line is what is pressed. */
+@Composable
+private fun MenuSwitch(on: Boolean) {
+    val p = LocalPalette.current; val round = LocalLook.current.id == "wired" || LocalLook.current.id == "groove"; val at by animateFloatAsState(if (on) 1f else 0f, spring(dampingRatio = 0.7f, stiffness = 700f), label = "switch")
+    Canvas(Modifier.size(38.dp, 22.dp)) {
+        val r = size.height / 2; val corner = CornerRadius(if (round) 3.dp.toPx() else r); drawRoundRect(p.fg.copy(alpha = 0.18f), cornerRadius = corner); drawRoundRect(p.accent, cornerRadius = corner, alpha = at.coerceIn(0f, 1f))
+        val x = r + (size.width - 2 * r) * at; val k = r - 3.dp.toPx(); if (round) drawRect(Color.White, Offset(x - k, r - k), Size(k * 2, k * 2)) else drawCircle(Color.White, k, Offset(x, r))
     }
 }

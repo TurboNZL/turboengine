@@ -2,6 +2,7 @@
 
 package turbonzl.kit.paint
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -56,19 +57,27 @@ fun Press(b: JSONObject, desk: Desk, modifier: Modifier = Modifier, before: () -
     val tone = Tone.valueOf(b.text("tone")); val k = LocalKitchen.current
     KButton(b.text("label"), if (b.optBoolean("wide")) modifier.fillMaxWidth() else modifier, strong = tone == Tone.strong, bad = tone == Tone.bad, enabled = b.optBoolean("enabled"), icon = k.icon(b.text("icon"))) { before(); b.act()?.let { desk.use(it, value) } }
 }
-private fun items(menu: JSONArray?, desk: Desk, k: Kitchen) = menu.objects().map { i -> MenuItem(i.text("label"), i.optBoolean("bad"), i.optBoolean("on"), i.optBoolean("group"), k.icon(i.text("icon"))) { i.act()?.let { desk.use(it) } } }
+private fun items(menu: JSONArray?, desk: Desk, k: Kitchen): List<MenuItem> = menu.objects().map { i ->
+    val a = i.optJSONObject("amount"); fun side(o: JSONObject, name: String) = o.act(name)?.let { x -> { desk.use(x) } }; val switch = if (i.has("switch")) i.optBoolean("switch") else null
+    MenuItem(i.text("label"), i.optBoolean("bad"), i.optBoolean("on"), i.optBoolean("group"), k.icon(i.text("icon")), switch, a?.let { MenuCount(listOf(it.text("text"), it.text("unit")).filter(String::isNotEmpty).joinToString(" "), k.words.less(it.text("of")), k.words.more(it.text("of")), side(it, "less"), side(it, "more")) }, items(i.optJSONArray("under"), desk, k)) { i.act()?.let { desk.use(it, switch?.not()) } }
+}
 
 /** A key with only its icon, or with a word beside it. With a menu it opens that. */
 @Composable
 fun KeyOf(o: JSONObject, desk: Desk, size: Dp = 40.dp, bare: Boolean = false) {
-    val k = LocalKitchen.current; val menus = LocalMenus.current; val spot = remember { Spot() }; val name = o.text("label"); val draw = k.icon(o.text("icon")) ?: return; val id = "key:$name"; val on = o.optBoolean("enabled"); val lit = o.optBoolean("on")
-    val menu = o.optJSONArray("menu"); val word = o.text("word"); val ink = if (o.optBoolean("bad") && !lit) LocalPalette.current.bad else null // red on the accent cannot be read
+    val k = LocalKitchen.current; val menus = LocalMenus.current; val spot = remember { Spot() }; val name = o.text("label"); val lit = o.optBoolean("on"); val draw = (if (lit) k.icon(o.text("icon") + "Filled") else null) ?: k.icon(o.text("icon")) ?: return; val id = "key:$name"; val on = o.optBoolean("enabled")
+    val menu = o.optJSONArray("menu"); val now by rememberUpdatedState(menu); val word = o.text("word"); val ink = if (o.optBoolean("bad") && !lit) LocalPalette.current.bad else null // red on the accent cannot be read
+    if (word.isNotEmpty() && bare) {
+        val source = remember { MutableInteractionSource() }; val c = if (lit) LocalPalette.current.accent else ink ?: LocalPalette.current.muted
+        Row(Modifier.spot(spot).graphicsLayer { alpha = if (on) 1f else 0.45f }.squeeze(source, 0.93f).clip(CircleShape).clickable(source, LocalIndication.current, on, role = Role.Button) { if (menu != null) menus.open = MenuSpec(spot.rect, items(menu, desk, k), name) { items(now, desk, k) } else o.act()?.let { desk.use(it) } }.semantics { contentDescription = "$name $word" }.heightIn(min = size).padding(horizontal = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { Glyph(draw, null, Modifier.size(17.dp), c); Text(word, Modifier.clearAndSetSemantics { }, color = c, style = MaterialTheme.typography.labelMedium, maxLines = 1) }
+        return
+    }
     if (word.isNotEmpty()) {
-        Box(Modifier.spot(spot).graphicsLayer { alpha = if (on) 1f else 0.45f }.semantics { contentDescription = "$name $word"; if (!on) disabled() }) { Chip(word, lit, leading = { if (ink != null) Glyph(draw, null, Modifier.size(17.dp), ink) else Glyph(draw, null, Modifier.size(17.dp)) }) { if (on) { if (menu != null) menus.open = MenuSpec(spot.rect, items(menu, desk, k), name) else o.act()?.let { desk.use(it) } } } }
+        Box(Modifier.spot(spot).graphicsLayer { alpha = if (on) 1f else 0.45f }.semantics { contentDescription = "$name $word"; if (!on) disabled() }) { Chip(word, lit, leading = { if (ink != null) Glyph(draw, null, Modifier.size(17.dp), ink) else Glyph(draw, null, Modifier.size(17.dp)) }) { if (on) { if (menu != null) menus.open = MenuSpec(spot.rect, items(menu, desk, k), name) { items(now, desk, k) } else o.act()?.let { desk.use(it) } } } }
         return
     }
     IconKey(draw, name, Modifier.spot(spot).then(if (menu != null) Modifier.lent(id) else Modifier), size, lit, bare, ink = ink, enabled = on) {
-        if (menu != null) menus.open = MenuSpec(spot.rect, items(menu, desk, k), key = id, glassy = !bare, face = { Glyph(draw, null, Modifier.size(size * 0.46f)) }) else o.act()?.let { desk.use(it) }
+        if (menu != null) menus.open = MenuSpec(spot.rect, items(menu, desk, k), key = id, glassy = !bare, face = { Glyph(draw, null, Modifier.size(size * 0.46f)) }) { items(now, desk, k) } else o.act()?.let { desk.use(it) }
     }
 }
 @Composable
@@ -106,14 +115,14 @@ private fun Filled(share: Double, high: Dp, faint: Boolean = true) { val p = Loc
 @Composable
 private fun held(menu: JSONArray?, title: String, desk: Desk): Pair<Modifier, (() -> Unit)?> {
     val menus = LocalMenus.current; val k = LocalKitchen.current; val haptic = LocalHapticFeedback.current; val finger = remember { Finger() }; val corner = remember { arrayOf(Offset.Zero) }; val drop = with(LocalDensity.current) { 21.dp.toPx() }
-    if (menu == null) return Modifier to null
-    return Modifier.onGloballyPositioned { corner[0] = it.positionInRoot() }.follow(finger) to { haptic.performHapticFeedback(HapticFeedbackType.LongPress); menus.open = MenuSpec(Rect(corner[0] + finger.at, drop), items(menu, desk, k), title) }
+    val now by rememberUpdatedState(menu); if (menu == null) return Modifier to null
+    return Modifier.onGloballyPositioned { corner[0] = it.positionInRoot() }.follow(finger) to { haptic.performHapticFeedback(HapticFeedbackType.LongPress); menus.open = MenuSpec(Rect(corner[0] + finger.at, drop), items(menu, desk, k), title) { items(now, desk, k) } }
 }
 
 @Composable
 private fun Dots(menu: JSONArray, title: String, desk: Desk) {
-    val k = LocalKitchen.current; val menus = LocalMenus.current; val spot = remember { Spot() }; val id = "dots:$title"; val icon = turbonzl.kit.R.drawable.kit_ellipsis_vertical
-    IconKey(icon, k.words.change(title), Modifier.spot(spot).lent(id), 40.dp, bare = true) { menus.open = MenuSpec(spot.rect, items(menu, desk, k), key = id, face = { Glyph(icon, null, Modifier.size(18.dp)) }) }
+    val k = LocalKitchen.current; val menus = LocalMenus.current; val spot = remember { Spot() }; val now by rememberUpdatedState(menu); val id = "dots:$title"; val icon = turbonzl.kit.R.drawable.kit_ellipsis_vertical
+    IconKey(icon, k.words.change(title), Modifier.spot(spot).lent(id), 40.dp, bare = true) { menus.open = MenuSpec(spot.rect, items(menu, desk, k), key = id, face = { Glyph(icon, null, Modifier.size(18.dp)) }) { items(now, desk, k) } }
 }
 
 // ---------- the one row ----------
@@ -160,10 +169,58 @@ fun LineRow(l: JSONObject, desk: Desk, edge: Edge?) {
 private fun TileOf(o: JSONObject, desk: Desk, wide: Float = 4 / 3f) {
     val shape = RoundedCornerShape(LocalLook.current.card); val source = remember { MutableInteractionSource() }; val act = o.act(); val (where, hold) = held(o.optJSONArray("menu"), o.text("title"), desk); val more = LocalKitchen.current.words.menu
     Column(Modifier.fillMaxWidth().then(where).squeeze(source, 0.97f).card(shape).clip(shape).then(if (act != null || hold != null) Modifier.combinedClickable(source, LocalIndication.current, onLongClickLabel = if (hold != null) more else null, onLongClick = hold) { act?.let { desk.use(it) } } else Modifier)) {
-        o.optJSONObject("picture")?.let { PictureOf(it, if (it.optBoolean("round")) Modifier.padding(12.dp).widthIn(max = 200.dp).fillMaxWidth().aspectRatio(1f).align(Alignment.CenterHorizontally) else Modifier.fillMaxWidth().aspectRatio(wide), RoundedCornerShape(0.dp)) }
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) { Text(o.text("title"), style = MaterialTheme.typography.titleSmall, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis); Text(o.text("note"), style = MaterialTheme.typography.bodySmall, color = LocalPalette.current.muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        o.optJSONObject("picture")?.let { Box(if (it.optBoolean("round")) Modifier.padding(12.dp).widthIn(max = 200.dp).fillMaxWidth().aspectRatio(1f).align(Alignment.CenterHorizontally) else Modifier.fillMaxWidth().aspectRatio(wide)) {
+            PictureOf(it, Modifier.fillMaxSize(), RoundedCornerShape(0.dp)); val badge = o.text("badge")
+            if (badge.isNotEmpty()) Text(badge, Modifier.align(Alignment.BottomEnd).padding(6.dp).clip(RoundedCornerShape(minOf(LocalLook.current.control, 6.dp))).background(if (o.text("mark") == MarkKind.none.name) Color.Black.copy(alpha = 0.78f) else colour(o.text("mark"))!!).padding(horizontal = 6.dp, vertical = 2.dp), color = if (o.text("mark") == MarkKind.none.name) Color.White else Color.Black, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+            if (o.has("share")) Box(Modifier.align(Alignment.BottomCenter)) { Filled(o.optDouble("share"), 4.dp) }
+        } }
+        Row(Modifier.padding(start = 12.dp, end = if (o.has("menu")) 2.dp else 12.dp, top = 10.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            o.optJSONObject("by")?.let { ByOf(it, desk, 34.dp) }
+            Column(Modifier.weight(1f)) { Text(o.text("title"), style = MaterialTheme.typography.titleSmall, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis); Text(o.text("note"), style = MaterialTheme.typography.bodySmall, color = LocalPalette.current.muted, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+            o.optJSONArray("menu")?.let { Dots(it, o.text("title"), desk) }
+        }
     }
 }
+
+/** Whose it is: a picture that can be pressed by itself. */
+@Composable
+private fun ByOf(o: JSONObject, desk: Desk, size: Dp) { val name = o.text("label"); PictureOf(o.getJSONObject("picture"), Modifier.size(size).clip(CircleShape).clickable(role = Role.Button) { o.act()?.let { desk.use(it) } }.semantics { contentDescription = name }, RoundedCornerShape(size)) }
+@Composable
+private fun SignOf(o: JSONObject) { val k = LocalKitchen.current; val icon = k.icon(o.text("icon")) ?: return; val ink = colour(o.text("mark")) ?: LocalPalette.current.muted; val shown = o.optBoolean("shown")
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { Glyph(icon, if (shown) null else o.text("label"), Modifier.size(13.dp), ink); if (shown) Small(o.text("label")) } }
+
+@Composable
+private fun RemarkOf(o: JSONObject, desk: Desk) {
+    val p = LocalPalette.current; val t = MaterialTheme.typography; val by = o.optJSONObject("by"); val (where, hold) = held(o.optJSONArray("menu"), o.text("name"), desk); val more = LocalKitchen.current.words.menu
+    Row(Modifier.fillMaxWidth().padding(start = if (o.optBoolean("inset")) 46.dp else 0.dp).then(where).then(if (hold != null) Modifier.combinedClickable(null, null, onLongClickLabel = more, onLongClick = hold) { } else Modifier), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (by != null) ByOf(by, desk, 36.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            o.optJSONObject("above")?.let { SignOf(it) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { Text(o.text("name"), Modifier.weight(1f, fill = false), style = t.labelLarge, fontWeight = FontWeight.SemiBold, color = if (o.optBoolean("strong")) p.accent else p.fg, maxLines = 1, overflow = TextOverflow.Ellipsis); Small(o.text("note")) }
+            Text(spans(o.optJSONArray("spans"), desk), style = t.bodyMedium)
+            val keys = o.optJSONArray("keys").objects(); val signs = o.optJSONArray("signs").objects()
+            if (keys.isNotEmpty() || signs.isNotEmpty()) Row(Modifier.offset(x = (-9).dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) { for (x in keys) KeyOf(x, desk, 36.dp, bare = true); for (x in signs) SignOf(x) }
+            o.optJSONObject("fold")?.let { f -> val open = if (f.has("open")) f.optBoolean("open") else null; val turn by animateFloatAsState(if (open == true) 180f else 0f, label = "turn")
+                Row(Modifier.offset(x = (-8).dp).clip(CircleShape).clickable(role = Role.Button) { f.act()?.let { desk.use(it) } }.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (open != null) Glyph(turbonzl.kit.R.drawable.kit_chevron_down, null, Modifier.size(14.dp).graphicsLayer { rotationZ = turn }, p.accent); Text(f.text("label"), color = p.accent, style = t.labelMedium, fontWeight = FontWeight.SemiBold)
+                } }
+        }
+    }
+}
+
+/** Whether there is more than fits is only known once it is laid out. */
+@Composable
+private fun ProseOf(o: JSONObject, desk: Desk) {
+    val lines = o.optInt("lines"); val k = LocalKitchen.current.words; var open by remember { mutableStateOf(false) }; var cut by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().animateContentSize()) {
+        Text(spans(o.optJSONArray("spans"), desk), style = MaterialTheme.typography.bodyMedium, maxLines = if (lines > 0 && !open) lines else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis, onTextLayout = { if (!open) cut = it.hasVisualOverflow })
+        if (cut || open) Text(if (open) k.showLess else k.showMore, Modifier.offset(x = (-8).dp).clip(CircleShape).clickable(role = Role.Button) { open = !open }.padding(horizontal = 8.dp, vertical = 6.dp), color = LocalPalette.current.accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+    }
+}
+@Composable
+private fun spans(all: JSONArray?, desk: Desk): AnnotatedString { val p = LocalPalette.current; return buildAnnotatedString { for (x in all.objects()) { val go = x.act(); val strong = if (x.optBoolean("bold")) FontWeight.Bold else FontWeight.SemiBold
+    if (go != null) withLink(LinkAnnotation.Clickable(x.text("text"), TextLinkStyles(SpanStyle(color = p.accent, fontWeight = strong, textDecoration = TextDecoration.Underline))) { desk.use(go) }) { append(x.text("text")) }
+    else if (x.optBoolean("bold")) withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(x.text("text")) } else append(x.text("text")) } } }
 
 // ---------- the parts ----------
 /** Parts under each other. Rows that follow each other stand together, without the room between other parts. */
@@ -205,6 +262,8 @@ fun ColumnScope.PartOf(p: JSONObject, desk: Desk) {
                 repeat(across - row.size) { Spacer(Modifier.weight(1f)) }
             } } }
         PartKind.step -> StepOf(p, desk)
+        PartKind.prose -> ProseOf(p, desk)
+        PartKind.remark -> RemarkOf(p, desk)
         PartKind.map -> MapOf(p, desk)
         PartKind.numbers -> { val all = p.optJSONArray("numbers").objects()
             if (!p.optBoolean("tiles")) Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) { for (n in all) NumberOf(n) }
@@ -287,9 +346,7 @@ internal fun Typed(f: JSONObject, desk: Desk, live: JSONObject? = null, left: JS
 private fun StepOf(s: JSONObject, desk: Desk) {
     val p = LocalPalette.current; val say = LocalKitchen.current.words; val act = s.act(); val done = s.optBoolean("done"); val now = s.optBoolean("now"); val shape = RoundedCornerShape(LocalLook.current.card); val nth = "${s.optInt("number")}"
     val style = if (act != null) MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Normal) else MaterialTheme.typography.bodyLarge
-    val body = buildAnnotatedString { for (x in s.optJSONArray("spans").objects()) { val go = x.act(); val strong = if (x.optBoolean("bold")) FontWeight.Bold else FontWeight.SemiBold
-        if (go != null) withLink(LinkAnnotation.Clickable(go.optJSONObject("of")?.text("says")?.ifEmpty { null } ?: x.text("text"), TextLinkStyles(SpanStyle(color = p.accent, fontWeight = strong, textDecoration = TextDecoration.Underline))) { desk.use(go) }) { append(x.text("text")) }
-        else if (x.optBoolean("bold")) withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(x.text("text")) } else append(x.text("text")) } }
+    val body = spans(s.optJSONArray("spans"), desk)
     val box = if (act == null) Modifier else Modifier.card(shape).clip(shape).then(if (now) Modifier.border(2.dp, p.accent, shape) else Modifier).clickable { desk.use(act) }.padding(16.dp)
     Row(Modifier.fillMaxWidth().then(box), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Box(Modifier.padding(top = 1.dp).size(if (act != null) 34.dp else 26.dp).clip(CircleShape).background(if (done) p.good else p.accent), contentAlignment = Alignment.Center) { if (done) Glyph(turbonzl.kit.R.drawable.kit_check, say.stepFinished(nth), Modifier.size(18.dp), p.bg) else Text(nth, color = p.accentInk, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold) }

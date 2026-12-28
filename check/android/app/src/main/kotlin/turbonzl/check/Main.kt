@@ -20,7 +20,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.node.RootForTest
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import org.json.JSONObject
@@ -52,6 +55,7 @@ class Main : ComponentActivity() {
                     for (o in list) {
                         val name = o.getString("name"); Log.i("kitcheck", "${look.id}: $name"); shown = o.getJSONObject("window").put("key", name); said = if (name == "empty") all.getJSONObject("said") else null
                         frames(12); delay(700); frames(2); shoot(File(out, "${name.replace(' ', '-')}.${look.id}.jpg"))
+                        if (name in SCROLLED) for (c in listOf(0, 1, 2)) { clock = c; for (n in nodes()) n.config.getOrNull(SemanticsActions.ScrollBy)?.action?.let { a -> if ((n.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.maxValue?.invoke() ?: 0f) > 0f) a(0f, if (c == 0) 330f else 0f) }; frames(4); delay(900); shoot(File(out, "${name.replace(' ', '-')}-scrolled$c.${look.id}.jpg")) }
                         if (look.id == "jam") File(out, "${name.replace(' ', '-')}.txt").writeText(heard(nodes()))
                     }
                 }
@@ -59,12 +63,13 @@ class Main : ComponentActivity() {
                 for (o in list) {
                     val name = o.getString("name"); Log.i("kitcheck", "using $name"); said = if (name == "empty") seen.wrap(all.getJSONObject("said"), "say") as JSONObject else null
                     var i = 0
+                    if (name.startsWith("join")) { shown = seen.wrap(o.getJSONObject("window").put("key", name), "window") as JSONObject; turn++; delay(5000); onBackPressedDispatcher.onBackPressed(); frames(4) } // success goes on by itself; a failure is put away
                     while (true) {
                         shown = seen.wrap(o.getJSONObject("window").put("key", name), "window") as JSONObject; turn++; frames(4)
                         val now = nodes(); val todo = now.flatMap { deeds(it) }; if (i >= todo.size) break
                         todo[i++](); frames(3); var old = now.map { it.id }.toSet()
-                        // a menu, a question or a sheet that came up: everything on it as well
-                        repeat(3) { val new = nodes().filter { it.id !in old }; old = old + new.map { it.id }; for (n in new) for (d in deeds(n)) if (n.layoutInfo.isAttached) { d(); frames(1) } }
+                        // a menu, a question or a sheet that came up: everything on it as well, each as it is by then (a button may only work once something is typed)
+                        repeat(4) { frames(6); val new = nodes().map { it.id }.filter { it !in old }; old = old + new; for (id in new) { var k = 0; while (true) { val n = nodes().firstOrNull { it.id == id } ?: break; val d = deeds(n).getOrNull(k++) ?: break; d(); frames(2) } } }
                     }
                 }
                 File(out, "ignored.txt").writeText(seen.ignored().joinToString("\n")); for (x in seen.ignored()) Log.i("kitcheck", "ignored: $x")
@@ -72,6 +77,7 @@ class Main : ComponentActivity() {
             }
         }
     }
+    private val SCROLLED = setOf("more fields", "more tiles")
     private fun nodes(): List<SemanticsNode> {
         fun roots(v: View): List<RootForTest> = (v as? RootForTest)?.let { listOf(it) } ?: (v as? ViewGroup)?.let { g -> (0 until g.childCount).flatMap { roots(g.getChildAt(it)) } }.orEmpty()
         fun all(n: SemanticsNode): List<SemanticsNode> = listOf(n) + n.children.flatMap { all(it) }

@@ -6,14 +6,20 @@ use serde_json::json;
 fn act_() -> Act { Act { act: "press".into(), of: json!({ "id": 1 }), ask: None } }
 fn asked() -> Act { Act { ask: Some(ask()), ..act_() } }
 fn ask() -> Ask { Ask { title: "Delete it?".into(), text: "It cannot be brought back.".into(), yes: "Delete".into(), no: "Keep it".into(), bad: true, icon: Some(Icon::Trash2), field: Some(Input { id: "sure".into(), label: "Type its name".into(), text: "Milk".into(), lines: 1, kind: Typing::Words }) } }
-fn menu() -> Vec<MenuItem> { vec![MenuItem { label: "Chosen".into(), act: act_(), icon: Some(Icon::Check), on: true, bad: false, group: false }, MenuItem { label: "Delete".into(), act: asked(), icon: Some(Icon::Trash2), on: false, bad: true, group: true }] }
+fn menu() -> Vec<MenuItem> {
+    let one = |label: &str| MenuItem { label: label.into(), act: act_(), icon: Some(Icon::Check), on: false, bad: false, group: false, switch: None, amount: None, under: vec![] };
+    vec![MenuItem { on: true, ..one("Chosen") }, MenuItem { switch: Some(true), ..one("Shuffle") }, MenuItem { amount: Some(Amount { less: None, set: None, ..amount() }), ..one("Memories") }, MenuItem { under: vec![one("Play next"), one("Play last")], ..one("Queue") }, MenuItem { icon: Some(Icon::Trash2), act: asked(), bad: true, group: true, ..one("Delete") }]
+}
+fn by() -> By { By { picture: picture(), label: "Go to Anna".into(), act: act_() } }
+fn sign(shown: bool) -> Sign { Sign { icon: Icon::Check, label: "Pinned".into(), mark: Mark::Bad, shown } }
+fn spans() -> Vec<Span> { vec![Span { text: "Rest it for ".into(), bold: false, act: None }, Span { text: "10 minutes".into(), bold: true, act: Some(act_()) }] }
 fn button_() -> Button { Button { label: "Go on".into(), tone: Tone::Strong, wide: true, enabled: true, icon: Some(Icon::Plus), act: act_() } }
 fn key_() -> Key { Key { icon: Icon::Check, label: "Done".into(), word: "3".into(), on: true, enabled: true, bad: true, act: Some(act_()), menu: vec![], name: "Done" } }
 fn menu_key_() -> Key { Key { act: None, menu: menu(), word: String::new(), on: false, bad: false, name: "More", ..key_() } }
 fn amount() -> Amount { Amount { text: "2".into(), unit: "kg".into(), of: "Flour".into(), less: Some(act_()), more: Some(act_()), set: Some(act_()) } }
 fn picture() -> Picture { Picture { url: "https://example.org/a.jpg".into(), name: "Anna".into(), icon: Some(Icon::Plus), round: true } }
 fn line() -> Line { Line { id: "line".into(), rank: "1".into(), picture: Some(picture()), icon: Some(Icon::Check), lead: "2 kg".into(), title: "Flour".into(), note: "White".into(), share: Some(0.6), badge: "New".into(), value: "2 left".into(), mark: Mark::Good, guess: true, dim: true, ticked: Some(true), long: true, act: Some(act_()), amount: Some(amount()), buttons: vec![button_()], keys: vec![key_(), menu_key_()], menu: menu() } }
-fn tile() -> Tile { Tile { id: "tile".into(), title: "Pancakes".into(), note: "20 minutes".into(), picture: picture(), act: Some(act_()), menu: menu() } }
+fn tile() -> Tile { Tile { id: "tile".into(), title: "Pancakes".into(), note: "20 minutes".into(), picture: picture(), badge: "12:04".into(), mark: Mark::Bad, share: Some(0.4), by: Some(by()), act: Some(act_()), menu: menu() } }
 fn choices_() -> Vec<Choice> { ["Red", "Green", "Blue"].map(|c| Choice { id: c.to_lowercase(), label: c.into(), group: "Colours".into() }).into() }
 fn sample() -> (String, String, Vec<(String, String)>, Vec<String>) { ("Search".into(), "Add".into(), vec![("Milk".into(), "2".into())], vec!["Edit".into(), "Delete".into()]) }
 
@@ -35,7 +41,9 @@ pub fn full(kind: &str) -> Part {
         "picture" => Part::Picture(picture()),
         "shelf" => Part::Shelf { items: vec![tile(), Tile { id: "other".into(), ..tile() }] },
         "links" => Part::Links { links: vec![Link { title: "History".into(), note: "120 things".into(), icon: Icon::Check, act: act_() }] },
-        "step" => Part::Step { number: 2, spans: vec![Span { text: "Rest it for ".into(), bold: false, act: None }, Span { text: "10 minutes".into(), bold: true, act: Some(act_()) }], done: true, now: true, act: Some(act_()) },
+        "step" => Part::Step { number: 2, spans: spans(), done: true, now: true, act: Some(act_()) },
+        "prose" => Part::Prose { spans: (0..12).flat_map(|_| spans()).collect(), lines: 3 },
+        "remark" => Remark { id: "remark".into(), by: by(), name: "Anna".into(), strong: true, note: "2 days ago".into(), above: Some(sign(true)), spans: spans(), keys: vec![key_(), menu_key_()], signs: vec![sign(false)], fold: Some(Fold { label: "3 replies".into(), open: Some(true), act: act_() }), inset: true, menu: menu() }.into(),
         "map" => Part::Map { boxes: vec![Solid { x: 1.0, y: 1.0, z: 0.5, w: 2.0, d: 1.0, h: 2.0, colour: "#5588cc".into(), tag: "1".into(), label: "Bread".into(), note: "2 things".into(), on: true, faint: true, act: Some(act_()) }], path: vec![(0.0, 0.0), (3.0, 2.0)], label: "Map of the shop".into(), front: true },
         "numbers" => Part::Numbers { numbers: vec![Number { big: "12".into(), small: "this week".into() }, Number { big: "3 h".into(), small: "today".into() }], tiles: true },
         "bars" => Part::Bars { bars: vec![Bar { label: "Mon".into(), said: "Monday: 3".into(), value: 3.0, line: Some(1.0) }, Bar { label: "Tue".into(), said: "Tuesday: 5".into(), value: 5.0, line: Some(2.0) }], most: 1, scales: vec![Scale { name: "Things".into(), most: "5".into() }, Scale { name: "Hours".into(), most: "2 h".into() }] },
@@ -68,6 +76,8 @@ fn others() -> Vec<Section> {
         section("fields", "Fields", Set::Card, Typing::ALL.iter().map(|k| field(&format!("{k:?}"), &format!("{k:?}"), "", *k)).chain([area("area", "More words", "One\nTwo", 4), Part::Field { field: input("saved", "With a key", "As it was", Typing::Words), save: Some(button("Save", act_())), live: None, left: None }]).collect()),
         section("ends", "At its end", Set::Bare, vec![Part::Number { label: String::new(), note: String::new(), amount: Amount { text: "0".into(), of: "Flour".into(), more: Some(act_()), ..Amount::default() } }, Part::Slider { label: "All the way".into(), said: String::new(), value: 1.0, min: 0.0, max: 1.0, steps: None, act: act_() }, Part::Meter { label: "Not begun".into(), note: "0 of 5".into(), share: 0.0 }, switch("Off", false, act_())]),
         section("steps", "Steps", Set::Card, vec![Part::Step { number: 1, spans: vec![Span { text: "Mix ".into(), ..Span::default() }, Span { text: "flour".into(), bold: true, act: None }], done: false, now: false, act: None }]),
+        section("remarks", "Remarks", Set::Bare, [(true, Some(false)), (false, None)].into_iter().enumerate().map(|(i, (first, open))| Remark { id: format!("r{i}"), by: By { picture: Picture { name: "Bo".into(), round: true, ..Picture::default() }, label: "Go to Bo".into(), act: act_() }, name: "Bo".into(), strong: false, note: "now".into(), above: None, spans: vec![Span { text: long.into(), ..Span::default() }], keys: vec![Key { word: "12".into(), ..key(Icon::Plus, "Like", act_()) }], signs: vec![], fold: Some(Fold { label: "3 replies".into(), open, act: act_() }), inset: !first, menu: vec![] }.into()).collect()),
+        section("prose", "", Set::Card, vec![Part::Prose { spans: vec![Span { text: "All of it".into(), ..Span::default() }], lines: 0 }]),
         section("map", "From a corner", Set::Card, vec![Part::Map { boxes: vec![Solid { w: 2.0, d: 1.0, h: 2.0, colour: "#5588cc".into(), label: "Fridge".into(), ..Solid::default() }], path: vec![], label: "My kitchen".into(), front: false }]),
         section("captions", "Captions", Set::Card, Lettering::ALL.iter().flat_map(|f| Edge::ALL.iter().map(move |e| Part::TextSample { text: format!("{f:?}, {e:?}"), size: 100.0, font: *f, edge: *e, colour: "#ffffff".into(), back: "#000000".into(), strength: 0.0 })).collect()),
         section("tiles", "Tiles", Set::Grid, (0..5).map(|i| Tile { id: format!("tile {i}"), title: if i == 2 { long.into() } else { format!("Thing {i}") }, act: Some(act_()), ..Tile::default() }.into()).collect()),
@@ -82,7 +92,7 @@ fn window(screen: Screen) -> Window {
 fn page(sections: Vec<Section>) -> Screen {
     Screen {
         title: "Example".into(), join: None, back: Some(act_()), full: false, find: Some(Find { hint: "Search".into(), clear: "Clear".into(), text: "mi".into(), turn: 1, live: act_(), enter: act_() }),
-        by_title: vec![key_()], tools: vec![menu_key_(), Key { enabled: false, ..key_() }], places: Some(Places { all: choices_(), at: "red".into(), go: act_() }), top: vec![quiet("On every place")],
+        by_title: vec![key_()], tools: vec![menu_key_(), Key { enabled: false, ..key_() }], places: Some(Places { all: options([("red", "Red"), ("green", "Green"), ("blue", "Blue")]), at: "red".into(), go: act_() }), top: vec![quiet("On every place")],
         sections, more: Some(act_()), foot: vec![button("Back", act_()).when(false).part(), text(Tone::Quiet, "Step 1 of 7"), button("Next", act_()).strong().part()], sheet: None, asking: None, look: "parts line".into(),
     }
 }

@@ -143,9 +143,10 @@ pub struct Button { pub label: String, pub tone: Tone, #[serde(skip_serializing_
 /// A button with only an icon. With a `menu` it opens that. `on`: the icon is filled in. `word`: written beside the icon. `name`: what a layout knows it by.
 #[derive(Clone, Debug, Serialize)]
 pub struct Key { pub icon: Icon, pub label: String, #[serde(skip_serializing_if = "String::is_empty")] pub word: String, #[serde(skip_serializing_if = "is_false")] pub on: bool, pub enabled: bool, #[serde(skip_serializing_if = "is_false")] pub bad: bool, #[serde(skip_serializing_if = "Option::is_none")] pub act: Option<Act>, #[serde(skip_serializing_if = "Vec::is_empty")] pub menu: Vec<MenuItem>, #[serde(skip)] pub name: &'static str }
-/// `group`: a line above it.
+/// `group`: a line above it. With `switch` it can be on or off, with `amount` it counts: both leave the menu open, and the next description changes them where they
+/// are. With `under` it opens those in the menu's place, and a line leads back; its own `act` is not sent then.
 #[derive(Clone, Debug, Serialize)]
-pub struct MenuItem { pub label: String, pub act: Act, #[serde(skip_serializing_if = "Option::is_none")] pub icon: Option<Icon>, #[serde(skip_serializing_if = "is_false")] pub on: bool, #[serde(skip_serializing_if = "is_false")] pub bad: bool, #[serde(skip_serializing_if = "is_false")] pub group: bool }
+pub struct MenuItem { pub label: String, pub act: Act, #[serde(skip_serializing_if = "Option::is_none")] pub icon: Option<Icon>, #[serde(skip_serializing_if = "is_false")] pub on: bool, #[serde(skip_serializing_if = "is_false")] pub bad: bool, #[serde(skip_serializing_if = "is_false")] pub group: bool, #[serde(skip_serializing_if = "Option::is_none")] pub switch: Option<bool>, #[serde(skip_serializing_if = "Option::is_none")] pub amount: Option<Amount>, #[serde(skip_serializing_if = "Vec::is_empty")] pub under: Vec<MenuItem> }
 /// A number to change: less, more, or typed (`set` with the text). A side with no action is at its end. `of`: what it is a number of, for a screen reader.
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct Amount { pub text: String, #[serde(skip_serializing_if = "String::is_empty")] pub unit: String, pub of: String, #[serde(skip_serializing_if = "Option::is_none")] pub less: Option<Act>, #[serde(skip_serializing_if = "Option::is_none")] pub more: Option<Act>, #[serde(skip_serializing_if = "Option::is_none")] pub set: Option<Act> }
@@ -187,9 +188,22 @@ pub struct Line {
 /// `name` stands in for a picture that is not there (its first letter), or else `icon`.
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct Picture { pub url: String, #[serde(skip_serializing_if = "String::is_empty")] pub name: String, #[serde(skip_serializing_if = "Option::is_none")] pub icon: Option<Icon>, #[serde(skip_serializing_if = "is_false")] pub round: bool }
-/// Something with a picture, beside others like it.
+/// Something with a picture, beside others like it. `badge`: on the picture (a length, LIVE), in the colour of `mark`. `share`: a line along the picture's lower edge,
+/// filled this far. `by`: whose it is, with a picture and an action of its own.
 #[derive(Clone, Debug, Default, Serialize)]
-pub struct Tile { #[serde(skip_serializing_if = "String::is_empty")] pub id: String, pub title: String, #[serde(skip_serializing_if = "String::is_empty")] pub note: String, pub picture: Picture, #[serde(skip_serializing_if = "Option::is_none")] pub act: Option<Act>, #[serde(skip_serializing_if = "Vec::is_empty")] pub menu: Vec<MenuItem> }
+pub struct Tile { #[serde(skip_serializing_if = "String::is_empty")] pub id: String, pub title: String, #[serde(skip_serializing_if = "String::is_empty")] pub note: String, pub picture: Picture, #[serde(skip_serializing_if = "String::is_empty")] pub badge: String, pub mark: Mark, #[serde(skip_serializing_if = "Option::is_none")] pub share: Option<f64>, #[serde(skip_serializing_if = "Option::is_none")] pub by: Option<By>, #[serde(skip_serializing_if = "Option::is_none")] pub act: Option<Act>, #[serde(skip_serializing_if = "Vec::is_empty")] pub menu: Vec<MenuItem> }
+/// `label`: what pressing it does, for a screen reader.
+#[derive(Clone, Debug, Default, Serialize)]
+pub struct By { pub picture: Picture, pub label: String, pub act: Act }
+/// A small icon that says something: "Pinned". Without `shown` only a screen reader says the word.
+#[derive(Clone, Debug, Serialize)]
+pub struct Sign { pub icon: Icon, pub label: String, pub mark: Mark, #[serde(skip_serializing_if = "is_false")] pub shown: bool }
+/// What somebody said about something. `strong`: whose it is about. `above` and `signs`: over the name and behind the keys. `inset`: an answer to the one before.
+/// `fold`: the quiet line under it that opens its answers (`open`), or only fetches something (none).
+#[derive(Clone, Debug, Serialize)]
+pub struct Remark { pub id: String, pub by: By, pub name: String, #[serde(skip_serializing_if = "is_false")] pub strong: bool, #[serde(skip_serializing_if = "String::is_empty")] pub note: String, #[serde(skip_serializing_if = "Option::is_none")] pub above: Option<Sign>, pub spans: Vec<Span>, #[serde(skip_serializing_if = "Vec::is_empty")] pub keys: Vec<Key>, #[serde(skip_serializing_if = "Vec::is_empty")] pub signs: Vec<Sign>, #[serde(skip_serializing_if = "Option::is_none")] pub fold: Option<Fold>, #[serde(skip_serializing_if = "is_false")] pub inset: bool, #[serde(skip_serializing_if = "Vec::is_empty")] pub menu: Vec<MenuItem> }
+#[derive(Clone, Debug, Serialize)]
+pub struct Fold { pub label: String, #[serde(skip_serializing_if = "Option::is_none")] pub open: Option<bool>, pub act: Act }
 #[derive(Clone, Debug, Serialize)]
 pub struct Link { pub title: String, pub note: String, pub icon: Icon, pub act: Act }
 #[derive(Clone, Debug, Serialize)]
@@ -251,6 +265,9 @@ pub enum Part {
     Links { links: Vec<Link> },
     /// A step of a method. With an `act` somebody is working by it.
     Step { number: usize, spans: Vec<Span>, #[serde(skip_serializing_if = "is_false")] done: bool, #[serde(skip_serializing_if = "is_false")] now: bool, #[serde(skip_serializing_if = "Option::is_none")] act: Option<Act> },
+    /// Running text, with links and times to press. With `lines` it shows that many until somebody wants the rest; 0 shows all of it.
+    Prose { spans: Vec<Span>, lines: u32 },
+    Remark(Box<Remark>),
     /// Boxes on a floor, drawn in the order they are given; as large as fits. Tapping one sends its `act`. `path`: a line walked over the floor. Seen from a corner, or
     /// from the front, where every name has room.
     Map { boxes: Vec<Solid>, path: Vec<(f64, f64)>, label: String, #[serde(skip_serializing_if = "is_false")] front: bool },

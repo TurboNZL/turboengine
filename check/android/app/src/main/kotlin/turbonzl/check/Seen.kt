@@ -12,7 +12,8 @@ import org.json.JSONObject
  * A description that notes which of its fields the painter reads. A field that no example made it read is ignored by the painter, which nobody would notice. What this
  * does not find: a field that is read and then not drawn.
  */
-class Seen private constructor(from: JSONObject, private val kind: String, private val log: Log) : JSONObject() {
+class Seen private constructor(from: JSONObject, name: String, private val log: Log) : JSONObject() {
+    private val kind = SAME[name] ?: name
     init { for (k in from.keys()) { val v = from.get(k); super.put(k, if (k == "of") v else log.wrap(v, k)); if (!nothing(v)) log.there += "$kind.$k" } }
     override fun opt(name: String?): Any? { if (name != null) log.read += "$kind.$name"; return super.opt(name) }
     override fun get(name: String): Any { log.read += "$kind.$name"; return super.get(name) }
@@ -24,6 +25,8 @@ class Seen private constructor(from: JSONObject, private val kind: String, priva
     }
     companion object {
         private fun nothing(v: Any) = v == false || v == "" || v == NULL || (v as? JSONArray)?.length() == 0
+        /** The same thing under several names. */
+        private val SAME = mapOf("tools" to "key", "by_title" to "key", "keys" to "key", "foot" to "button", "buttons" to "button", "button" to "button", "save" to "button", "beside" to "button", "under" to "menu", "running" to "line", "items" to "tile")
         /** Fields that are not the painter's to read. */
         private val FINE = setOf(
             "window.again", // the app asks the core again
