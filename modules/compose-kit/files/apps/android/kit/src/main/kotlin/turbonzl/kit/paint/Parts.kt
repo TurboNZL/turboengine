@@ -58,7 +58,9 @@ fun Press(b: JSONObject, desk: Desk, modifier: Modifier = Modifier, before: () -
     KButton(b.text("label"), if (b.optBoolean("wide")) modifier.fillMaxWidth() else modifier, strong = tone == Tone.strong, bad = tone == Tone.bad, enabled = b.optBoolean("enabled"), icon = k.icon(b.text("icon"))) { before(); b.act()?.let { desk.use(it, value) } }
 }
 private fun items(menu: JSONArray?, desk: Desk, k: Kitchen): List<MenuItem> = menu.objects().map { i ->
-    val a = i.optJSONObject("amount"); fun side(o: JSONObject, name: String) = o.act(name)?.let { x -> { desk.use(x) } }; val switch = if (i.has("switch")) i.optBoolean("switch") else null
+    val a = i.optJSONObject("amount")
+    fun side(o: JSONObject, name: String): (() -> Unit)? { val x = o.act(name) ?: return null; return { desk.use(x) } }
+    val switch = if (i.has("switch")) i.optBoolean("switch") else null
     MenuItem(i.text("label"), i.optBoolean("bad"), i.optBoolean("on"), i.optBoolean("group"), k.icon(i.text("icon")), switch, a?.let { MenuCount(listOf(it.text("text"), it.text("unit")).filter(String::isNotEmpty).joinToString(" "), k.words.less(it.text("of")), k.words.more(it.text("of")), side(it, "less"), side(it, "more")) }, items(i.optJSONArray("under"), desk, k)) { i.act()?.let { desk.use(it, switch?.not()) } }
 }
 
