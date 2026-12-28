@@ -40,7 +40,7 @@ pub fn text(tone: Tone, t: impl Into<String>) -> Part { Part::Text { text: t.int
 pub fn quiet(t: impl Into<String>) -> Part { text(Tone::Quiet, t) }
 pub fn switch(label: &str, on: bool, a: Act) -> Part { Part::Switch { label: label.into(), note: String::new(), on, act: a } }
 pub fn input(id: &str, label: &str, now: impl Into<String>, kind: Typing) -> Input { Input { id: id.into(), label: label.into(), text: now.into(), lines: 1, kind } }
-impl From<Input> for Part { fn from(field: Input) -> Part { Part::Field { field, save: None, live: None } } }
+impl From<Input> for Part { fn from(field: Input) -> Part { Part::Field { field, save: None, live: None, left: None } } }
 pub fn field(id: &str, label: &str, now: impl Into<String>, kind: Typing) -> Part { input(id, label, now, kind).into() }
 pub fn area(id: &str, label: &str, now: impl Into<String>, lines: u32) -> Part { Input { lines, ..input(id, label, now, Typing::Words) }.into() }
 pub fn options<'a>(all: impl IntoIterator<Item = (&'a str, &'a str)>) -> Vec<Choice> { all.into_iter().map(|(i, l)| Choice { id: i.into(), label: l.into(), group: String::new() }).collect() }

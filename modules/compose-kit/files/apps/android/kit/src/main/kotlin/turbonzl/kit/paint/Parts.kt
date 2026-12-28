@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,7 +27,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.*
@@ -191,7 +194,7 @@ fun ColumnScope.PartOf(p: JSONObject, desk: Desk) {
             } }
         PartKind.number -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { if (p.text("label").isNotEmpty()) Column(Modifier.weight(1f)) { Text(p.text("label"), style = MaterialTheme.typography.bodyLarge); if (p.text("note").isNotEmpty()) Small(p.text("note")) }; AmountOf(p.getJSONObject("amount"), desk, 42.dp) }
         PartKind.buttons -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { for (b in p.optJSONArray("buttons").objects()) { val i = k.icon(b.text("icon")); if (i != null && b.text("tone") == Tone.plain.name && b.optBoolean("enabled") && !b.optBoolean("wide")) Chip(b.text("label"), false, leading = { Glyph(i, null, Modifier.size(16.dp)) }) { b.act()?.let { desk.use(it) } } else Press(b, desk) } }
-        PartKind.field -> { val f = p.getJSONObject("field"); val now = desk.fields[f.text("id")]?.trim(); Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { Typed(f, desk, p.act("live")); p.optJSONObject("save")?.let { b -> if (now != null && now != f.text("text")) Press(b, desk, value = now) } } }
+        PartKind.field -> { val f = p.getJSONObject("field"); val now = desk.fields[f.text("id")]?.trim(); Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { Typed(f, desk, p.act("live"), p.act("left")); p.optJSONObject("save")?.let { b -> if (now != null && now != f.text("text")) Press(b, desk, value = now) } } }
         PartKind.line -> LineRow(p, desk, null)
         PartKind.tile -> TileOf(p, desk)
         PartKind.picture -> PictureOf(p, if (p.optBoolean("round")) Modifier.align(Alignment.CenterHorizontally).size(160.dp) else Modifier.fillMaxWidth().aspectRatio(16 / 10f), RoundedCornerShape(LocalLook.current.card))
@@ -268,14 +271,15 @@ private fun SwatchOf(o: JSONObject, on: Boolean, choose: () -> Unit) {
 }
 
 @Composable
-internal fun Typed(f: JSONObject, desk: Desk, live: JSONObject? = null) {
-    val id = f.text("id"); val lines = f.optInt("lines", 1); val kind = Typing.valueOf(f.text("kind"))
-    KField(desk.fields[id] ?: f.text("text"), { desk.fields[id] = it; if (live != null) desk.use(live, it) }, f.text("label"), Modifier.fillMaxWidth().then(if (lines <= 1) Modifier else Modifier.heightIn(min = (30 + lines * 24).dp)), lines <= 1, if (kind == Typing.secret) PasswordVisualTransformation() else VisualTransformation.None,
+internal fun Typed(f: JSONObject, desk: Desk, live: JSONObject? = null, left: JSONObject? = null) {
+    val id = f.text("id"); val lines = f.optInt("lines", 1); val kind = Typing.valueOf(f.text("kind")); var here by remember { mutableStateOf(false) }; val focus = LocalFocusManager.current
+    fun leave() { val now = desk.fields[id]?.trim(); if (left != null && now != null && now != f.text("text")) desk.use(left, now) }
+    KField(desk.fields[id] ?: f.text("text"), { desk.fields[id] = it; if (live != null) desk.use(live, it) }, f.text("label"), Modifier.fillMaxWidth().onFocusChanged { if (here && !it.isFocused) leave(); here = it.isFocused }.then(if (lines <= 1) Modifier else Modifier.heightIn(min = (30 + lines * 24).dp)), lines <= 1, if (kind == Typing.secret && !here) PasswordVisualTransformation() else VisualTransformation.None,
         when (kind) {
             Typing.words, Typing.title -> KeyboardOptions(capitalization = if (kind == Typing.title) KeyboardCapitalization.Words else KeyboardCapitalization.Sentences)
             Typing.number -> KeyboardOptions(keyboardType = KeyboardType.Decimal); Typing.address -> KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false)
             Typing.secret -> KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false); Typing.code -> KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii)
-        })
+        }.let { if (left != null && lines <= 1) it.copy(imeAction = ImeAction.Done) else it }, if (left != null) KeyboardActions(onDone = { focus.clearFocus() }) else KeyboardActions.Default)
 }
 
 /** A step of a method. With an `act` somebody is working by it, so it is large and can be ticked. */

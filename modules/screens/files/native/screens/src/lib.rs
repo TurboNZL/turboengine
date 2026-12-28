@@ -240,8 +240,8 @@ pub enum Part {
     /// Without a label only the number stands there.
     Number { #[serde(skip_serializing_if = "String::is_empty")] label: String, #[serde(skip_serializing_if = "String::is_empty")] note: String, amount: Amount },
     Buttons { buttons: Vec<Button> },
-    /// Something to type. With `save`, a button by that name shows while the text differs from `text`; `live` is sent with every change.
-    Field { field: Input, #[serde(skip_serializing_if = "Option::is_none")] save: Option<Button>, #[serde(skip_serializing_if = "Option::is_none")] live: Option<Act> },
+    /// Something to type. With `save`, a button by that name shows while the text differs from `text`; `live` is sent with every change, `left` when it is left or Done is pressed and the text differs.
+    Field { field: Input, #[serde(skip_serializing_if = "Option::is_none")] save: Option<Button>, #[serde(skip_serializing_if = "Option::is_none")] live: Option<Act>, #[serde(skip_serializing_if = "Option::is_none")] left: Option<Act> },
     Line(Box<Line>),
     Tile(Box<Tile>),
     Picture(Picture),
