@@ -36,7 +36,7 @@ KitTheme(style = "liquid", palette = "purple", follow = true, palettes) {
 | `Goo.kt`, `Menu.kt` | menus: `menus.open = MenuSpec(spot.rect, items, ...)`. In Liquid Glass the button's own glass becomes the menu: it grows and flows into the menu's shape, what lay on it fades, nothing stays where it was, and closing is the same way back. `glassy = true` when the button is glass of its own; without it (a row's dots, a held finger) a drop swells there first. A tap where the button was closes the menu, and a phone set to show no motion gets none. `Modifier.spot(...)` remembers where a button is, `Modifier.lent(key)` hides it while the menu's glass wears its `face` |
 | `Layers.kt` | `Sheet` (with a `Grown` it pulls up into a screen of its own), `Ask`; the few words the kit says itself (`Words`, `LocalWords`) |
 | `Touch.kt` | what a press looks like: accent light from under the finger; `Held` and `Modifier.held` for joined buttons |
-| `Bars.kt` | `wash` (the light behind the page), `Dock` (`DockItem(icon, label, count)`: the count is a small badge outside the icon, with a gap around it), `SearchBar`, `Notice` |
+| `Bars.kt` | `wash` (the light behind the page), `underClock` (what scrolls is gone before it reaches the phone's clock; the ground runs on behind it, nothing is painted there), `Dock` (`DockItem(icon, label, count)`: the count is a small badge outside the icon, with a gap around it), `SearchBar`, `Notice` |
 | `Parts.kt` | `card`, `KButton` (with an `icon` if wanted; `big` for the one button of a screen), `Stepper` (less, a value, more), `Chip`, `KField`, `Section`, `Small`, `Loading`, `Level`, `Toggle`, `Confirm`, `AddButton` |
 | `Character.kt` | `Glyph`, `morph`, `Badge`, `enter`, `glassy` (glass for controls inside a page), `IconKey` (`on` with `filled`, `joined`, `enabled`), `Segments`, `Mark`, `Choices`, `OrderPill`, `Pick`, `Along`, `Blank` |
 | `Connect.kt` | the first screen: `ConnectPage` and the `Tour` of looks (see below) |
@@ -86,6 +86,7 @@ setContent { Frame(window, said, host) }          // window: the core's Window a
 ```
 - **`Frame`** is the page with its bar, its own buttons, what runs, the dock, the message, sheets, questions, menus and the first screen. `Page`, `Parts` and `LineRow` can be used alone, for an app that has a player over everything.
 - **What the app gives:** pictures for the names on its icon list, loading a photo from an address (an address may be the app's own kind, such as `app:package.name`), the look that is kept, and its `own` parts.
+- **Menus** can hold a switch and a counter, which leave the menu open and change in place (`MenuSpec.live`), and a group that opens in the menu's place.
 - **A steady id** keeps a part the same one from one description to the next, so that a switch slides and a row moves. `steady` makes it from the part's id, its field's id, or its kind with what it does. Give rows an `id`.
 - **A long press opens a row's menu;** the dots stand there too when nothing else stands at the row's end.
 - **`Names.kt` is written by the screens module's tests.** A part, tone or set the crate has and `Parts.kt` does not draw fails to compile.

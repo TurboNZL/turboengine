@@ -3,7 +3,6 @@
 // What frames an app: the wash of light behind it, the bar along the top, the pages along the bottom, and short messages.
 package turbonzl.kit
 
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.unit.sp
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.*
@@ -212,12 +211,9 @@ fun Notice(message: String?, behind: LayerBackdrop, act: String, onAct: (() -> U
 @Composable
 fun Modifier.underClock(): Modifier {
     val top = WindowInsets.statusBars.getTop(LocalDensity.current).toFloat()
-    if (clockTry == 0 || top <= 0f) return this
-    if (clockTry == 1) return drawWithContent { clipRect(top = top) { this@drawWithContent.drawContent() } }
+    if (top <= 0f) return this
     return graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
         drawContent(); val end = top + 14.dp.toPx()
         drawRect(Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, startY = top - 4.dp.toPx(), endY = end), size = Size(size.width, end), blendMode = BlendMode.DstIn)
     }
 }
-/** Only while the three ways are compared. */
-var clockTry by mutableIntStateOf(2)

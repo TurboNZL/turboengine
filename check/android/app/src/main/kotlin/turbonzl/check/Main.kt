@@ -50,17 +50,12 @@ class Main : ComponentActivity() {
             key(style, turn) { Frame(shown, said, host) }
             LaunchedEffect(Unit) {
                 suspend fun frames(n: Int) = repeat(n) { withFrameNanos { } }
-                intent.getStringExtra("hold")?.split(":")?.let { (name, look, c) -> // one page, scrolled, for a picture with the phone's own clock on it
-                    style = look; clockTry = c.toInt(); shown = list.first { it.getString("name") == name }.getJSONObject("window"); frames(30); delay(1500)
-                    for (n in nodes()) if ((n.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.maxValue?.invoke() ?: 0f) > 0f) n.config.getOrNull(SemanticsActions.ScrollBy)?.action?.invoke(0f, 520f)
-                    delay(1500); Log.i("kitcheck", "held"); return@LaunchedEffect
-                }
                 if (pictures) for (look in LOOKS) {
                     style = look.id
                     for (o in list) {
                         val name = o.getString("name"); Log.i("kitcheck", "${look.id}: $name"); shown = o.getJSONObject("window").put("key", name); said = if (name == "empty") all.getJSONObject("said") else null
                         frames(12); delay(700); frames(2); shoot(File(out, "${name.replace(' ', '-')}.${look.id}.jpg"))
-                        if (name in SCROLLED) for (c in listOf(0, 1, 2)) { clockTry = c; for (n in nodes()) n.config.getOrNull(SemanticsActions.ScrollBy)?.action?.let { a -> if ((n.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.maxValue?.invoke() ?: 0f) > 0f) a(0f, if (c == 0) 520f else 0f) }; frames(4); delay(900); shoot(File(out, "${name.replace(' ', '-')}-scrolled$c.${look.id}.jpg")) }
+                        if (name in SCROLLED) { for (n in nodes()) if ((n.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.maxValue?.invoke() ?: 0f) > 0f) n.config.getOrNull(SemanticsActions.ScrollBy)?.action?.invoke(0f, 520f); frames(4); delay(900); shoot(File(out, "${name.replace(' ', '-')}-scrolled.${look.id}.jpg")) }
                         if (look.id == "jam") File(out, "${name.replace(' ', '-')}.txt").writeText(heard(nodes()))
                     }
                 }
@@ -78,7 +73,7 @@ class Main : ComponentActivity() {
                         repeat(4) {
                             frames(6); val new = nodes().map { it.id }.filter { it !in old }.toSet(); old = old + new; fun mine() = nodes().filter { it.id in new }
                             for (n in mine()) if (n.config.getOrNull(SemanticsActions.SetText) != null) deeds(n).firstOrNull()?.invoke()
-                            frames(4); for (n in mine().reversed()) for (d in deeds(n)) if (n.layoutInfo.isAttached && !(slow && n.config.getOrNull(SemanticsProperties.Text) == null)) { d(); if (slow) frames(8) }
+                            frames(4); for (n in mine().reversed()) for (d in deeds(n)) if (n.layoutInfo.isAttached && !(slow && n.config.getOrNull(SemanticsProperties.Text) == null && n.config.getOrNull(SemanticsProperties.ContentDescription) == null)) { d(); if (slow) frames(8) }
                         }
                     }
                 }
