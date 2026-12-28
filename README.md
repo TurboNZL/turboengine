@@ -18,6 +18,7 @@ Server apps follow [`docs/SERVER_APPS.md`](docs/SERVER_APPS.md), and each one ta
 |---|---|---|---|
 | [`android-shell`](modules/android-shell/MODULE.md) | yes | A native Kotlin app hosting the web client from http://localhost, with a JS bridge, a Media3 player (notification, Android Auto), and an optional Termux-hosted server. |  |
 | [`appearance`](modules/appearance/MODULE.md) | no | How an app starts the turbothemes engine, owns its layouts, shows the picker (colour theme, UI style, layout, wallpaper) and the theme-update card. |  |
+| [`appstream`](modules/appstream/MODULE.md) | yes | An AppStream file in every Linux .deb, from the app's own data, so that KDE Discover lists the app as installed; with a check for the finished package. |  |
 | [`backup-bundle`](modules/backup-bundle/MODULE.md) | yes | One JSON file in a zip with a format name and version, refused when newer, idempotent by id, with a dry run, tag looks that only fill gaps and the pictures the data refers to. |  |
 | [`cloudflare-access`](modules/cloudflare-access/MODULE.md) | yes | A server behind Cloudflare Access wants two headers on every request; this makes web, desktop and Android send them, including for <audio>, <img> and event streams that cannot. |  |
 | [`custom-emoji`](modules/custom-emoji/MODULE.md) | yes | Import any picture (even 4k): the browser shrinks it to a 96 px PNG, the server keeps it and serves it with a year-long cache header; an emoji picker that focuses its search and manages them. |  |
