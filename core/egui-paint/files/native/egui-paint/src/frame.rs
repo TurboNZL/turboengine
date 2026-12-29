@@ -3,7 +3,7 @@
 use crate::{Painter, icons};
 use egui::{Align2, Id, Order, Rect, Sense, Ui, UiBuilder, Vec2, pos2, vec2};
 use serde_json::{Value, json};
-use turbo_egui::{dock, glass, icons as ic, kit::{self, Glass, see, white}};
+use turbo_egui::{dock, icons as ic, kit::{self, Glass, see, white}};
 use turbo_screens::{Ask, Part, Screen, Window};
 
 const EDGE: f32 = 12.0;
@@ -15,55 +15,60 @@ fn layer<R>(ctx: &egui::Context, id: &str, order: Order, r: Rect, f: impl FnOnce
     egui::Area::new(Id::unique(id)).order(order).fixed_pos(r.min).constrain(false).fade_in(false).show(ctx, |ui| { ui.set_clip_rect(ctx.content_rect()); ui.allocate_rect(r, Sense::hover()); f(ui) }).inner
 }
 
-pub(crate) fn draw(me: &mut Painter, ui: &mut Ui, w: &Window) -> Glass {
+/// Where the pages are drawn. `rect`: the page and what belongs to it; sheets, questions and menus lie over the whole window. `reserved`: what the app keeps at the
+/// bottom of `rect` for bars of its own. `docked`: the painter's dock is wanted.
+pub(crate) struct Place { pub rect: Rect, pub reserved: f32, pub docked: bool }
+
+/// The menu's layer, on top of whatever else is in front.
+pub(crate) fn menu_layer() -> egui::LayerId { egui::LayerId::new(Order::Foreground, Id::unique("painter menu")) }
+
+pub(crate) fn draw(me: &mut Painter, ui: &mut Ui, w: &Window, place: Place, glass: &mut Glass) {
     let ctx = ui.ctx().clone();
-    let mut glass = Glass::default();
     let all = ctx.content_rect();
+    let Place { rect, reserved, .. } = place;
     // the menu's layer is made first, so that it lies over the dock's
-    if ctx.cumulative_frame_nr() == 0 { egui::Area::new(Id::unique("menu")).order(Order::Foreground).interactable(false).show(&ctx, |_| {}); }
+    if ctx.cumulative_frame_nr() == 0 { egui::Area::new(Id::unique("painter menu")).order(Order::Foreground).interactable(false).show(&ctx, |_| {}); }
     let s = &w.screen;
+    if let Some(ms) = w.again { ctx.request_repaint_after(std::time::Duration::from_millis(ms as u64)); }
     // the first screen stands instead of the rest
     if let Some(j) = &s.join {
-        me.join(ui, &mut glass, j);
-        glass::mark(&ctx, Order::Background);
-        if let Some((ask, core)) = me.desk.waiting.as_ref().and_then(|(a, _)| a.ask.clone()).map(|a| (a, false)).or_else(|| s.asking.as_ref().map(|a| (a.ask.clone(), true))) { me.question(&ctx, &mut glass, &ask, core.then_some(s)); }
-        me.said(&ctx, &mut glass, all, all.bottom() - EDGE);
-        glass::mark(&ctx, Order::Middle);
-        me.menus(&ctx, &mut glass);
-        glass::mark(&ctx, Order::Foreground);
-        glass::mark(&ctx, Order::Tooltip);
-        return glass;
+        let mut under = ui.new_child(UiBuilder::new().max_rect(rect));
+        under.set_clip_rect(rect);
+        me.join(&mut under, glass, j, rect);
+        if let Some((ask, core)) = me.desk.waiting.as_ref().and_then(|(a, _)| a.ask.clone()).map(|a| (a, false)).or_else(|| s.asking.as_ref().map(|a| (a.ask.clone(), true))) { me.question(&ctx, glass, &ask, core.then_some(s)); }
+        me.said(&ctx, glass, rect, rect.bottom() - reserved - EDGE);
+        me.menus(&ctx, glass);
+        return;
     }
     let asked: Option<(Ask, bool)> = me.desk.waiting.as_ref().and_then(|(a, _)| a.ask.clone()).map(|a| (a, false)).or_else(|| s.asking.as_ref().map(|a| (a.ask.clone(), true)));
     let over = asked.is_some() || s.sheet.is_some() || me.desk.picking.is_some();
 
     // ---- the bar, and under it the page
-    let wide = (all.width() - EDGE * 2.0).min(WIDE);
-    let left = all.center().x - wide / 2.0;
-    let top = me.bar(ui, s, Rect::from_min_size(pos2(left, all.top() + EDGE), vec2(wide, 50.0)));
+    let wide = (rect.width() - EDGE * 2.0).min(WIDE);
+    let left = rect.center().x - wide / 2.0;
+    let top = me.bar(ui, s, Rect::from_min_size(pos2(left, rect.top() + EDGE), vec2(wide, 50.0)));
 
     // what stays at the bottom, from the dock up
-    let docked = !w.tabs.is_empty() && !s.full;
+    let docked = place.docked && !w.tabs.is_empty() && !s.full;
     let dock_high = if docked { dock::HIGH + EDGE } else { 0.0 };
     let foot_high = if s.foot.is_empty() { 0.0 } else { 62.0 + 8.0 };
     let run_high = if w.running.is_empty() { 0.0 } else { w.running.len() as f32 * 52.0 + 8.0 };
-    let low = dock_high + foot_high + run_high;
+    let low = reserved + dock_high + foot_high + run_high;
 
-    let view = Rect::from_min_max(pos2(all.left(), top), all.max);
+    let view = Rect::from_min_max(pos2(rect.left(), top), rect.max);
     let mut under = ui.new_child(UiBuilder::new().max_rect(view));
     under.set_clip_rect(view);
     let look = (s.look != me.look).then(|| s.look.clone());
     me.look = s.look.clone();
     egui::ScrollArea::vertical().id_salt(("page", &w.key)).auto_shrink(false).show(&mut under, |ui| {
         let origin = ui.cursor().min.y;
-        let end = me.page(ui, &mut glass, s, Rect::from_min_size(pos2(left, origin + 6.0), vec2(wide, 0.0)), wide > TWO, look.as_deref());
-        ui.allocate_rect(Rect::from_min_max(pos2(all.left(), origin), pos2(all.right(), end + low + EDGE)), Sense::hover());
+        let end = me.page(ui, glass, s, Rect::from_min_size(pos2(left, origin + 6.0), vec2(wide, 0.0)), wide > TWO, look.as_deref());
+        ui.allocate_rect(Rect::from_min_max(pos2(rect.left(), origin), pos2(rect.right(), end + low + EDGE)), Sense::hover());
         // the end is in sight: there is more
         if let Some(more) = &s.more && end - ui.clip_rect().bottom() < 200.0 { let id = Id::unique(("more", &w.key)); let n = s.sections.iter().map(|x| x.parts.len()).sum::<usize>(); if ui.data_mut(|d| { let was = d.get_temp::<usize>(id); d.insert_temp(id, n); was != Some(n) }) { me.desk.use_(more, Value::Null); } }
     });
     // under a sheet or a question the page is dimmed and hears nothing
     if over { ui.painter().rect_filled(all, 0.0, egui::Color32::from_black_alpha(130)); }
-    glass::mark(&ctx, Order::Background);
 
     // ---- what lies on glass
     if !over {
@@ -72,37 +77,32 @@ pub(crate) fn draw(me: &mut Painter, ui: &mut Ui, w: &Window) -> Glass {
             let tabs: Vec<dock::Tab> = tabs.iter().map(|(icon, label, count)| dock::Tab { icon, label, count }).collect();
             let r = Rect::from_center_size(pos2(all.center().x, all.bottom() - EDGE - dock::HIGH / 2.0), vec2((all.width() - EDGE * 2.0).min(130.0 * tabs.len() as f32), dock::HIGH));
             let at = w.tabs.iter().position(|t| t.id == w.tab).unwrap_or(0);
-            if let Some(i) = layer(&ctx, "dock", Order::Middle, r, |ui| me.dock.draw(ui, &me.k, &mut glass, r, at, &tabs)) && let Some(t) = w.tabs.get(i) {
+            if let Some(i) = layer(&ctx, "painter dock", Order::Middle, r, |ui| me.dock.draw(ui, &me.k, glass, r, at, &tabs)) && let Some(t) = w.tabs.get(i) {
                 me.desk.out.push(crate::Sent { act: "tab".into(), of: Value::Null, value: json!(t.id), fields: Default::default() });
             }
         }
-        let wide = (all.width() - EDGE * 2.0).min(620.0);
-        let mut bottom = all.bottom() - EDGE - dock_high;
+        let wide = (rect.width() - EDGE * 2.0).min(620.0);
+        let mut bottom = rect.bottom() - reserved - EDGE - dock_high;
         if !s.foot.is_empty() {
-            let r = Rect::from_min_size(pos2(all.center().x - wide / 2.0, bottom - 62.0), vec2(wide, 62.0));
+            let r = Rect::from_min_size(pos2(rect.center().x - wide / 2.0, bottom - 62.0), vec2(wide, 62.0));
             glass.bar(&me.k, r, 31.0);
-            layer(&ctx, "foot", Order::Middle, r, |ui| me.foot(ui, &s.foot, r.shrink(9.0)));
+            layer(&ctx, "painter foot", Order::Middle, r, |ui| me.foot(ui, &s.foot, r.shrink(9.0)));
             bottom -= foot_high;
         }
         if !w.running.is_empty() {
-            let r = Rect::from_min_size(pos2(all.center().x - wide / 2.0, bottom - (run_high - 8.0)), vec2(wide, run_high - 8.0));
+            let r = Rect::from_min_size(pos2(rect.center().x - wide / 2.0, bottom - (run_high - 8.0)), vec2(wide, run_high - 8.0));
             glass.bar(&me.k, r, 24.0);
-            layer(&ctx, "running", Order::Middle, r, |ui| { let mut y = r.top(); for l in &w.running { let id = Id::unique(("running", &l.id)); y += me.line(ui, id, l, Rect::from_min_size(pos2(r.left() + 6.0, y), vec2(r.width() - 8.0, 0.0)), None); } });
+            layer(&ctx, "painter running", Order::Middle, r, |ui| { let mut y = r.top(); for l in &w.running { let id = Id::unique(("running", &l.id)); y += me.line(ui, id, l, Rect::from_min_size(pos2(r.left() + 6.0, y), vec2(r.width() - 8.0, 0.0)), None); } });
         }
-        me.said(&ctx, &mut glass, all, all.bottom() - low - EDGE * 1.5);
+        me.said(&ctx, glass, rect, rect.bottom() - low - EDGE * 1.5);
     }
-    if me.desk.picking.is_some() && asked.is_none() { me.pick_over(&ctx, &mut glass); }
+    if me.desk.picking.is_some() && asked.is_none() { me.pick_over(&ctx, glass); }
     else if let Some(sheet) = &s.sheet && asked.is_none() {
         if me.sheet != sheet.key { me.sheet = sheet.key.clone(); for p in &sheet.parts { if let Part::Field { field, .. } = p { me.desk.fields.remove(&field.id); } } }
-        me.sheet_over(&ctx, &mut glass, sheet);
+        me.sheet_over(&ctx, glass, sheet);
     } else if s.sheet.is_none() { me.sheet.clear(); }
-    if let Some((ask, core)) = &asked { me.question(&ctx, &mut glass, ask, core.then_some(s)); }
-    glass::mark(&ctx, Order::Middle);
-    me.menus(&ctx, &mut glass);
-    glass::mark(&ctx, Order::Foreground);
-    glass::mark(&ctx, Order::Tooltip);
-    if let Some(ms) = w.again { ctx.request_repaint_after(std::time::Duration::from_millis(ms as u64)); }
-    glass
+    if let Some((ask, core)) = &asked { me.question(&ctx, glass, ask, core.then_some(s)); }
+    me.menus(&ctx, glass);
 }
 
 impl Painter {
@@ -122,7 +122,7 @@ impl Painter {
             let held = self.find.get_or_insert((f.turn, f.text.clone()));
             if held.0 != f.turn { *held = (f.turn, f.text.clone()); }
             let mut text = held.1.clone();
-            let id = Id::unique("find");
+            let id = Id::unique("painter find");
             kit::fill(ui.painter(), room, 100.0, see(k.p.raised, 0.5));
             kit::rim(ui.painter(), room, 100.0, 1.0, |_| white(0.16));
             ic::draw(ui.painter(), ic::SEARCH, Rect::from_center_size(pos2(room.left() + 22.0, room.center().y), Vec2::splat(17.0)), k.p.muted);
@@ -132,7 +132,7 @@ impl Painter {
             if q.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) { self.desk.use_(&f.enter, Value::Null); }
         } else if !s.title.is_empty() {
             kit::card(ui.painter(), &k, room, 100.0);
-            kit::select(ui, Id::unique("title"), pos2(room.left() + 18.0, room.center().y), Align2::LEFT_CENTER, &s.title, 16.0, 650.0, k.p.fg, room.width() - 36.0);
+            kit::select(ui, Id::unique("painter title"), pos2(room.left() + 18.0, room.center().y), Align2::LEFT_CENTER, &s.title, 16.0, 650.0, k.p.fg, room.width() - 36.0);
         }
         r.bottom() + 6.0
     }
@@ -145,7 +145,7 @@ impl Painter {
         if s.back.is_none() && (!s.title.is_empty() || !s.by_title.is_empty() || !tools.is_empty()) {
             let mut end = r.right();
             for key in s.by_title.iter().chain(tools).rev() { end = self.key(ui, Id::unique(("by title", &key.label)), key, end, y + 24.0, 44.0, false) - 8.0; }
-            kit::select(ui, Id::unique("title"), pos2(r.left() + 4.0, y + 24.0), Align2::LEFT_CENTER, &s.title, k.l.title, k.l.title_weight, k.p.fg, end - r.left() - 8.0);
+            kit::select(ui, Id::unique("painter title"), pos2(r.left() + 4.0, y + 24.0), Align2::LEFT_CENTER, &s.title, k.l.title, k.l.title_weight, k.p.fg, end - r.left() - 8.0);
             y += 56.0;
         }
         if let Some(places) = &s.places {
@@ -163,7 +163,7 @@ impl Painter {
             });
             y += 48.0;
         }
-        if !s.top.is_empty() { y += 4.0; y += self.parts(ui, glass, Id::unique("top"), &s.top, Rect::from_min_size(pos2(r.left(), y), vec2(r.width(), 0.0)), 10.0) + 6.0; }
+        if !s.top.is_empty() { y += 4.0; y += self.parts(ui, glass, Id::unique("painter top"), &s.top, Rect::from_min_size(pos2(r.left(), y), vec2(r.width(), 0.0)), 10.0) + 6.0; }
         // cards stand two beside each other where there is room
         let (mut beside, mut tallest) = (false, 0.0f32);
         for (i, x) in s.sections.iter().enumerate() {
@@ -205,11 +205,11 @@ impl Painter {
         let wide = (all.width() - EDGE * 2.0).min(460.0);
         let r = Rect::from_min_size(pos2(all.center().x - wide / 2.0, bottom - 56.0), vec2(wide, 56.0));
         glass.bar(&k, r, 28.0);
-        layer(ctx, "message", Order::Middle, r, |ui| {
+        layer(ctx, "painter message", Order::Middle, r, |ui| {
             let mut end = r.right() - 8.0;
             if let Some(undo) = &say.undo {
                 let b = Rect::from_min_size(pos2(end - 92.0, r.center().y - 20.0), vec2(92.0, 40.0));
-                if kit::button_in(ui, &k, b, Id::unique("undo"), &self.kitchen.words.undo, None, false, false, true).clicked() { self.desk.use_(undo, Value::Null); self.message = None; }
+                if kit::button_in(ui, &k, b, Id::unique("painter undo"), &self.kitchen.words.undo, None, false, false, true).clicked() { self.desk.use_(undo, Value::Null); self.message = None; }
                 end = b.left() - 8.0;
             }
             kit::text(ui.painter(), pos2(r.left() + 20.0, r.center().y), Align2::LEFT_CENTER, &say.text, 14.0, 500.0, k.p.fg, end - r.left() - 24.0);
@@ -224,7 +224,9 @@ impl Painter {
         let y = if at_bottom { all.bottom() - EDGE - was } else { all.center().y - was / 2.0 };
         let r = Rect::from_min_size(pos2(all.center().x - wide / 2.0, y), vec2(wide, was));
         glass.sheet(&self.k, r, 30.0, 1.0);
-        let high = layer(ctx, "pane", Order::Middle, all, |ui| {
+        // over the app's own layers, whichever of them was pressed last
+        ctx.move_to_top(egui::LayerId::new(Order::Middle, Id::unique("painter pane")));
+        let high = layer(ctx, "painter pane", Order::Middle, all, |ui| {
             ui.interact(all, id.with("under"), Sense::click_and_drag());
             let mut held = ui.new_child(UiBuilder::new().max_rect(r));
             held.set_clip_rect(r);
@@ -244,7 +246,7 @@ impl Painter {
         let id = Id::unique(("sheet", &s.key));
         self.pane(ctx, glass, id, 560.0, true, |me, ui, glass, r| {
             let mut end = r.right();
-            if kit::key(ui, &k, pos2(end - 18.0, r.top() + 18.0), 36.0, ic::CLOSE, &me.kitchen.words.close, false, false).clicked() || ui.input(|i| i.key_pressed(egui::Key::Escape)) { me.desk.use_(&s.close, Value::Null); }
+            if kit::key(ui, &k, pos2(end - 18.0, r.top() + 18.0), 36.0, ic::CLOSE, &me.kitchen.words.close, false, false).clicked() || ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) { me.desk.use_(&s.close, Value::Null); }
             end -= 44.0;
             if let Some(b) = &s.button { let w = me.button_wide(ui, b); me.button(ui, id.with("title button"), b, Rect::from_min_size(pos2(end - w, r.top()), vec2(w, 36.0))); end -= w + 8.0; }
             kit::select(ui, id.with("title"), pos2(r.left() + 4.0, r.top() + 18.0), Align2::LEFT_CENTER, &s.title, 20.0, 700.0, k.p.fg, end - r.left() - 8.0);
@@ -262,7 +264,7 @@ impl Painter {
         let id = Id::unique(("picking", &p.label));
         let mut shut = false;
         self.pane(ctx, glass, id, 420.0, true, |me, ui, _, r| {
-            if kit::key(ui, &k, pos2(r.right() - 18.0, r.top() + 18.0), 36.0, ic::CLOSE, &me.kitchen.words.close, false, false).clicked() || ui.input(|i| i.key_pressed(egui::Key::Escape)) { shut = true; }
+            if kit::key(ui, &k, pos2(r.right() - 18.0, r.top() + 18.0), 36.0, ic::CLOSE, &me.kitchen.words.close, false, false).clicked() || ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) { shut = true; }
             kit::text(ui.painter(), pos2(r.left() + 4.0, r.top() + 18.0), Align2::LEFT_CENTER, &p.label, 20.0, 700.0, k.p.fg, r.width() - 56.0);
             let mut y = r.top() + 42.0;
             let mut group = String::new();
@@ -296,7 +298,7 @@ impl Painter {
             y += 6.0;
             let each = (r.width() - 8.0) / 2.0;
             let no = if ask.no.is_empty() { me.kitchen.words.cancel.clone() } else { ask.no.clone() };
-            let said_no = kit::button_in(ui, &k, Rect::from_min_size(pos2(r.left(), y), vec2(each, 46.0)), id.with("no"), &no, None, false, false, true).clicked() || ui.input(|i| i.key_pressed(egui::Key::Escape));
+            let said_no = kit::button_in(ui, &k, Rect::from_min_size(pos2(r.left(), y), vec2(each, 46.0)), id.with("no"), &no, None, false, false, true).clicked() || ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
             let said_yes = kit::button_in(ui, &k, Rect::from_min_size(pos2(r.left() + each + 8.0, y), vec2(each, 46.0)), id.with("yes"), &ask.yes, None, !ask.bad, ask.bad, ready).clicked();
             if said_no || said_yes {
                 match core.and_then(|s| s.asking.as_ref()) {

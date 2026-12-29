@@ -10,12 +10,11 @@ use turbo_screens::{Input, Join, Step, Typing};
 const DONE: f64 = 1.5;
 
 impl Painter {
-    pub(crate) fn join(&mut self, ui: &mut Ui, glass: &mut Glass, j: &Join) {
-        let all = ui.ctx().content_rect();
+    pub(crate) fn join(&mut self, ui: &mut Ui, glass: &mut Glass, j: &Join, all: Rect) {
         egui::ScrollArea::vertical().id_salt("join").auto_shrink(false).show(ui, |ui| {
             let top = ui.cursor().min.y;
             let wide = (all.width() - 40.0).min(400.0);
-            let id = Id::unique("join");
+            let id = Id::unique("painter join");
             // in the middle of the window, by how high it came out
             let was = self.heights.get(&id).copied().unwrap_or(0.0);
             let from = top + ((all.height() - was) / 2.0).max(24.0);
@@ -42,7 +41,7 @@ impl Painter {
         let k = self.k.clone();
         let (x, w, c) = (r.left(), r.width(), r.center().x);
         let mut y = r.top();
-        if j.step != Step::Welcome && ui.input(|i| i.key_pressed(egui::Key::Escape)) { self.desk.use_(&j.back, Value::Null); }
+        if j.step != Step::Welcome && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) { self.desk.use_(&j.back, Value::Null); }
         // what the app is about, in a row
         let n = j.icons.len();
         for (i, icon) in j.icons.iter().enumerate() {

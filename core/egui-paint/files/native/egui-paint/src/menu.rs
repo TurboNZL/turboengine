@@ -46,10 +46,11 @@ impl Painter {
         if most > 0.0 && ctx.input(|i| i.pointer.hover_pos()).is_some_and(|p| m.goo.panel.contains(p)) { m.scroll -= ctx.input(|i| i.smooth_scroll_delta.y); }
         m.scroll = m.scroll.clamp(0.0, most);
         let scroll = m.scroll;
-        egui::Area::new(Id::unique("menu")).order(Order::Foreground).fixed_pos(all.min).constrain(false).fade_in(false).interactable(!m.goo.closing()).show(ctx, |ui| {
+        ctx.move_to_top(crate::frame::menu_layer());
+        egui::Area::new(Id::unique("painter menu")).order(Order::Foreground).fixed_pos(all.min).constrain(false).fade_in(false).interactable(!m.goo.closing()).show(ctx, |ui| {
             ui.set_clip_rect(all);
             let q = ui.allocate_rect(all, if m.goo.closing() { Sense::hover() } else { Sense::click() });
-            out = q.clicked() || q.secondary_clicked() || ui.input(|i| i.key_pressed(egui::Key::Escape));
+            out = q.clicked() || q.secondary_clicked() || ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
             if let Some(face) = m.face.filter(|_| m.goo.face() > 0.0) { ic::draw(ui.painter(), face, Rect::from_center_size(m.goo.home() + m.goo.along(), egui::Vec2::splat(m.goo.size() * 0.46)), see(k.p.fg, m.goo.face())); }
             let p = m.goo.panel;
             let clip = m.goo.menu_rect().intersect(all);
@@ -58,7 +59,7 @@ impl Painter {
             let heard = |r: Rect| { let part = r.intersect(m.goo.menu_rect()); if part.is_positive() { part } else { Rect::NOTHING } };
             if let Some(title) = back {
                 let r = row_at(n);
-                let q = kit::press(ui, heard(r), Id::unique("menu back"), &self.kitchen.words.back);
+                let q = kit::press(ui, heard(r), Id::unique("painter menu back"), &self.kitchen.words.back);
                 let mut paint = ui.painter().with_clip_rect(clip);
                 paint.set_opacity(m.goo.row(n));
                 ic::draw(&paint, ic::LEFT, Rect::from_center_size(pos2(r.left() + 21.0, r.center().y), egui::Vec2::splat(18.0)), k.p.muted);
@@ -68,7 +69,7 @@ impl Painter {
             }
             for (i, it) in items.iter().enumerate() {
                 let r = row_at(n);
-                let id = Id::unique(("menu row", n));
+                let id = Id::unique(("painter menu row", n));
                 let q = kit::named(ui, heard(r), id, &it.label, it.switch, Sense::click());
                 let mut paint = ui.painter().with_clip_rect(clip);
                 paint.set_opacity(m.goo.row(n));

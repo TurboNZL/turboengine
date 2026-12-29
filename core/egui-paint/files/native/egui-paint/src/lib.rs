@@ -10,7 +10,7 @@ mod parts;
 
 use std::collections::{BTreeMap, HashMap};
 use serde_json::Value;
-use turbo_egui::{dock::Dock, kit::{self, Glass, Kit}};
+use turbo_egui::{dock::Dock, glass, kit::{self, Glass, Kit}};
 use turbo_screens::{Act, Choice, OwnPart, Say, Window, Words};
 
 /// What the painter cannot know by itself. `icon`: the app's drawing for a name of its list, where the kit has none. `photo`: the picture at an address, once it is
@@ -78,14 +78,36 @@ impl Painter {
         let k = Kit::new(palette);
         kit::fonts(ctx);
         k.dress(ctx);
+        Painter::inside(k, kitchen)
+    }
+    /// For an app that has set up egui's fonts and style itself, with the same kit. When its palette changes, set `k` anew.
+    pub fn inside(k: Kit, kitchen: Kitchen) -> Painter {
         Painter { k, kitchen, dock: Dock::default(), desk: Desk::default(), menu: None, key: String::new(), sheet: String::new(), heights: HashMap::new(), find: None, message: None, look: String::new(), picks: None }
     }
     /// A short message, said once; it goes by itself.
     pub fn say(&mut self, s: Say) { self.message = Some((s, -1.0)); }
-    /// One picture of this window. The glass goes to whoever draws (`turbo_egui::Page`); the rest to the core.
+    /// One picture of this window, which is all the painter's. The glass goes to whoever draws (`turbo_egui::Page`); the rest to the core.
     pub fn draw(&mut self, ui: &mut egui::Ui, w: &Window) -> (Glass, Vec<Sent>) {
+        let mut glass = Glass::default();
+        let ctx = ui.ctx().clone();
+        let rect = ctx.content_rect();
+        let sent = self.paint(ui, w, frame::Place { rect, reserved: 0.0, docked: true }, &mut glass);
+        for order in [egui::Order::Background, egui::Order::Middle, egui::Order::Foreground, egui::Order::Tooltip] { glass::mark(&ctx, order); }
+        (glass, sent)
+    }
+    /// One picture of a described page inside an app's own window: the page, its bar, foot and what runs stand in `rect`, with `reserved` at its bottom left clear
+    /// for the app's bars. No dock: the app has its own (`Window::tabs` says what it would hold). Sheets, questions and menus lie over the whole window.
+    ///
+    /// The glass is added to the app's `glass`, and the app leaves the layer marks (`glass::mark`) after everything of a layer, its own and this. While `covers` is
+    /// true, leave your own bars out: their words would show through a sheet or a question, as the painter's dock would.
+    pub fn draw_in(&mut self, ui: &mut egui::Ui, rect: egui::Rect, reserved: f32, glass: &mut Glass, w: &Window) -> Vec<Sent> {
+        self.paint(ui, w, frame::Place { rect, reserved, docked: false }, glass)
+    }
+    /// A sheet, a question or a long choice lies over the page of this window.
+    pub fn covers(&self, w: &Window) -> bool { self.desk.waiting.is_some() || self.desk.picking.is_some() || w.screen.asking.is_some() || w.screen.sheet.is_some() }
+    fn paint(&mut self, ui: &mut egui::Ui, w: &Window, place: frame::Place, glass: &mut Glass) -> Vec<Sent> {
         if self.key != w.key { self.key = w.key.clone(); self.desk = Desk::default(); self.menu = None; self.find = None; self.look.clear(); self.picks = None; self.heights.clear(); }
-        let glass = frame::draw(self, ui, w);
-        (glass, std::mem::take(&mut self.desk.out))
+        frame::draw(self, ui, w, place, glass);
+        std::mem::take(&mut self.desk.out)
     }
 }

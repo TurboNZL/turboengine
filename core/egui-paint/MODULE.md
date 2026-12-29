@@ -11,6 +11,7 @@ Try it: `cargo run --release --example try` in `files/native/egui-paint`; `-- --
 1. Take the `screens`, `egui-kit` and `egui-paint` modules as neighbours (`native/screens`, `native/egui-kit`, `native/egui-paint`), with the app's `native/screens.json` for its icons.
 2. In the app's `turbo_egui::Page`: `let (glass, sent) = painter.draw(ui, &window); ` return the glass, hand each `Sent { act, of, value, fields }` to the core, then ask for another picture.
 3. `Kitchen`: the app's `words`; `icon` for names the kit has no drawing for; `photo` (load and keep pictures by address); `own` for the parts only this app draws; `camera` if a code can be scanned.
+An app with a window of its own (its own dock or player bar) uses `Painter::inside` and `draw_in(ui, rect, reserved, &mut glass, &window)` instead: the page stands in `rect` and leaves `reserved` at its bottom clear; no dock. The app leaves the glass marks after its own drawing and this, and leaves its own bars out while `covers(&window)` is true. The glass takes eight panes at most, the app's included.
 4. `turbo_egui::window::run` opens a window, or a canvas in a browser. `examples/try.rs` is a whole small app done this way.
 
 ## Not yet

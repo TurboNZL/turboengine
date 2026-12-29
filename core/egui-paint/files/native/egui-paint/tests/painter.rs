@@ -152,3 +152,45 @@ fn page(parts: Vec<Part>) -> Window {
     println!("one picture of 2000 rows: {:.2} ms", t.elapsed().as_secs_f64() * 1000.0 / 60.0);
     assert!(d.nodes.iter().any(|n| n.0 == "Song 0") && !d.nodes.iter().any(|n| n.0 == "Song 1500"));
 }
+
+/// An app with a window of its own: the page stands in the room it is given, without a dock, and leaves the app's bars their place.
+#[test] fn a_page_can_stand_inside_an_apps_window() {
+    let ctx = egui::Context::default();
+    ctx.enable_accesskit();
+    let mut painter = Painter::new(&ctx, "purple", Kitchen::new(Words::of("Test")));
+    let mut parts: Vec<Part> = (0..30).map(|i| button(format!("Button {i}"), act("go")).part()).collect();
+    parts.push(button("Forget", Act { act: "forget".into(), ..Act::default() }.sure("Forget it?", "", "Yes")).part());
+    let window = page(parts);
+    let rect = Rect::from_min_size(pos2(200.0, 0.0), vec2(600.0, 700.0));
+    let mut time = 0.0;
+    let mut frame = |painter: &mut Painter, events: Vec<Event>| {
+        time += 1.0 / 60.0;
+        let input = RawInput { time: Some(time), screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(800.0, 700.0))), events, focused: true, ..Default::default() };
+        let mut nodes = Vec::new();
+        let mut out = ctx.run_ui(input, |ui| { let mut glass = Default::default(); painter.draw_in(ui, rect, 100.0, &mut glass, &window); });
+        if let Some(t) = out.platform_output.accesskit_update.take() {
+            nodes = t.nodes.iter().filter_map(|(_, n)| { let b = n.bounds()?; Some((n.label()?.to_owned(), Rect::from_min_max(pos2(b.x0 as f32, b.y0 as f32), pos2(b.x1 as f32, b.y1 as f32)))) }).collect::<Vec<_>>();
+        }
+        out.drop_without_applying_deltas();
+        nodes
+    };
+    let mut nodes = Vec::new();
+    for _ in 0..10 { nodes = frame(&mut painter, vec![]); }
+    let find = |nodes: &[(String, Rect)], name: &str| nodes.iter().find(|n| n.0 == name).map(|n| n.1);
+    assert!(find(&nodes, "Two").is_none() && find(&nodes, "One").is_none(), "no dock of the painter's");
+    assert!(find(&nodes, "Button 0").is_some_and(|r| r.left() >= 200.0 && r.right() <= 800.0));
+    // scrolled to the end, the last button stands clear of what the app keeps at the bottom
+    let scroll = Event::MouseWheel { unit: egui::MouseWheelUnit::Point, delta: vec2(0.0, -5000.0), phase: egui::TouchPhase::Move, source: egui::MouseWheelSource::Wheel, modifiers: Default::default() };
+    frame(&mut painter, vec![Event::PointerMoved(pos2(500.0, 300.0))]);
+    frame(&mut painter, vec![scroll]);
+    for _ in 0..90 { nodes = frame(&mut painter, vec![]); }
+    let last = find(&nodes, "Forget").expect("the last button");
+    assert!(last.bottom() <= 600.0 && last.bottom() > 500.0, "{last:?}");
+    assert!(!painter.covers(&window));
+    let button = |pressed| Event::PointerButton { pos: last.center(), button: PointerButton::Primary, pressed, modifiers: Default::default() };
+    frame(&mut painter, vec![Event::PointerMoved(last.center())]);
+    frame(&mut painter, vec![button(true)]);
+    frame(&mut painter, vec![button(false)]);
+    for _ in 0..30 { nodes = frame(&mut painter, vec![]); }
+    assert!(painter.covers(&window) && find(&nodes, "Yes").is_some(), "the question lies over the window");
+}
