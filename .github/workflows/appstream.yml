@@ -2,7 +2,7 @@
 name: AppStream
 on:
   push:
-    paths: ['modules/appstream/**', 'check/discover/**', '.github/workflows/appstream.yml']
+    paths: ['optional-modules/appstream/**', 'check/discover/**', '.github/workflows/appstream.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,7 +12,7 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - run: node --test modules/appstream/files/scripts/appstream.test.mjs
+      - run: node --test optional-modules/appstream/files/scripts/appstream.test.mjs
       - run: sudo apt-get update -q && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y appstream plasma-discover plasma-discover-backend-packagekit packagekit packagekit-tools breeze-icon-theme xvfb imagemagick >/dev/null || sudo DEBIAN_FRONTEND=noninteractive apt-get install -y appstream plasma-discover packagekit packagekit-tools breeze-icon-theme xvfb imagemagick >/dev/null
       - name: A real package
         env: { GH_TOKEN: '${{ github.token }}' }

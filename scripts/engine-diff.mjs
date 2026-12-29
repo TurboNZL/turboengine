@@ -21,14 +21,16 @@ const place = (f) => { if (pin.moved?.[f]) return pin.moved[f]; const d = Object
 const head = spawnSync('git', ['-C', engine, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim();
 console.log(`app ${app}\npinned to ${pin.engine?.repo ?? '?'} @ ${pin.engine?.ref ?? '?'}   (this engine checkout is ${head.slice(0, 7) || 'unknown'})\n`);
 
+const FOLDERS = ['core', 'optional-modules', 'leaving', 'modules'];
+const home = (name) => FOLDERS.map((f) => join(engine, f, name)).find((d) => existsSync(join(d, 'module.json')));
 const counts = { same: 0, changed: 0, missingInApp: 0 };
 for (const name of pin.modules ?? []) {
-  const mfile = join(engine, 'modules', name, 'module.json');
-  if (!existsSync(mfile)) { console.log(`${name}: not an engine module`); continue; }
-  const m = JSON.parse(readFileSync(mfile, 'utf8'));
+  const dir = home(name);
+  if (!dir) { console.log(`${name}: not an engine module`); continue; }
+  const m = JSON.parse(readFileSync(join(dir, 'module.json'), 'utf8'));
   console.log(`== ${name}: ${m.title}`);
   for (const f of m.files) {
-    const ours = join(app, place(f)), theirs = join(engine, 'modules', name, 'files', f);
+    const ours = join(app, place(f)), theirs = join(dir, 'files', f);
     if (!existsSync(ours)) { counts.missingInApp++; console.log(`  missing in app  ${f}`); continue; }
     if (readFileSync(ours).equals(readFileSync(theirs))) { counts.same++; console.log(`  same            ${f}`); continue; }
     counts.changed++; console.log(`  changed         ${f}`);
@@ -36,9 +38,9 @@ for (const name of pin.modules ?? []) {
   }
 }
 const pinned = new Set(pin.modules ?? []);
-const unpinned = readdirSync(join(engine, 'modules')).filter((n) => {
-  const f = join(engine, 'modules', n, 'module.json');
-  return existsSync(f) && JSON.parse(readFileSync(f, 'utf8')).optional === false && !pinned.has(n);
+const unpinned = FOLDERS.filter((d) => existsSync(join(engine, d))).flatMap((d) => readdirSync(join(engine, d))).filter((n) => {
+  const d = home(n), f = d && join(d, 'module.json');
+  return f && JSON.parse(readFileSync(f, 'utf8')).optional === false && !pinned.has(n);
 });
 if (unpinned.length) console.log(`\nMandatory engine modules this app does not pin: ${unpinned.join(', ')}\n(updaters and self-hosted-server depend on the kind of app; see CLAUDE.md "Mandatory sets". Say so in notes if it is on purpose.)`);
 console.log(`\n${counts.same} same, ${counts.changed} changed, ${counts.missingInApp} missing in the app`);

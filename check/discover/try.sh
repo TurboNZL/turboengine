@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # try.sh some.deb: puts the AppStream file into a real package, installs it, and looks for it in KDE Discover. Needs root and a machine that may be thrown away.
 set -euo pipefail
-s=$(dirname "$0")/../../modules/appstream/files/scripts/appstream.mjs; d=$(mktemp -d); mkdir -p shots
+s=$(dirname "$0")/../../optional-modules/appstream/files/scripts/appstream.mjs; d=$(mktemp -d); mkdir -p shots
 f() { dpkg-deb -f "$1" "$2"; }
 pkg=$(f "$1" Package); dpkg-deb -R "$1" "$d"; e=$(ls "$d"/usr/share/applications/*.desktop | head -1)
 to=$d$(node "$s" name --package "$pkg"); mkdir -p "$(dirname "$to")"

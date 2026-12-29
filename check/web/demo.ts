@@ -1,6 +1,6 @@
 // Everything the painter draws on one page that can be used, for a person to try in a real browser. The words and values are made up; nothing is stored or sent.
-import { Frame, type Host } from '../../modules/web-kit/files/web/paint/frame.ts';
-import { PALETTES } from '../../modules/web-kit/files/web/paint/theme.ts';
+import { Frame, type Host } from '../../core/web-kit/files/web/paint/frame.ts';
+import { PALETTES } from '../../core/web-kit/files/web/paint/theme.ts';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type J = Record<string, any>;

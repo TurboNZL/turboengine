@@ -26,10 +26,10 @@ Written from what TurboMusic, TurboPantry and TurboKeep actually do.
 - **One process serves everything:** the API under `/api/*` and the built web client at `/` with a fallback to `index.html`. Same origin means no CORS, relative URLs, and it works behind any tunnel or proxy with no settings.
 - **`GET /api/health` is public** and answers `{ "ok": true, "version": ... }`. Process managers, Docker's `HEALTHCHECK` and the installers use it.
 - **Accounts:** the first account is the owner. It must not be claimable by whoever opens the address first once a tunnel exists: print a one-time setup code in the log (TurboKeep) or hand out a token at install (TurboMusic, TurboPantry). Passwords/tokens are stored hashed. Sign-up is closed unless the owner opens it.
-- **Behind a tunnel or proxy:** trust `CF-Connecting-IP` (else the last `X-Forwarded-For`), `X-Forwarded-Proto` for Secure cookies, check same-site writes with `Sec-Fetch-Site` first. The code is `modules/docker-self-host/files/apps/server/src/auth.ts`.
+- **Behind a tunnel or proxy:** trust `CF-Connecting-IP` (else the last `X-Forwarded-For`), `X-Forwarded-Proto` for Secure cookies, check same-site writes with `Sec-Fetch-Site` first. The code is `optional-modules/docker-self-host/files/apps/server/src/auth.ts`.
 - **A versioned database:** `pragma user_version` migrations that refuse a database from a newer version (TurboKeep `db.ts`); never open one you do not understand.
 - **Logs to stdout/stderr** (journald or `docker logs` collects them); the one-line start-up message names the version, port and data folder.
-- **Versions** `vYYYY.M.N`, the same everywhere ([release-pipeline](../modules/release-pipeline/MODULE.md)).
+- **Versions** `vYYYY.M.N`, the same everywhere ([release-pipeline](../optional-modules/release-pipeline/MODULE.md)).
 
 ## 3. Way A in detail: native service (TurboMusic)
 Files, from the `server-install-update` module: `scripts/install-pi.sh`, `scripts/update.sh`, `packages/server/src/update.ts` (the button), `docs/guides/DEPLOY_PI.md` and `UPDATING.md`, plus a Windows tray installer where the app has one.

@@ -1,7 +1,7 @@
 // Draws the examples with the web painter, for the pictures and for the gate. The page's address says what: ?look=liquid&example=part%20line
-import { Frame, type Host } from '../../modules/web-kit/files/web/paint/frame.ts';
+import { Frame, type Host } from '../../core/web-kit/files/web/paint/frame.ts';
 import { seen } from './seen.ts';
-import { PALETTES } from '../../modules/web-kit/files/web/paint/theme.ts';
+import { PALETTES } from '../../core/web-kit/files/web/paint/theme.ts';
 
 const q = new URLSearchParams(location.search), look = q.get('look') ?? 'liquid';
 

@@ -50,6 +50,9 @@ if (!toSha) fail('Cannot resolve the engine commit to sync to');
 const short = (s) => s.slice(0, 7);
 
 const result = { from: short(baseSha), to: short(toSha), updated: [], added: [], available: [], merged: [], conflicts: [], notes: [] };
+// A module stands in one of these folders, and may move between them from one commit to the next: the app's pin names only the module.
+const FOLDERS = ['core', 'optional-modules', 'leaving', 'modules'];
+const home = (ref, name) => FOLDERS.map((f) => `${f}/${name}`).find((d) => blob(ref, `${d}/module.json`));
 const tmp = mkdtempSync(join(tmpdir(), 'engine-sync-'));
 const modeOf = (path) => { const t = gitText('ls-tree', toSha, '--', path) ?? ''; return t.startsWith('100755') ? 0o755 : 0o644; };
 
@@ -63,14 +66,15 @@ const ignores = (pin.syncIgnore ?? []).map((g) => new RegExp('^' + g.split('*').
 const ignored = (label) => ignores.some((r) => r.test(label));
 
 if (baseSha !== toSha) for (const name of pin.modules ?? []) {
-  const mj = blob(toSha, `modules/${name}/module.json`);
-  if (!mj) { result.notes.push(`${name}: not an engine module any more`); continue; }
+  const now = home(toSha, name), before = home(baseSha, name);
+  if (!now) { result.notes.push(`${name}: not an engine module any more`); continue; }
+  const mj = blob(toSha, `${now}/module.json`);
   const files = JSON.parse(mj.toString('utf8')).files ?? [];
   for (const f of files) {
-    const enginePath = `modules/${name}/files/${f}`;
+    const enginePath = `${now}/files/${f}`;
     const theirs = blob(toSha, enginePath);
     if (!theirs) { result.notes.push(`${name}: ${f} is listed but missing in the engine`); continue; }
-    const base = blob(baseSha, enginePath);
+    const base = before ? blob(baseSha, `${before}/files/${f}`) : null;
     const ourPath = join(app, place(f));
     const ours = existsSync(ourPath) ? readFileSync(ourPath) : null;
     const label = `${name}/${f}`;
@@ -99,9 +103,9 @@ if (baseSha !== toSha) for (const name of pin.modules ?? []) {
 if (baseSha !== toSha) {
   // modules the app does not pin that the engine says every app takes
   const pinned = new Set(pin.modules ?? []);
-  const listing = gitText('ls-tree', '--name-only', toSha, 'modules/') ?? '';
+  const listing = FOLDERS.map((f) => gitText('ls-tree', '--name-only', toSha, `${f}/`) ?? '').join('\n');
   for (const p of listing.split('\n').filter(Boolean)) {
-    const n = p.replace('modules/', '');
+    const n = p.slice(p.indexOf('/') + 1);
     const mj = blob(toSha, `${p}/module.json`);
     if (mj && JSON.parse(mj.toString('utf8')).optional === false && !pinned.has(n)) result.notes.push(`mandatory module not pinned: ${n}`);
   }
@@ -126,7 +130,7 @@ if (write) {
       `The engine moved ${result.from} -> ${result.to}. The pin was not moved because of the files below.`, '',
       ...(result.conflicts.length ? ['## Edited here and changed in the engine (could not be merged by machine; the app\'s copy was left alone)', ...result.conflicts.map((f) => `- \`${f}\``), ''] : []),
       ...(result.available.length ? ['## New in the engine, not added (their folder does not exist here, or --add-new was not used)', ...result.available.map((f) => `- \`${f}\``), '', 'If this app does these differently on purpose, list them under `syncIgnore` in `.turboengine.json` (`module/file`, `*` allowed) and they stop appearing.', ''] : []),
-      'See what changed: `node scripts/engine-diff.mjs . --show` from an engine checkout (or `git diff ' + result.from + ' ' + result.to + ' -- modules/` in the engine). Merge by hand, then run `engine-sync.mjs --write` again.', '',
+      'See what changed: `node scripts/engine-diff.mjs . --show` from an engine checkout (or `git diff ' + result.from + ' ' + result.to + ' -- core/ optional-modules/ leaving/` in the engine). Merge by hand, then run `engine-sync.mjs --write` again.', '',
     ].join('\n'));
   } else {
     if (existsSync(pending)) rmSync(pending);
