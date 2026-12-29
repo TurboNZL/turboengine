@@ -9,7 +9,7 @@ use turbo_screens::MenuItem;
 const WIDE: f32 = 236.0;
 const ROW: f32 = 44.0;
 
-pub(crate) struct Open { pub id: Id, goo: Goo, pub items: Vec<MenuItem>, /** the groups that were gone into */ path: Vec<usize>, /** what lay on the button */ face: Option<&'static str>, /** of a pick: what each line gives */ pub values: Option<Vec<String>> }
+pub(crate) struct Open { pub id: Id, goo: Goo, pub items: Vec<MenuItem>, /** the groups that were gone into */ path: Vec<usize>, /** what lay on the button */ face: Option<&'static str>, /** of a pick: what each line gives */ pub values: Option<Vec<String>>, /** how far down a long one is */ scroll: f32 }
 
 fn lines<'a>(items: &'a [MenuItem], path: &[usize]) -> (&'a [MenuItem], Option<&'a str>) {
     let (mut all, mut title) = (items, None);
@@ -24,11 +24,12 @@ impl Painter {
         if let Some(m) = self.menu.as_mut().filter(|m| m.id == id) { m.items = items.to_vec(); }
         if !open || items.is_empty() { return; }
         let all = ui.ctx().content_rect();
-        let tall = high(items, &[]);
+        // one longer than the window scrolls inside its glass
+        let tall = high(items, &[]).min(all.height() - 20.0);
         let x = (if from.center().x > all.center().x { from.right() - WIDE } else { from.left() }).clamp(10.0, (all.right() - WIDE - 10.0).max(10.0));
         let down = from.bottom() + 10.0 + tall <= all.bottom() - 10.0;
         let y = (if down { from.bottom() + 10.0 } else { from.top() - 10.0 - tall }).max(10.0);
-        self.menu = Some(Open { id, goo: Goo::new(from, Rect::from_min_size(pos2(x, y), vec2(WIDE, tall)), self.k.l.menu, false), items: items.to_vec(), path: Vec::new(), face, values: None });
+        self.menu = Some(Open { id, goo: Goo::new(from, Rect::from_min_size(pos2(x, y), vec2(WIDE, tall)), self.k.l.menu, false), items: items.to_vec(), path: Vec::new(), face, values: None, scroll: 0.0 });
         ui.ctx().request_repaint();
     }
 
@@ -41,6 +42,10 @@ impl Painter {
         glass.goo = Some(GooShape { body: m.goo.tail, menu: m.goo.menu, neck: m.goo.neck, fill: see(k.p.surface, 0.40), bend: m.goo.bend(), loose: m.goo.loose() });
         let (mut out, mut into) = (false, None);
         let (items, back) = lines(&m.items, &m.path);
+        let most = (high(&m.items, &m.path) - m.goo.panel.height()).max(0.0);
+        if most > 0.0 && ctx.input(|i| i.pointer.hover_pos()).is_some_and(|p| m.goo.panel.contains(p)) { m.scroll -= ctx.input(|i| i.smooth_scroll_delta.y); }
+        m.scroll = m.scroll.clamp(0.0, most);
+        let scroll = m.scroll;
         egui::Area::new(Id::unique("menu")).order(Order::Foreground).fixed_pos(all.min).constrain(false).fade_in(false).interactable(!m.goo.closing()).show(ctx, |ui| {
             ui.set_clip_rect(all);
             let q = ui.allocate_rect(all, if m.goo.closing() { Sense::hover() } else { Sense::click() });
@@ -48,11 +53,12 @@ impl Painter {
             if let Some(face) = m.face.filter(|_| m.goo.face() > 0.0) { ic::draw(ui.painter(), face, Rect::from_center_size(m.goo.home() + m.goo.along(), egui::Vec2::splat(m.goo.size() * 0.46)), see(k.p.fg, m.goo.face())); }
             let p = m.goo.panel;
             let clip = m.goo.menu_rect().intersect(all);
-            let row_at = |i: usize| Rect::from_min_size(pos2(p.left() + 7.0, p.top() + 7.0 + i as f32 * ROW), vec2(WIDE - 14.0, ROW)).translate(m.goo.ride() + vec2(0.0, (1.0 - m.goo.row(i)) * 6.0));
+            let row_at = |i: usize| Rect::from_min_size(pos2(p.left() + 7.0, p.top() + 7.0 + i as f32 * ROW), vec2(WIDE - 14.0, ROW)).translate(m.goo.ride() + vec2(0.0, (1.0 - m.goo.row(i)) * 6.0 - scroll));
             let mut n = 0;
+            let heard = |r: Rect| { let part = r.intersect(m.goo.menu_rect()); if part.is_positive() { part } else { Rect::NOTHING } };
             if let Some(title) = back {
                 let r = row_at(n);
-                let q = kit::press(ui, r, Id::unique("menu back"), &self.kitchen.words.back);
+                let q = kit::press(ui, heard(r), Id::unique("menu back"), &self.kitchen.words.back);
                 let mut paint = ui.painter().with_clip_rect(clip);
                 paint.set_opacity(m.goo.row(n));
                 ic::draw(&paint, ic::LEFT, Rect::from_center_size(pos2(r.left() + 21.0, r.center().y), egui::Vec2::splat(18.0)), k.p.muted);
@@ -63,7 +69,7 @@ impl Painter {
             for (i, it) in items.iter().enumerate() {
                 let r = row_at(n);
                 let id = Id::unique(("menu row", n));
-                let q = kit::named(ui, r, id, &it.label, it.switch, Sense::click());
+                let q = kit::named(ui, heard(r), id, &it.label, it.switch, Sense::click());
                 let mut paint = ui.painter().with_clip_rect(clip);
                 paint.set_opacity(m.goo.row(n));
                 n += 1;
@@ -101,7 +107,8 @@ impl Painter {
         });
         if let Some(to) = into {
             match to { Some(i) => m.path.push(i), None => { m.path.pop(); } }
-            let tall = high(&m.items, &m.path);
+            let tall = high(&m.items, &m.path).min(all.height() - 20.0);
+            m.scroll = 0.0;
             let up = m.goo.panel.center().y < m.goo.home().y;
             if up { m.goo.panel.min.y = m.goo.panel.max.y - tall; } else { m.goo.panel.max.y = m.goo.panel.min.y + tall; }
             m.goo.again();

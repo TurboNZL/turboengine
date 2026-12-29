@@ -5,9 +5,17 @@ An app keeps one `Painter`, hands it each description of its window from inside 
 
 Try it: `cargo run --release --example try` in `files/native/egui-paint`; `-- --shot out.png --tab settings` without a window; `-- --shot out.png --example "part slider"` for one of the screens module's examples (`--list`).
 
-| Painted (Liquid Glass, dark) | Not yet: stands as a box with its kind's name |
-|---|---|
-| title bar, back, tools, find, places, sections (card, bare, lines), foot, running, dock, menus (switches, counters, groups), sheets, questions, messages | the first (connect) screen, side rail |
-| text, switch, choices, pick, swatches, slider, number, buttons, field, line, links, numbers, meter, busy, blank | tile, picture, shelf, step, prose, remark, map, bars, heat, code, appearance, lookSample, textSample, own |
+**Painted:** every kind of part, and the frame (title, back, tools, find, places, sections and grids, foot, running), dock, menus, sheets, questions, messages and the first screen. **Liquid Glass in dark colours only.**
 
-**Also not yet:** pictures from addresses (rows show a letter or an icon); a grid's tiles beside each other; a pick with headings (it is one long menu); a menu taller than the window; a sheet that slides; a page that slides to the next; long lists built row by row (all of a page is laid out in every picture).
+## Building a page on it
+1. Take the `screens`, `egui-kit` and `egui-paint` modules as neighbours (`native/screens`, `native/egui-kit`, `native/egui-paint`), with the app's `native/screens.json` for its icons.
+2. In the app's `turbo_egui::Page`: `let (glass, sent) = painter.draw(ui, &window); ` return the glass, hand each `Sent { act, of, value, fields }` to the core, then ask for another picture.
+3. `Kitchen`: the app's `words`; `icon` for names the kit has no drawing for; `photo` (load and keep pictures by address); `own` for the parts only this app draws; `camera` if a code can be scanned.
+4. `turbo_egui::window::run` opens a window, or a canvas in a browser. `examples/try.rs` is a whole small app done this way.
+
+## Not yet
+- Light colours and the other five looks. The panel that changes the look offers colours only.
+- In a browser: pasting from another program into a box, a right-click Copy, selecting by finger, find in page, screen readers.
+- A side rail on a wide window; sheets and pages that slide; pictures fading in.
+- Rows of a list out of sight are skipped; tiles, comments and cards are all laid out in every picture, so very long grids or threads are not yet cheap.
+- A phone's keyboard in a browser is untried.

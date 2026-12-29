@@ -2,7 +2,7 @@
   "name": "egui-paint",
   "title": "egui painter: described screens on desktop and browser",
   "optional": true,
-  "summary": "Draws a screen described with turbo-screens using the egui kit: frame, dock, menus, sheets, questions and messages, words and controls, rows, links, figures and meters. Needs the egui-kit and screens modules beside it.",
+  "summary": "Draws a screen described with turbo-screens using the egui kit: every kind of part, the frame, dock, menus, sheets, questions, messages and the first screen, on the desktop and in a browser. Liquid Glass, dark. Needs the egui-kit and screens modules beside it.",
   "source": {
     "repo": "TurboNZL/turboengine",
     "ref": "main"
@@ -16,8 +16,10 @@
     "native/egui-paint/examples/try.rs",
     "native/egui-paint/src/frame.rs",
     "native/egui-paint/src/icons.rs",
+    "native/egui-paint/src/join.rs",
     "native/egui-paint/src/lib.rs",
     "native/egui-paint/src/menu.rs",
+    "native/egui-paint/src/more.rs",
     "native/egui-paint/src/parts.rs",
     "native/egui-paint/tests/painter.rs"
   ]

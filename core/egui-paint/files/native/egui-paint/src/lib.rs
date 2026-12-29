@@ -1,20 +1,34 @@
 //! Paints a described screen with the egui kit, and answers with what the person did. The counterpart of `turbonzl.kit.paint` on the phone: it has no word, colour
 //! or rule of its own. An app keeps one `Painter`, gives it each description of its window, and sends what comes back to its core.
-//!
-//! Kinds not painted yet stand as a box with their name (see MODULE.md).
 
 mod frame;
 mod icons;
+mod join;
 mod menu;
+mod more;
 mod parts;
 
 use std::collections::{BTreeMap, HashMap};
 use serde_json::Value;
 use turbo_egui::{dock::Dock, kit::{self, Glass, Kit}};
-use turbo_screens::{Act, Say, Window, Words};
+use turbo_screens::{Act, Choice, OwnPart, Say, Window, Words};
 
-/// What the painter cannot know by itself. `icon`: the app's drawing for a name of its list, where the kit has none.
-pub struct Kitchen { pub words: Words, pub icon: fn(&str) -> Option<&'static str> }
+/// What the painter cannot know by itself. `icon`: the app's drawing for a name of its list, where the kit has none. `photo`: the picture at an address, once it is
+/// there (the app loads and keeps it). `own`: what the app draws itself, in the room it is given; it answers how high it came out. `camera`: a code can be scanned.
+pub struct Kitchen {
+    pub words: Words,
+    pub icon: fn(&str) -> Option<&'static str>,
+    pub photo: Box<dyn FnMut(&egui::Context, &str) -> Option<egui::load::SizedTexture>>,
+    pub own: Box<dyn FnMut(&mut egui::Ui, egui::Rect, OwnPart) -> f32>,
+    pub camera: bool,
+}
+impl Kitchen {
+    /// With the kit's icons, no pictures, nothing of its own and no camera.
+    pub fn new(words: Words) -> Kitchen { Kitchen { words, icon: |_| None, photo: Box::new(|_, _| None), own: Box::new(|_, _, _| 0.0), camera: false } }
+}
+
+/// A choice with headings, open as a sheet.
+pub(crate) struct Picks { pub label: String, pub options: Vec<Choice>, pub on: String, pub act: Act }
 
 /// What the person did, as it goes to the core: the action with its `of`, what the part gave, and the text of every field in sight.
 #[derive(Clone, Debug, PartialEq)]
@@ -28,6 +42,8 @@ pub(crate) struct Desk {
     pub waiting: Option<(Act, Value)>,
     /// a slider that is being moved, and where it is
     pub sliding: HashMap<egui::Id, f32>,
+    /// the choice that is open as a sheet
+    pub picking: Option<egui::Id>,
     /// an amount that is being typed
     pub typing: Option<(egui::Id, String)>,
     pub out: Vec<Sent>,
@@ -54,6 +70,7 @@ pub struct Painter {
     pub(crate) find: Option<(u32, String)>,
     pub(crate) message: Option<(Say, f64)>,
     pub(crate) look: String,
+    pub(crate) picks: Option<Picks>,
 }
 
 impl Painter {
@@ -61,13 +78,13 @@ impl Painter {
         let k = Kit::new(palette);
         kit::fonts(ctx);
         k.dress(ctx);
-        Painter { k, kitchen, dock: Dock::default(), desk: Desk::default(), menu: None, key: String::new(), sheet: String::new(), heights: HashMap::new(), find: None, message: None, look: String::new() }
+        Painter { k, kitchen, dock: Dock::default(), desk: Desk::default(), menu: None, key: String::new(), sheet: String::new(), heights: HashMap::new(), find: None, message: None, look: String::new(), picks: None }
     }
     /// A short message, said once; it goes by itself.
     pub fn say(&mut self, s: Say) { self.message = Some((s, -1.0)); }
     /// One picture of this window. The glass goes to whoever draws (`turbo_egui::Page`); the rest to the core.
     pub fn draw(&mut self, ui: &mut egui::Ui, w: &Window) -> (Glass, Vec<Sent>) {
-        if self.key != w.key { self.key = w.key.clone(); self.desk = Desk::default(); self.menu = None; self.find = None; self.look.clear(); }
+        if self.key != w.key { self.key = w.key.clone(); self.desk = Desk::default(); self.menu = None; self.find = None; self.look.clear(); self.picks = None; self.heights.clear(); }
         let glass = frame::draw(self, ui, w);
         (glass, std::mem::take(&mut self.desk.out))
     }

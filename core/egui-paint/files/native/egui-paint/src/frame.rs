@@ -22,8 +22,20 @@ pub(crate) fn draw(me: &mut Painter, ui: &mut Ui, w: &Window) -> Glass {
     // the menu's layer is made first, so that it lies over the dock's
     if ctx.cumulative_frame_nr() == 0 { egui::Area::new(Id::unique("menu")).order(Order::Foreground).interactable(false).show(&ctx, |_| {}); }
     let s = &w.screen;
+    // the first screen stands instead of the rest
+    if let Some(j) = &s.join {
+        me.join(ui, &mut glass, j);
+        glass::mark(&ctx, Order::Background);
+        if let Some((ask, core)) = me.desk.waiting.as_ref().and_then(|(a, _)| a.ask.clone()).map(|a| (a, false)).or_else(|| s.asking.as_ref().map(|a| (a.ask.clone(), true))) { me.question(&ctx, &mut glass, &ask, core.then_some(s)); }
+        me.said(&ctx, &mut glass, all, all.bottom() - EDGE);
+        glass::mark(&ctx, Order::Middle);
+        me.menus(&ctx, &mut glass);
+        glass::mark(&ctx, Order::Foreground);
+        glass::mark(&ctx, Order::Tooltip);
+        return glass;
+    }
     let asked: Option<(Ask, bool)> = me.desk.waiting.as_ref().and_then(|(a, _)| a.ask.clone()).map(|a| (a, false)).or_else(|| s.asking.as_ref().map(|a| (a.ask.clone(), true)));
-    let over = asked.is_some() || s.sheet.is_some();
+    let over = asked.is_some() || s.sheet.is_some() || me.desk.picking.is_some();
 
     // ---- the bar, and under it the page
     let wide = (all.width() - EDGE * 2.0).min(WIDE);
@@ -79,7 +91,8 @@ pub(crate) fn draw(me: &mut Painter, ui: &mut Ui, w: &Window) -> Glass {
         }
         me.said(&ctx, &mut glass, all, all.bottom() - low - EDGE * 1.5);
     }
-    if let Some(sheet) = &s.sheet && asked.is_none() {
+    if me.desk.picking.is_some() && asked.is_none() { me.pick_over(&ctx, &mut glass); }
+    else if let Some(sheet) = &s.sheet && asked.is_none() {
         if me.sheet != sheet.key { me.sheet = sheet.key.clone(); for p in &sheet.parts { if let Part::Field { field, .. } = p { me.desk.fields.remove(&field.id); } } }
         me.sheet_over(&ctx, &mut glass, sheet);
     } else if s.sheet.is_none() { me.sheet.clear(); }
@@ -240,6 +253,33 @@ impl Painter {
             if !s.foot.is_empty() { me.foot(ui, &s.foot, Rect::from_min_size(pos2(r.left(), y + 12.0), vec2(r.width(), 46.0))); y += 58.0; }
             y - r.top()
         });
+    }
+
+    /// A choice with headings: all of it, to scroll through.
+    fn pick_over(&mut self, ctx: &egui::Context, glass: &mut Glass) {
+        let Some(p) = self.picks.take() else { return };
+        let k = self.k.clone();
+        let id = Id::unique(("picking", &p.label));
+        let mut shut = false;
+        self.pane(ctx, glass, id, 420.0, true, |me, ui, _, r| {
+            if kit::key(ui, &k, pos2(r.right() - 18.0, r.top() + 18.0), 36.0, ic::CLOSE, &me.kitchen.words.close, false, false).clicked() || ui.input(|i| i.key_pressed(egui::Key::Escape)) { shut = true; }
+            kit::text(ui.painter(), pos2(r.left() + 4.0, r.top() + 18.0), Align2::LEFT_CENTER, &p.label, 20.0, 700.0, k.p.fg, r.width() - 56.0);
+            let mut y = r.top() + 42.0;
+            let mut group = String::new();
+            for o in &p.options {
+                if o.group != group { group.clone_from(&o.group); y += 12.0; kit::text(ui.painter(), pos2(r.left() + 6.0, y + 8.0), Align2::LEFT_CENTER, &group, 14.0, 650.0, k.p.muted, r.width() - 12.0); y += 22.0; }
+                let t = Rect::from_min_size(pos2(r.left(), y), vec2(r.width(), 40.0));
+                let q = kit::named(ui, t, id.with(&o.id), &o.label, Some(o.id == p.on), Sense::click());
+                kit::glow(ui, &k, &q, t, 12.0);
+                kit::text(ui.painter(), pos2(t.left() + 8.0, t.center().y), Align2::LEFT_CENTER, &o.label, 16.0, 450.0, k.p.fg, t.width() - 44.0);
+                if o.id == p.on { ic::draw(ui.painter(), ic::CHECK, Rect::from_center_size(pos2(t.right() - 16.0, t.center().y), Vec2::splat(18.0)), k.p.accent); }
+                kit::ring(ui, &k, &q, t, 12.0);
+                if q.clicked() { me.desk.use_(&p.act, json!(o.id)); shut = true; }
+                y += 42.0;
+            }
+            y - r.top()
+        });
+        if shut { self.desk.picking = None; ctx.request_repaint(); } else { self.picks = Some(p); }
     }
 
     /// The question before something is done. `core`: the screen whose own question this is, open until the core takes it away.

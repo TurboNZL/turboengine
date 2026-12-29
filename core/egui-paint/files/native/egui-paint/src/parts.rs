@@ -8,6 +8,7 @@ use turbo_egui::{icons as ic, kit::{self, Glass, see, white}};
 use turbo_screens::*;
 
 const ROWS_APART: f32 = 2.0;
+const AHEAD: f32 = 200.0;
 
 fn at(left: f32, top: f32, wide: f32) -> Rect { Rect::from_min_size(pos2(left, top), vec2(wide, 0.0)) }
 fn kind(p: &Part) -> String { serde_json::to_value(p).ok().and_then(|v| v["part"].as_str().map(str::to_owned)).unwrap_or_default() }
@@ -64,11 +65,36 @@ impl Painter {
                 let mut y = r.top();
                 if !x.title.is_empty() { y += 14.0; y += self.paragraph(ui, id.with("title"), pos2(r.left() + 6.0, y), &x.title, 14.0, 650.0, k.p.muted, r.width() - 12.0) + 5.0; } else { y += gap; }
                 let names = steady(&x.parts);
+                if set == Set::Grid {
+                    let across = if r.width() > 700.0 { 4 } else { 2 };
+                    let each = (r.width() - 10.0 * (across - 1) as f32) / across as f32;
+                    for (row, (parts, names)) in x.parts.chunks(across).zip(names.chunks(across)).enumerate() {
+                        y += if row == 0 { 0.0 } else { 10.0 };
+                        // tiles in a row are as high as the highest
+                        let high = parts.iter().map(|p| if let Part::Tile(t) = p { self.tile_high(ui, t, each, 4.0 / 3.0) } else { 0.0 }).fold(0.0, f32::max);
+                        let mut tallest = high;
+                        for (i, (p, name)) in parts.iter().zip(names).enumerate() {
+                            let cell = at(r.left() + i as f32 * (each + 10.0), y, each);
+                            if let Part::Tile(t) = p { self.tile(ui, id.with(name), t, Rect::from_min_size(cell.min, vec2(each, high)), 4.0 / 3.0); } else { tallest = tallest.max(self.part(ui, glass, id.with(name), p, cell)); }
+                        }
+                        y += tallest;
+                    }
+                    return y - r.top();
+                }
                 for (i, (p, name)) in x.parts.iter().zip(&names).enumerate() {
                     let id = id.with(name);
                     y += if i == 0 { 0.0 } else if set == Set::Lines { ROWS_APART } else { 10.0 };
                     y += match p {
-                        Part::Line(l) => { let edge = if set == Set::Lines { (i == 0, i + 1 == x.parts.len()) } else { (true, true) }; self.line(ui, id, l, at(r.left(), y, r.width()), Some(edge)) }
+                        // a row far out of sight takes the room it took last and is not laid out: a long list costs what is seen of it
+                        Part::Line(l) => match self.heights.get(&id) {
+                            Some(&h) if y + h < ui.clip_rect().top() - AHEAD || y > ui.clip_rect().bottom() + AHEAD => h,
+                            _ => {
+                                let edge = if set == Set::Lines { (i == 0, i + 1 == x.parts.len()) } else { (true, true) };
+                                let h = self.line(ui, id, l, at(r.left(), y, r.width()), Some(edge));
+                                self.heights.insert(id, h);
+                                h
+                            }
+                        },
                         _ => self.part(ui, glass, id, p, at(r.left(), y, r.width())),
                     };
                 }
@@ -188,6 +214,11 @@ impl Painter {
                 kit::text(ui.painter(), pos2(x, y + 22.0), Align2::LEFT_CENTER, label, 14.0, 450.0, k.p.fg, w - bw - 10.0);
                 let b = Rect::from_min_size(pos2(x + w - bw, y), vec2(bw, 44.0));
                 let q = kit::button_in(ui, &k, b, id.with("pick"), name, Some(ic::SORT), false, false, true);
+                if options.iter().any(|c| !c.group.is_empty()) {
+                    if q.clicked() { self.desk.picking = Some(id); }
+                    if self.desk.picking == Some(id) { self.picks = Some(crate::Picks { label: label.clone(), options: options.clone(), on: on.clone(), act: act.clone() }); }
+                    return 44.0;
+                }
                 let mut heading = String::new();
                 let items: Vec<MenuItem> = options.iter().map(|c| { let apart = c.group != heading; heading.clone_from(&c.group); MenuItem { label: c.label.clone(), act: act.clone(), icon: None, on: c.id == *on, bad: false, group: apart && !c.group.is_empty(), switch: None, amount: None, under: Vec::new() } }).collect();
                 self.menu_of(ui, id, &items, b, None, q.clicked());
@@ -326,13 +357,34 @@ impl Painter {
                 ui.painter().galley(pos2(x + w / 2.0, y + 66.0), g, k.p.muted);
                 80.0 + h
             }
-            // not painted yet: each stands as a box with its kind's name, so that nothing is left out unseen
-            Part::Tile(_) | Part::Picture(_) | Part::Shelf { .. } | Part::Step { .. } | Part::Prose { .. } | Part::Remark(_) | Part::Map { .. } | Part::Bars { .. } | Part::Heat { .. } | Part::Code { .. } | Part::Appearance { .. } | Part::LookSample { .. } | Part::TextSample { .. } | Part::Own { .. } => {
-                let t = Rect::from_min_size(r.min, vec2(w, 44.0));
-                kit::rim(ui.painter(), t, 12.0, 1.0, |_| see(k.p.warn, 0.6));
-                kit::text(ui.painter(), t.center(), Align2::CENTER_CENTER, &kind(p), 12.0, 450.0, k.p.warn, w - 16.0);
-                44.0
+            Part::Tile(t) => { let h = self.tile_high(ui, t, w, 4.0 / 3.0); self.tile(ui, id, t, Rect::from_min_size(r.min, vec2(w, h)), 4.0 / 3.0); h }
+            Part::Picture(p) => {
+                let t = if p.round { Rect::from_min_size(pos2(r.center().x - 80.0, y), Vec2::splat(160.0)) } else { Rect::from_min_size(r.min, vec2(w, w * 10.0 / 16.0)) };
+                self.picture(ui, p, t, k.l.card);
+                t.height()
             }
+            Part::Shelf { items } => {
+                let high = items.iter().map(|t| self.tile_high(ui, t, 190.0, 16.0 / 9.0)).fold(0.0, f32::max);
+                let mut row = ui.new_child(UiBuilder::new().max_rect(Rect::from_min_size(r.min, vec2(w, high + 4.0))));
+                row.set_clip_rect(row.max_rect().intersect(ui.clip_rect()));
+                egui::ScrollArea::horizontal().id_salt(id).scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).show(&mut row, |ui| {
+                    let from = ui.cursor().min.x;
+                    for (i, t) in items.iter().enumerate() { self.tile(ui, id.with((i, &t.id)), t, Rect::from_min_size(pos2(from + i as f32 * 198.0, y), vec2(190.0, high)), 16.0 / 9.0); }
+                    ui.allocate_rect(Rect::from_min_size(pos2(from, y), vec2((items.len() as f32 * 198.0 - 8.0).max(0.0), high)), Sense::hover());
+                });
+                high
+            }
+            Part::Step { number, spans, done, now, act } => self.step(ui, id, *number, spans, *done, *now, act.as_ref(), r),
+            Part::Prose { spans, lines } => self.prose(ui, id, spans, *lines, r),
+            Part::Remark(m) => self.remark(ui, id, m, r),
+            Part::Map { boxes, path, label, front } => self.map(ui, id, boxes, path, label, *front, r),
+            Part::Bars { bars, most, scales } => self.bars(ui, id, bars, *most, scales, r),
+            Part::Heat { rows, columns, cells, said, most } => self.heat(ui, id, rows, columns, cells, said, *most, r),
+            Part::Code { text, label } => self.code(ui, id, text, label, r),
+            Part::Appearance { act, search, add, title, lines, menu } => self.appearance(ui, glass, id, act, search, add, title, lines, menu, r),
+            Part::LookSample { search, button, title, lines, menu } => self.sample(ui, search, button, title, lines, menu, r),
+            Part::TextSample { text, size, font, edge, colour, back, strength } => self.caption(ui, id, text, *size, *font, *edge, colour, back, *strength, r),
+            Part::Own { name } => (self.kitchen.own)(ui, r, *name),
         }
     }
 
@@ -487,13 +539,7 @@ impl Painter {
         if let Some(at) = rank { kit::text(ui.painter(), pos2(at, mid), Align2::LEFT_CENTER, &l.rank, 14.0, 550.0, k.p.muted, 24.0); }
         // a full dot is known, a ring is a guess
         if let Some((at, c)) = mark { let m = pos2(at + 5.0, mid); if l.guess { ui.painter().circle_stroke(m, 4.0, Stroke::new(2.0, c)); } else { ui.painter().circle_filled(m, 5.0, c); } }
-        if let Some((at, p, size)) = picture {
-            let t = Rect::from_min_size(pos2(at, mid - size.y / 2.0), size);
-            let round = if p.round { size.y / 2.0 } else { (k.l.card - 6.0).clamp(4.0, 12.0) };
-            kit::fill(ui.painter(), t, round, see(k.p.fg, 0.06));
-            if let Some(c) = p.name.chars().next() { kit::text(ui.painter(), t.center(), Align2::CENTER_CENTER, &c.to_uppercase().to_string(), 16.0, 650.0, k.p.muted, 30.0); }
-            else if let Some(i) = p.icon.and_then(|i| icons::of(&self.kitchen, i)) { ic::draw(ui.painter(), i, Rect::from_center_size(t.center(), Vec2::splat((size.y * 0.42).clamp(14.0, 34.0))), see(k.p.muted, 0.6)); }
-        }
+        if let Some((at, p, size)) = picture { self.picture(ui, p, Rect::from_min_size(pos2(at, mid - size.y / 2.0), size), (k.l.card - 6.0).clamp(4.0, 12.0)); }
         if let Some((at, i)) = icon { ic::draw(ui.painter(), i, Rect::from_center_size(pos2(at + 9.0, mid), Vec2::splat(18.0)), k.p.accent); }
 
         let mut y = mid - words / 2.0;

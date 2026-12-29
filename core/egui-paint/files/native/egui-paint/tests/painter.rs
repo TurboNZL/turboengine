@@ -10,7 +10,7 @@ impl Desk {
     fn new(window: Window, size: egui::Vec2) -> Desk {
         let ctx = egui::Context::default();
         ctx.enable_accesskit();
-        let painter = Painter::new(&ctx, "purple", Kitchen { words: Words::of("Test"), icon: |_| None });
+        let painter = Painter::new(&ctx, "purple", Kitchen::new(Words::of("Test")));
         let mut d = Desk { ctx, painter, window, time: 0.0, nodes: Vec::new(), sent: Vec::new(), size };
         d.run(20);
         d
@@ -103,4 +103,52 @@ fn page(parts: Vec<Part>) -> Window {
         d.run(60);
         assert_eq!(d.took().into_iter().map(|s| s.0).collect::<Vec<_>>(), [sends], "{name}");
     }
+}
+
+#[test] fn pictures_reading_and_drawings_send_what_they_should() {
+    let tile = |t: &str| Tile { id: t.into(), title: t.into(), picture: Picture::default(), act: Some(act(t)), menu: vec![item(format!("Play {t}"), act("play"))], ..Tile::default() };
+    let mut groups = options([("a", "Ant"), ("b", "Bee")]);
+    groups[0].group = "Small".into();
+    groups[1].group = "Smaller".into();
+    let mut d = Desk::new(page(vec![
+        tile("Album").into(),
+        Part::Shelf { items: vec![tile("Shelved")] },
+        Part::Step { number: 1, spans: vec![Span { text: "Mix".into(), ..Span::default() }], done: false, now: false, act: Some(act("step")) },
+        Remark { id: "r".into(), by: By { picture: Picture::default(), label: "Go to Bo".into(), act: act("by") }, name: "Bo".into(), strong: false, note: String::new(), above: None, spans: vec![], keys: vec![], signs: vec![], fold: Some(Fold { label: "2 replies".into(), open: Some(false), act: act("fold") }), inset: false, menu: vec![] }.into(),
+        Part::Map { boxes: vec![Solid { w: 2.0, d: 2.0, h: 2.0, colour: "#5588cc".into(), label: "Fridge".into(), act: Some(act("fridge")), ..Solid::default() }], path: vec![], label: "Map".into(), front: false },
+        pick("Animal", groups, "a", act("animal")),
+    ]), vec2(500.0, 2400.0));
+    for (name, sends, value) in [("Album", "Album", Value::Null), ("Shelved", "Shelved", Value::Null), ("1", "step", Value::Null), ("Go to Bo", "by", Value::Null), ("2 replies", "fold", Value::Null), ("Fridge", "fridge", Value::Null)] {
+        d.press(name);
+        assert_eq!(d.took(), [(sends.into(), value)], "{name}");
+    }
+    d.press("Change Album");
+    d.press("Play Album");
+    assert_eq!(d.took(), [("play".into(), Value::Null)]);
+    d.press("Ant");
+    d.press("Bee");
+    assert_eq!(d.took(), [("animal".into(), json!("b"))], "a choice with headings opens as a sheet");
+}
+
+#[test] fn the_first_screen_takes_a_code() {
+    let screen = examples::examples(|_| unreachable!()).into_iter().find(|x| x.0 == "join Welcome").expect("the example").1;
+    let mut d = Desk::new(screen, vec2(500.0, 900.0));
+    d.press("The code");
+    d.press("Connect");
+    assert_eq!(d.took(), [], "nothing is sent for an empty box");
+    d.press("Where do I find it?");
+    d.press("Other ways to connect");
+    assert!(d.nodes.iter().any(|n| n.0 == "Address"), "the app's own fields");
+}
+
+/// Rows far out of sight are not laid out, so that a long list costs what is seen of it.
+#[test] fn a_long_list_costs_what_is_seen_of_it() {
+    let rows = (0..2000).map(|i| Line { id: i.to_string(), title: format!("Song {i}"), note: "Somebody".into(), act: Some(act("play")), ..Line::default() }.into()).collect();
+    let mut window = page(vec![]);
+    window.screen.sections = vec![section("s", "", Set::Lines, rows)];
+    let mut d = Desk::new(window, vec2(400.0, 700.0));
+    let t = std::time::Instant::now();
+    d.run(60);
+    println!("one picture of 2000 rows: {:.2} ms", t.elapsed().as_secs_f64() * 1000.0 / 60.0);
+    assert!(d.nodes.iter().any(|n| n.0 == "Song 0") && !d.nodes.iter().any(|n| n.0 == "Song 1500"));
 }
