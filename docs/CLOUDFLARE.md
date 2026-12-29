@@ -2,7 +2,7 @@
 
 Every TurboNZL app that runs its own server is reached from outside the home network through a **Cloudflare Tunnel**, and the tunnel's hostname is protected by **Cloudflare Access**. This page is the one place that explains both halves: what to click in Cloudflare, what each client must do, and why apps keep getting it wrong.
 
-Read it together with `modules/cloudflare-access/MODULE.md` (the client code) and `modules/device-pairing/MODULE.md` (the pairing code). Facts taken from Cloudflare's documentation are marked *(CF docs)*; everything else was learned running TurboMusic and is marked *(learned)*. Nothing in the engine has been run against a real Cloudflare account by the AI that wrote it; the owner's setup is the real test.
+Read it together with `optional-modules/cloudflare-access/MODULE.md` (the client code) and `optional-modules/device-pairing/MODULE.md` (the pairing code). Facts taken from Cloudflare's documentation are marked *(CF docs)*; everything else was learned running TurboMusic and is marked *(learned)*. Nothing in the engine has been run against a real Cloudflare account by the AI that wrote it; the owner's setup is the real test.
 
 ## 0. The two sentences to remember
 
@@ -138,7 +138,7 @@ Checklist for an app's pairing code and screen:
 | `CORS ... multiple values '*, *'` | a proxy added `Access-Control-Allow-Origin` next to the server's | replace, 4.3 |
 | Everything worked, now everything is the login page | the service token expired, or its secret was rotated and the grace period ended | 2.2; re-pair |
 | Works on Wi-Fi at home (LAN address), fails outside | the device was given the LAN address | edit the address in the panel before making the code |
-| Android: covers slow on every screen, a seek/preview starts late or at the wrong place, though the speed test is fast | media served through the native proxy is neither cached nor seekable for Chromium | `modules/cloudflare-access/MODULE.md` "Media through the Android proxy" |
+| Android: covers slow on every screen, a seek/preview starts late or at the wrong place, though the speed test is fast | media served through the native proxy is neither cached nor seekable for Chromium | `optional-modules/cloudflare-access/MODULE.md` "Media through the Android proxy" |
 | Songs only start after several seconds | media is fetched whole and turned into a blob because headers are not injected | 3 (rule 2) |
 | `curl` works with headers but the browser asks to log in | expected: a browser tab cannot send headers | 2.5 or a longer session duration |
 

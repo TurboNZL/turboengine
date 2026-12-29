@@ -5,4 +5,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "kit-check"
 include(":app", ":kit")
-project(":kit").projectDir = file("../../modules/compose-kit/files/apps/android/kit")
+project(":kit").projectDir = file("../../core/compose-kit/files/apps/android/kit")

@@ -1,0 +1,13 @@
+# The core stays closed, and apps can still follow the engine. Every push, whatever changed.
+name: Borders and sync
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: node check/borders.mjs
+      - run: node --test scripts/engine-sync.test.mjs

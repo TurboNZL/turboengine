@@ -2,7 +2,6 @@
 name: Compose kit
 on:
   push:
-    paths: ['modules/compose-kit/**', 'modules/screens/files/native/**', 'check/**', '.github/workflows/kit-check.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,7 +14,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Every file of the module is listed, and none is listed that is not there
         run: |
-          cd modules/compose-kit
+          cd core/compose-kit
           diff <(node -p "require('./module.json').files.filter(f => f.startsWith('apps')).sort().join('\n')") <(cd files && git ls-files apps | LC_ALL=C sort)
       - name: The examples
         run: mkdir -p check/android/app/src/main/assets && cargo run --quiet --manifest-path check/examples/Cargo.toml > check/android/app/src/main/assets/examples.json && ls -l check/android/app/src/main/assets
