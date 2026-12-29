@@ -8,7 +8,8 @@ use egui::{Align2, Color32, Context, Id, LayerId, Order, Painter, Rect, Role, Se
 pub const HIGH: f32 = 64.0;
 const VALUE: (f32, f32) = (1.0, 1000.0);
 
-pub struct Tab { pub icon: &'static str, pub label: &'static str }
+/// `count`: said on the icon; nothing when empty.
+pub struct Tab<'a> { pub icon: &'a str, pub label: &'a str, pub count: &'a str }
 
 /// `value`: where the lens is, counted in tabs. `wanted`: where it goes. `down`: it is big, under a press or on its way.
 #[derive(Default)]
@@ -22,7 +23,7 @@ fn ease_out(x: f32) -> f32 { (x * std::f32::consts::FRAC_PI_2).sin() }
 
 impl Dock {
     /// Draws it into a layer of its own at `r` and answers with the tab that was chosen.
-    pub fn draw(&mut self, ui: &Ui, k: &Kit, glass: &mut Glass, r: Rect, at: usize, tabs: &[Tab]) -> Option<usize> {
+    pub fn draw(&mut self, ui: &Ui, k: &Kit, glass: &mut Glass, r: Rect, at: usize, tabs: &[Tab<'_>]) -> Option<usize> {
         let ctx = ui.ctx();
         let n = tabs.len();
         let each = (r.width() - 8.0) / n as f32;
@@ -38,7 +39,7 @@ impl Dock {
             if q.has_focus() { focus = Some(b); }
             if q.clicked() { out = Some(i); }
         }
-        let q = ui.interact(r, Id::unique("dock bar"), Sense::drag()).on_hover_cursor(egui::CursorIcon::PointingHand);
+        let q = ui.interact(r, Id::unique("dock bar"), Sense::click_and_drag()).on_hover_cursor(egui::CursorIcon::PointingHand);
         let pointer = ctx.input(|i| i.pointer.interact_pos());
         let now = ctx.input(|i| i.time);
         if self.deaf && !ctx.input(|i| i.pointer.any_down()) { self.deaf = false; }
@@ -52,6 +53,10 @@ impl Dock {
             self.wanted = self.wanted.round();
             // also a press on the page that is open: it goes back to its start
             out = Some(self.wanted as usize);
+        } else if let Some(p) = pointer.filter(|_| !self.deaf && out.is_none() && q.clicked()) {
+            // pressed and let go within one picture: the bar never saw it held
+            let i = (((p.x - r.left() - 4.0) / each).max(0.0) as usize).min(n - 1);
+            out = Some(i);
         } else if out.is_none() && self.wanted != at as f32 { self.wanted = at as f32; self.down = true; }
         if let Some(i) = out && self.wanted != i as f32 { self.wanted = i as f32; self.down = true; }
 
@@ -91,12 +96,18 @@ impl Dock {
     }
 }
 fn accent(ctx: &Context) -> Painter { ctx.layer_painter(LayerId::new(Order::Tooltip, Id::unique("dock accent"))) }
-fn row(p: &Painter, r: Rect, each: f32, tabs: &[Tab], big: f32, ink: Color32) {
+fn row(p: &Painter, r: Rect, each: f32, tabs: &[Tab<'_>], big: f32, ink: Color32) {
     // letters in small steps of size, not a new set for every picture
     let size = (11.0 * big * 5.0).round() / 5.0;
     for (i, t) in tabs.iter().enumerate() {
         let c = pos2(r.left() + 4.0 + (i as f32 + 0.5) * each, r.center().y);
         icons::draw(p, t.icon, Rect::from_center_size(c - vec2(0.0, 9.0 * big), Vec2::splat(23.0 * big)), ink);
         kit::text(p, c + vec2(0.0, 12.5 * big), Align2::CENTER_CENTER, t.label, size, 500.0, ink, each);
+        if !t.count.is_empty() {
+            let g = p.layout_job(kit::job(t.count, 9.0 * big, 700.0, Color32::BLACK, 40.0));
+            let pill = Rect::from_center_size(c + vec2(13.0 * big, -18.0 * big), vec2((g.size().x + 8.0).max(14.0 * big), 14.0 * big));
+            kit::fill(p, pill, 100.0, Color32::WHITE);
+            p.galley(pill.center() - g.size() / 2.0, g, Color32::BLACK);
+        }
     }
 }

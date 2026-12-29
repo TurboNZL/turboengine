@@ -54,7 +54,7 @@ impl Page for Demo {
         }
         glass::mark(&ctx, Order::Background);
 
-        let tabs = [("Home", ic::HOUSE), ("Library", ic::LIBRARY), ("Settings", ic::SETTINGS)].map(|(label, icon)| dock::Tab { icon, label });
+        let tabs = [("Home", ic::HOUSE), ("Library", ic::LIBRARY), ("Settings", ic::SETTINGS)].map(|(label, icon)| dock::Tab { icon, label, count: "" });
         let r = Rect::from_center_size(pos2(all.center().x, all.bottom() - 12.0 - dock::HIGH / 2.0), vec2((all.width() - 24.0).min(130.0 * tabs.len() as f32), dock::HIGH));
         if let Some(i) = layer(&ctx, "dock", Order::Middle, r, |ui| self.dock.draw(ui, &k, &mut glass, r, self.at, &tabs)) { self.at = i; }
         glass::mark(&ctx, Order::Middle);

@@ -6,7 +6,9 @@ use std::{env, fs, path::Path};
 const ALWAYS: [&str; 3] = ["Plus", "Trash2", "Check"];
 
 fn main() {
-    let list = Path::new(&env::var("CARGO_MANIFEST_DIR").unwrap()).join("../screens.json");
+    // a program that is not an app (a painter's try page) says where its list is; an app's stands beside the crate
+    println!("cargo:rerun-if-env-changed=TURBO_SCREENS_LIST");
+    let list = env::var_os("TURBO_SCREENS_LIST").map_or_else(|| Path::new(&env::var("CARGO_MANIFEST_DIR").unwrap()).join("../screens.json"), Into::into);
     println!("cargo:rerun-if-changed={}", list.display());
     // without a list (in the engine itself) there are only the icons every app has
     let app: Value = match fs::read_to_string(&list) { Ok(s) => serde_json::from_str(&s).unwrap_or_else(|e| panic!("native/screens.json: {e}")), Err(_) => Value::Null };

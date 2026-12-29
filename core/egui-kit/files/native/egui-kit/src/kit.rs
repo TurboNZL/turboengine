@@ -312,6 +312,60 @@ pub fn said(ui: &Ui, k: &Kit, at: Pos2, label: &str, name: &str, icon: Option<&s
     (q, at.x + wide)
 }
 
+/// A button that fills `r`: words and an icon in its middle. `strong`: the one thing to do; `bad`: it cannot be undone. Off, it is faint and hears nothing.
+#[allow(clippy::too_many_arguments)]
+pub fn button_in(ui: &Ui, k: &Kit, r: Rect, id: Id, label: &str, icon: Option<&str>, strong: bool, bad: bool, enabled: bool) -> Response {
+    let ink = if bad { k.p.bad } else if strong { k.p.accent_ink } else { k.p.fg };
+    let g = ui.painter().layout_job(job(label, 14.0, 600.0, ink, (r.width() - if icon.is_some() { 48.0 } else { 24.0 }).max(8.0)));
+    let q = named(ui, r, id, label, None, if enabled { Sense::click() } else { Sense::hover() });
+    let mut p = ui.painter().clone();
+    if !enabled { p.multiply_opacity(0.4); }
+    let r = if enabled { glassy(ui, k, &q, r, 100.0, strong && !bad) } else { crate::glass::control(&p, r, 100.0, None, 0.0); r };
+    let s = r.height() / q.rect.height();
+    let wide = g.size().x + if icon.is_some() { 24.0 } else { 0.0 };
+    let mut x = r.center().x - wide * s / 2.0;
+    if let Some(i) = icon { icons::draw(&p, i, Rect::from_center_size(pos2(x + 8.0 * s, r.center().y), Vec2::splat(17.0 * s)), ink); x += 24.0 * s; }
+    p.galley(pos2(x, r.center().y - g.size().y / 2.0), g, ink);
+    ring(ui, k, &q, r, r.height() / 2.0);
+    q
+}
+/// How wide a chip with these words is.
+pub fn chip_wide(p: &Painter, k: &Kit, label: &str, icon: bool) -> f32 { 26.0 + if icon { 22.0 } else { 0.0 } + p.layout_job(job(label, 14.0, 500.0, k.p.fg, 600.0)).size().x }
+/// A choice that can be on, filling `r`.
+pub fn chip(ui: &Ui, k: &Kit, r: Rect, id: Id, label: &str, icon: Option<&str>, on: bool) -> Response {
+    let ink = if on { k.p.accent_ink } else { k.p.fg };
+    let g = ui.painter().layout_job(job(label, 14.0, 500.0, ink, (r.width() - 16.0).max(8.0)));
+    let q = named(ui, r, id, label, Some(on), Sense::click());
+    let r = glassy(ui, k, &q, r, 100.0, on);
+    let wide = g.size().x + if icon.is_some() { 22.0 } else { 0.0 };
+    let mut x = r.center().x - wide / 2.0;
+    if let Some(i) = icon { icons::draw(ui.painter(), i, Rect::from_center_size(pos2(x + 8.0, r.center().y), Vec2::splat(16.0)), ink); x += 22.0; }
+    ui.painter().galley(pos2(x, r.center().y - g.size().y / 2.0), g, ink);
+    ring(ui, k, &q, r, r.height() / 2.0);
+    q
+}
+/// The kit's liquid switch (LiquidToggle.kt): 64 by 28, a knob that turns into a lens while it is held. `r.min` is its left upper corner. Answers when it was turned.
+pub fn toggle(ui: &Ui, k: &Kit, glass: &mut Glass, at: Pos2, id: Id, on: bool, label: &str) -> bool {
+    let r = Rect::from_min_size(at, vec2(64.0, 28.0));
+    let q = named(ui, r, id, label, Some(on), Sense::click_and_drag());
+    let held = q.is_pointer_button_down_on() || q.dragged();
+    // dragged, it goes where it was let go; pressed, to the other side
+    let mut turned = q.clicked();
+    if q.drag_stopped() && let Some(p) = q.interact_pointer_pos() { turned = (p.x > r.center().x) != on; }
+    let ctx = ui.ctx();
+    let to = match q.interact_pointer_pos().filter(|_| q.dragged()) { Some(p) => ((p.x - r.left() - 22.0) / 20.0).clamp(0.0, 1.0), None => (on != turned) as u8 as f32 };
+    let at = spring(ctx, id.with("at"), to, (1.0, 1000.0)).x.clamp(0.0, 1.0);
+    let press = spring(ctx, id.with("press"), if held { 1.0 } else { 0.0 }, (1.0, 1000.0)).x.clamp(0.0, 1.0);
+    let big = if held { 1.5 } else { 1.0 };
+    let (sx, sy) = (spring(ctx, id.with("sx"), big, (0.6, 250.0)).x, spring(ctx, id.with("sy"), big, (0.7, 250.0)).x);
+    let p = ui.painter();
+    fill(p, r, 14.0, blend(see(Color32::from_rgb(0x78, 0x78, 0x80), 0.36), k.p.accent, at));
+    let knob = Rect::from_center_size(pos2(r.left() + 22.0 + 20.0 * at, r.center().y), vec2(40.0 * sx, 24.0 * sy));
+    if press > 0.01 { glass.drop = Some(Drop { rect: knob, press }); } else { fill(p, knob, knob.height() / 2.0, Color32::WHITE); }
+    ring(ui, k, &q, r, 14.0);
+    turned
+}
+
 // ---- glass
 
 /// A pane of real glass: drawn by glass.rs between the page and what egui draws on top. In points.

@@ -1,0 +1,24 @@
+{
+  "name": "egui-paint",
+  "title": "egui painter: described screens on desktop and browser",
+  "optional": true,
+  "summary": "Draws a screen described with turbo-screens using the egui kit: frame, dock, menus, sheets, questions and messages, words and controls, rows, links, figures and meters. Needs the egui-kit and screens modules beside it.",
+  "source": {
+    "repo": "TurboNZL/turboengine",
+    "ref": "main"
+  },
+  "files": [
+    "native/egui-paint/.cargo/config.toml",
+    "native/egui-paint/.gitignore",
+    "native/egui-paint/Cargo.lock",
+    "native/egui-paint/Cargo.toml",
+    "native/egui-paint/examples/screens.json",
+    "native/egui-paint/examples/try.rs",
+    "native/egui-paint/src/frame.rs",
+    "native/egui-paint/src/icons.rs",
+    "native/egui-paint/src/lib.rs",
+    "native/egui-paint/src/menu.rs",
+    "native/egui-paint/src/parts.rs",
+    "native/egui-paint/tests/painter.rs"
+  ]
+}

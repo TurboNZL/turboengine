@@ -19,4 +19,4 @@ Try it: `cargo run --release --example try` in `files/native/egui-kit`; `-- --sh
 `assets/` is a copy of the phone kit's `looks.json`, palettes and font; `check/borders.mjs` fails when they differ.
 
 ## Coming from TurboMusic's own files
-`crate::{kit, glass, dock, goo, icons, calm}` becomes `turbo_egui::{…}`. The app keeps what is its own: the rating badge (`kit::badge` and its star, `BADGE`), and the table from the core's icon names to drawings (`icons::of`). The clipboard, media keys and window of the app stay as they are; `window::run` is not needed.
+`crate::{kit, glass, dock, goo, icons, calm}` becomes `turbo_egui::{…}`. `dock::Tab` has a `count` now (empty for none). The app keeps what is its own: the rating badge (`kit::badge` and its star, `BADGE`), and the table from the core's icon names to drawings (`icons::of`). The clipboard, media keys and window of the app stay as they are; `window::run` is not needed.

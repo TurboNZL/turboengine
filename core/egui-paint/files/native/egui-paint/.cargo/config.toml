@@ -1,0 +1,3 @@
+# the try page's own icons (an app's list stands beside its copy of the screens crate)
+[env]
+TURBO_SCREENS_LIST = { value = "examples/screens.json", relative = true }

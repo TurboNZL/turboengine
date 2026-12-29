@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 // What keeps the core closed (node check/borders.mjs; every push). Ends with 1 and a list when something is wrong.
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const FOLDERS = ['core', 'optional-modules', 'leaving'];
 /** A new folder in core/ is a decision: add it here and to core/DECISIONS.md. */
-const CORE = ['compose-kit', 'egui-kit', 'screens', 'web-kit'];
+const CORE = ['compose-kit', 'egui-kit', 'egui-paint', 'screens', 'web-kit'];
 const wrong = [], seen = new Map();
-const under = (p) => (statSync(p).isDirectory() ? readdirSync(p).flatMap((f) => under(join(p, f))) : [p]);
+// links lead to another module, which is walked as itself; what a build left behind is nobody's source
+const under = (p) => (lstatSync(p).isSymbolicLink() || p.endsWith('/target') ? [] : statSync(p).isDirectory() ? readdirSync(p).flatMap((f) => under(join(p, f))) : [p]);
 const names = (f) => (existsSync(join(root, f)) ? readdirSync(join(root, f)).filter((n) => statSync(join(root, f, n)).isDirectory()) : []);
 
 if (existsSync(join(root, 'modules'))) wrong.push('modules/ is gone: a module stands in core/, optional-modules/ or leaving/');

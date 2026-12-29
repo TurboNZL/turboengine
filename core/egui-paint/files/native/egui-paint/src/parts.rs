@@ -1,0 +1,537 @@
+//! Sections and the kinds of part in them. Each takes the room it is given from the top down and answers how high it came out.
+
+use crate::{Painter, icons};
+use egui::{Align2, Color32, CornerRadius, Id, Rect, Sense, Stroke, StrokeKind, Ui, UiBuilder, Vec2, pos2, vec2, text::LayoutJob, text_selection::LabelSelectionState};
+use serde_json::{Value, json};
+use std::collections::HashMap;
+use turbo_egui::{icons as ic, kit::{self, Glass, see, white}};
+use turbo_screens::*;
+
+const ROWS_APART: f32 = 2.0;
+
+fn at(left: f32, top: f32, wide: f32) -> Rect { Rect::from_min_size(pos2(left, top), vec2(wide, 0.0)) }
+fn kind(p: &Part) -> String { serde_json::to_value(p).ok().and_then(|v| v["part"].as_str().map(str::to_owned)).unwrap_or_default() }
+
+/// A steady name for each part, the same in the next description: its own id, its field's id, or its kind with what it does. Two that would have the same are counted.
+fn steady(all: &[Part]) -> Vec<String> {
+    let mut seen = HashMap::new();
+    all.iter().map(|p| {
+        let own = match p { Part::Line(l) => l.id.clone(), Part::Tile(t) => t.id.clone(), Part::Field { field, .. } => field.id.clone(), _ => String::new() };
+        let what = match p { Part::Switch { act, .. } | Part::Choices { act, .. } | Part::Pick { act, .. } | Part::Swatches { act, .. } | Part::Slider { act, .. } => format!("{} {}", act.act, act.of), _ => String::new() };
+        let name = format!("{} {}", kind(p), if own.is_empty() { what } else { own });
+        let n = seen.entry(name.clone()).or_insert(0);
+        *n += 1;
+        format!("{name} {n}")
+    }).collect()
+}
+
+fn colour(k: &kit::Kit, m: Mark) -> Option<Color32> { match m { Mark::None => None, Mark::Good => Some(k.p.good), Mark::Warn => Some(k.p.warn), Mark::Bad => Some(k.p.bad), Mark::Accent => Some(k.p.accent) } }
+
+fn wrapped(text: &str, size: f32, weight: f32, ink: Color32, wide: f32, rows: usize) -> LayoutJob {
+    let mut j = kit::job(text, size, weight, ink, wide);
+    j.wrap = egui::text::TextWrapping { max_width: wide, max_rows: rows, break_anywhere: false, overflow_character: Some('…') };
+    j
+}
+
+impl Painter {
+    /// Running text that can be selected. Answers its height.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn paragraph(&mut self, ui: &Ui, id: Id, pos: egui::Pos2, text: &str, size: f32, weight: f32, ink: Color32, wide: f32) -> f32 {
+        let g = ui.painter().layout_job(wrapped(text, size, weight, ink, wide, usize::MAX));
+        let h = g.size().y;
+        let q = ui.interact(Rect::from_min_size(pos, g.size()), id, Sense::click_and_drag());
+        LabelSelectionState::label_text_selection(ui, &q, pos, g, ink, Stroke::NONE);
+        h
+    }
+
+    /// A section and the room over it. Answers both together.
+    pub(crate) fn section(&mut self, ui: &mut Ui, glass: &mut Glass, id: Id, x: &Section, r: Rect) -> f32 {
+        let k = self.k.clone();
+        let gap = k.l.card.min(10.0).max(10.0);
+        match x.set {
+            Set::Card => {
+                let top = r.top() + gap;
+                let was = self.heights.get(&id).copied().unwrap_or(0.0);
+                if was > 0.0 { kit::card(ui.painter(), &k, Rect::from_min_size(pos2(r.left(), top), vec2(r.width(), was)), k.l.card); }
+                let mut y = top + 18.0;
+                if !x.title.is_empty() { y += self.paragraph(ui, id.with("title"), pos2(r.left() + 18.0, y), &x.title, 16.0, 650.0, k.p.fg, r.width() - 36.0) + 12.0; }
+                y += self.parts(ui, glass, id, &x.parts, at(r.left() + 18.0, y, r.width() - 36.0), 12.0);
+                let high = y + 18.0 - top;
+                if (high - was).abs() > 0.5 { self.heights.insert(id, high); ui.ctx().request_discard("a card changed its height"); ui.ctx().request_repaint(); }
+                gap + high
+            }
+            set => {
+                let mut y = r.top();
+                if !x.title.is_empty() { y += 14.0; y += self.paragraph(ui, id.with("title"), pos2(r.left() + 6.0, y), &x.title, 14.0, 650.0, k.p.muted, r.width() - 12.0) + 5.0; } else { y += gap; }
+                let names = steady(&x.parts);
+                for (i, (p, name)) in x.parts.iter().zip(&names).enumerate() {
+                    let id = id.with(name);
+                    y += if i == 0 { 0.0 } else if set == Set::Lines { ROWS_APART } else { 10.0 };
+                    y += match p {
+                        Part::Line(l) => { let edge = if set == Set::Lines { (i == 0, i + 1 == x.parts.len()) } else { (true, true) }; self.line(ui, id, l, at(r.left(), y, r.width()), Some(edge)) }
+                        _ => self.part(ui, glass, id, p, at(r.left(), y, r.width())),
+                    };
+                }
+                y - r.top()
+            }
+        }
+    }
+
+    /// Parts under each other. Rows that follow each other stand together, without the room between other parts.
+    pub(crate) fn parts(&mut self, ui: &mut Ui, glass: &mut Glass, id: Id, all: &[Part], r: Rect, gap: f32) -> f32 {
+        let names = steady(all);
+        let mut y = r.top();
+        for (i, (p, name)) in all.iter().zip(&names).enumerate() {
+            if i > 0 && !(matches!(p, Part::Line(_)) && matches!(all[i - 1], Part::Line(_))) { y += gap; }
+            y += self.part(ui, glass, id.with(name), p, at(r.left(), y, r.width()));
+        }
+        y - r.top()
+    }
+
+    fn part(&mut self, ui: &mut Ui, glass: &mut Glass, id: Id, p: &Part, r: Rect) -> f32 {
+        let k = self.k.clone();
+        let (x, y, w) = (r.left(), r.top(), r.width());
+        // names that the kit's controls make from their words stay apart from those of other parts
+        let mut own = ui.new_child(UiBuilder::new().id_salt(id).max_rect(Rect::from_min_max(r.min, pos2(r.right(), r.top() + 4000.0))));
+        let ui = &mut own;
+        match p {
+            Part::Text { text, tone } => {
+                let (size, weight, ink) = match tone {
+                    Tone::Plain => (16.0, 450.0, k.p.fg), Tone::Strong => (16.0, 650.0, k.p.fg), Tone::Quiet => (14.0, 450.0, k.p.muted), Tone::Title => (14.0, 650.0, k.p.fg),
+                    Tone::Big => (k.l.title, k.l.title_weight, k.p.fg), Tone::Figure => (24.0, 600.0, k.p.accent), Tone::Warn => (14.0, 450.0, k.p.warn), Tone::Bad => (14.0, 450.0, k.p.bad),
+                };
+                self.paragraph(ui, id, r.min, text, size, weight, ink, w)
+            }
+            Part::Switch { label, note, on, act } => {
+                let g = ui.painter().layout_job(wrapped(label, 14.0, 450.0, k.p.fg, w - 76.0, 3));
+                let row = g.size().y.max(28.0) + 8.0;
+                ui.painter().galley(pos2(x, y + (row - g.size().y) / 2.0), g, k.p.fg);
+                let label_pressed = ui.interact(Rect::from_min_size(r.min, vec2(w - 76.0, row)), id.with("label"), Sense::click()).clicked();
+                if kit::toggle(ui, &k, glass, pos2(x + w - 64.0, y + (row - 28.0) / 2.0), id.with("switch"), *on, label) || label_pressed { self.desk.use_(act, json!(!on)); }
+                if note.is_empty() { row } else { row + self.paragraph(ui, id.with("note"), pos2(x, y + row), note, 12.0, 450.0, k.p.muted, w) }
+            }
+            Part::Choices { options, on, many: _, act, set, beside } => {
+                let is = |c: &Choice| on.contains(&c.id);
+                match set {
+                    Spread::Chips => {
+                        let (mut cx, mut cy) = (x, y);
+                        for c in options {
+                            let cw = kit::chip_wide(ui.painter(), &k, &c.label, false).min(w);
+                            if cx + cw > x + w && cx > x { (cx, cy) = (x, cy + 44.0); }
+                            if kit::chip(ui, &k, Rect::from_min_size(pos2(cx, cy), vec2(cw, 38.0)), id.with(&c.id), &c.label, None, is(c)).clicked() { self.desk.use_(act, json!(c.id)); }
+                            cx += cw + 6.0;
+                        }
+                        if let Some(b) = beside { let bw = self.button_wide(ui, b); if cx + bw > x + w && cx > x { (cx, cy) = (x, cy + 44.0); } self.button(ui, id.with("beside"), b, Rect::from_min_size(pos2(cx, cy), vec2(bw, 38.0))); }
+                        cy + 38.0 - y
+                    }
+                    Spread::Line => {
+                        let mut row = ui.new_child(UiBuilder::new().max_rect(Rect::from_min_size(r.min, vec2(w, 42.0))));
+                        row.set_clip_rect(row.max_rect().intersect(ui.clip_rect()));
+                        egui::ScrollArea::horizontal().id_salt(id).scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).show(&mut row, |ui| {
+                            let from = ui.cursor().min.x;
+                            let mut cx = from;
+                            for c in options {
+                                let cw = kit::chip_wide(ui.painter(), &k, &c.label, false);
+                                if kit::chip(ui, &k, Rect::from_min_size(pos2(cx, y + 1.0), vec2(cw, 38.0)), id.with(&c.id), &c.label, None, is(c)).clicked() { self.desk.use_(act, json!(c.id)); }
+                                cx += cw + 6.0;
+                            }
+                            if let Some(b) = beside { let bw = self.button_wide(ui, b); self.button(ui, id.with("beside"), b, Rect::from_min_size(pos2(cx, y + 1.0), vec2(bw, 38.0))); cx += bw; }
+                            ui.allocate_rect(Rect::from_min_max(pos2(from, y), pos2(cx, y + 42.0)), Sense::hover());
+                        });
+                        42.0
+                    }
+                    Spread::Tiles => {
+                        let each = (w - 6.0) / 2.0;
+                        for (i, c) in options.iter().enumerate() {
+                            let t = Rect::from_min_size(pos2(x + (i % 2) as f32 * (each + 6.0), y + (i / 2) as f32 * 50.0), vec2(each, 44.0));
+                            let yes = is(c);
+                            let q = kit::named(ui, t, id.with(&c.id), &c.label, Some(yes), Sense::click());
+                            kit::fill(ui.painter(), t, 12.0, see(k.p.raised, 0.4));
+                            kit::glow(ui, &k, &q, t, 12.0);
+                            kit::rim(ui.painter(), t, 12.0, if yes { 2.0 } else { 1.0 }, |_| if yes { k.p.accent } else { see(k.p.muted, 0.35) });
+                            kit::text(ui.painter(), pos2(t.left() + 12.0, t.center().y), Align2::LEFT_CENTER, &c.label, 14.0, 550.0, k.p.fg, each - 44.0);
+                            if yes { ic::draw(ui.painter(), ic::CHECK, Rect::from_center_size(pos2(t.right() - 20.0, t.center().y), Vec2::splat(16.0)), k.p.accent); }
+                            kit::ring(ui, &k, &q, t, 12.0);
+                            if q.clicked() { self.desk.use_(act, json!(c.id)); }
+                        }
+                        let mut high = options.len().div_ceil(2) as f32 * 50.0 - 6.0;
+                        if let Some(b) = beside { let bw = self.button_wide(ui, b); self.button(ui, id.with("beside"), b, Rect::from_min_size(pos2(x, y + high + 6.0), vec2(bw, 40.0))); high += 46.0; }
+                        high.max(0.0)
+                    }
+                    Spread::Pill => {
+                        let all = Rect::from_min_size(r.min, vec2(w, 46.0));
+                        kit::fill(ui.painter(), all, 23.0, see(k.p.fg, 0.08));
+                        let weight = |c: &Choice| if c.label.chars().count() > 10 { 1.7 } else { 1.0 };
+                        let unit = (w - 8.0) / options.iter().map(weight).sum::<f32>().max(1.0);
+                        let mut cx = x + 4.0;
+                        for c in options {
+                            let s = Rect::from_min_size(pos2(cx, y + 4.0), vec2(unit * weight(c), 38.0));
+                            let pressed = if is(c) { kit::chip(ui, &k, s, id.with(&c.id), &c.label, None, true).clicked() } else {
+                                let q = kit::named(ui, s, id.with(&c.id), &c.label, Some(false), Sense::click());
+                                kit::glow(ui, &k, &q, s, 19.0);
+                                kit::text(ui.painter(), s.center(), Align2::CENTER_CENTER, &c.label, 14.0, 500.0, k.p.fg, s.width() - 8.0);
+                                kit::ring(ui, &k, &q, s, 19.0);
+                                q.clicked()
+                            };
+                            if pressed { self.desk.use_(act, json!(c.id)); }
+                            cx += s.width();
+                        }
+                        let mut high = 46.0;
+                        if let Some(b) = beside { let bw = self.button_wide(ui, b); self.button(ui, id.with("beside"), b, Rect::from_min_size(pos2(x, y + 54.0), vec2(bw, 40.0))); high += 48.0; }
+                        high
+                    }
+                }
+            }
+            Part::Pick { label, options, on, act } => {
+                let name = options.iter().find(|c| c.id == *on).map_or(on.as_str(), |c| c.label.as_str());
+                let bw = (ui.painter().layout_job(kit::job(name, 14.0, 600.0, k.p.fg, w)).size().x + 64.0).min(w * 0.7);
+                kit::text(ui.painter(), pos2(x, y + 22.0), Align2::LEFT_CENTER, label, 14.0, 450.0, k.p.fg, w - bw - 10.0);
+                let b = Rect::from_min_size(pos2(x + w - bw, y), vec2(bw, 44.0));
+                let q = kit::button_in(ui, &k, b, id.with("pick"), name, Some(ic::SORT), false, false, true);
+                let mut heading = String::new();
+                let items: Vec<MenuItem> = options.iter().map(|c| { let apart = c.group != heading; heading.clone_from(&c.group); MenuItem { label: c.label.clone(), act: act.clone(), icon: None, on: c.id == *on, bad: false, group: apart && !c.group.is_empty(), switch: None, amount: None, under: Vec::new() } }).collect();
+                self.menu_of(ui, id, &items, b, None, q.clicked());
+                if let Some(m) = self.menu.as_mut().filter(|m| m.id == id) { m.values = Some(options.iter().map(|c| c.id.clone()).collect()); }
+                44.0
+            }
+            Part::Swatches { options, on, act } => {
+                let (mut cx, mut cy) = (x, y);
+                for s in options {
+                    if cx + 42.0 > x + w && cx > x { (cx, cy) = (x, cy + 54.0); }
+                    let t = Rect::from_min_size(pos2(cx, cy), Vec2::splat(42.0));
+                    let yes = s.id == *on;
+                    let q = kit::named(ui, t, id.with(&s.id), &s.label, Some(yes), Sense::click());
+                    let paint = ui.painter();
+                    let (c, round) = (t.center(), t.width() / 2.0);
+                    if yes { paint.circle_filled(c, round, k.p.accent); paint.circle_filled(c, round - 2.0, k.p.bg); }
+                    let inner = round - 4.0;
+                    paint.circle_filled(c, inner + 1.5, if yes { k.p.fg } else { k.p.line });
+                    let hex = |s: &str| Color32::from_hex(s).ok();
+                    paint.circle_filled(c, inner, hex(&s.colour).unwrap_or(Color32::GRAY));
+                    if let Some(two) = hex(&s.inner) { let half = (0..=24).map(|i| c + inner * Vec2::angled((i as f32 / 24.0 - 0.5) * std::f32::consts::PI)).collect(); paint.add(egui::Shape::convex_polygon(half, two, Stroke::NONE)); }
+                    kit::ring(ui, &k, &q, t, round);
+                    if q.clicked() { self.desk.use_(act, json!(s.id)); }
+                    cx += 54.0;
+                }
+                cy + 42.0 - y
+            }
+            Part::Slider { label, said, value, min, max, steps, act } => {
+                let span = if max == min { 1.0 } else { max - min };
+                let now = ((value - min) / span).clamp(0.0, 1.0) as f32;
+                let shown = self.desk.sliding.get(&id).copied().unwrap_or(now);
+                kit::text(ui.painter(), pos2(x + w, y + 9.0), Align2::RIGHT_CENTER, said, 14.0, 550.0, k.p.muted, w / 2.0);
+                kit::text(ui.painter(), pos2(x, y + 9.0), Align2::LEFT_CENTER, label, 14.0, 450.0, k.p.fg, w / 2.0);
+                let steps = steps.unwrap_or(100).max(1) as f32;
+                let says = |v: f32| if said.is_empty() { format!("{:.0}", min + v as f64 * span) } else { said.clone() };
+                if let Some(s) = kit::slider(ui, &k, glass, Rect::from_min_size(pos2(x + 4.0, y + 22.0), vec2(w - 8.0, 30.0)), id.with("slider"), shown, label, &says, 1.0 / steps, false) {
+                    let to = (s.value * steps).round() / steps;
+                    if s.done { self.desk.sliding.remove(&id); self.desk.use_(act, json!(min + to as f64 * span)); } else { self.desk.sliding.insert(id, to); }
+                }
+                54.0
+            }
+            Part::Number { label, note, amount } => {
+                let aw = self.amount_wide(ui, amount);
+                let mut high: f32 = 42.0;
+                if !label.is_empty() {
+                    let room = w - aw - 10.0;
+                    let mut ty = y + if note.is_empty() { 10.0 } else { 2.0 };
+                    ty += self.paragraph(ui, id.with("label"), pos2(x, ty), label, 16.0, 450.0, k.p.fg, room);
+                    if !note.is_empty() { ty += self.paragraph(ui, id.with("note"), pos2(x, ty), note, 12.0, 450.0, k.p.muted, room); }
+                    high = high.max(ty - y);
+                }
+                self.amount(ui, id, amount, pos2(if label.is_empty() { x } else { x + w - aw }, y + high / 2.0));
+                high
+            }
+            Part::Buttons { buttons } => {
+                let (mut cx, mut cy) = (x, y);
+                for (i, b) in buttons.iter().enumerate() {
+                    let icon = b.icon.and_then(|i| icons::of(&self.kitchen, i));
+                    // a small thing to do beside others is a chip, as on the phone
+                    let chip = icon.is_some() && b.tone == Tone::Plain && b.enabled && !b.wide;
+                    let bw = if b.wide { w } else if chip { kit::chip_wide(ui.painter(), &k, &b.label, true) } else { self.button_wide(ui, b) }.min(w);
+                    if cx + bw > x + w + 0.5 && cx > x { (cx, cy) = (x, cy + 54.0); }
+                    let t = Rect::from_min_size(pos2(cx, cy + if chip { 4.0 } else { 0.0 }), vec2(bw, if chip { 38.0 } else { 46.0 }));
+                    if chip { if kit::chip(ui, &k, t, id.with(i), &b.label, icon, false).clicked() { self.desk.use_(&b.act, Value::Null); } } else { self.button(ui, id.with(i), b, t); }
+                    cx += bw + 8.0;
+                }
+                cy + 46.0 - y
+            }
+            Part::Field { field, save, live, left } => {
+                let (mut high, now) = self.input(ui, id, field, r);
+                let changed = now != field.text;
+                if let Some(a) = live && self.desk.fields.get(&field.id).is_some_and(|f| f.1 != f.0) && ui.data_mut(|d| { let was = d.get_temp::<String>(id.with("told")); d.insert_temp(id.with("told"), now.clone()); was != Some(now.clone()) }) { self.desk.use_(a, json!(now)); }
+                if let Some(a) = left && changed && ui.data(|d| d.get_temp::<bool>(id.with("left")).unwrap_or(false)) { self.desk.use_(a, json!(now.trim())); }
+                if let Some(b) = save && changed { let bw = self.button_wide(ui, b); self.button_with(ui, id.with("save"), b, Rect::from_min_size(pos2(x, y + high + 8.0), vec2(bw, 44.0)), json!(now.trim())); high += 52.0; }
+                high
+            }
+            Part::Line(l) => self.line(ui, id, l, r, None),
+            Part::Links { links } => {
+                let across = if w > 700.0 { 3 } else { 2 };
+                let each = (w - 8.0 * (across - 1) as f32) / across as f32;
+                let mut cy = y;
+                for (row, some) in links.chunks(across).enumerate() {
+                    let tall = some.iter().map(|l| 28.0 + 30.0 + ui.painter().layout_job(wrapped(&l.title, 14.0, 650.0, k.p.fg, each - 28.0, 3)).size().y + ui.painter().layout_job(wrapped(&l.note, 12.0, 450.0, k.p.muted, each - 28.0, 3)).size().y).fold(0.0, f32::max);
+                    for (i, l) in some.iter().enumerate() {
+                        let t = Rect::from_min_size(pos2(x + i as f32 * (each + 8.0), cy), vec2(each, tall));
+                        let q = kit::press(ui, t, id.with((row, i)), &l.title);
+                        kit::card(ui.painter(), &k, t, k.l.card);
+                        kit::glow(ui, &k, &q, t, k.l.card);
+                        if let Some(icon) = icons::of(&self.kitchen, l.icon) { ic::draw(ui.painter(), icon, Rect::from_min_size(t.min + vec2(14.0, 14.0), Vec2::splat(22.0)), k.p.accent); }
+                        let g = ui.painter().layout_job(wrapped(&l.title, 14.0, 650.0, k.p.fg, each - 28.0, 3));
+                        let gh = g.size().y;
+                        ui.painter().galley(t.min + vec2(14.0, 42.0), g, k.p.fg);
+                        let note = ui.painter().layout_job(wrapped(&l.note, 12.0, 450.0, k.p.muted, each - 28.0, 3));
+                        ui.painter().galley(t.min + vec2(14.0, 48.0 + gh), note, k.p.muted);
+                        kit::ring(ui, &k, &q, t, k.l.card);
+                        if q.clicked() { self.desk.use_(&l.act, Value::Null); }
+                    }
+                    cy += tall + 8.0;
+                }
+                (cy - 8.0 - y).max(0.0)
+            }
+            Part::Numbers { numbers, tiles } => {
+                let across = if !tiles { numbers.len().max(1) } else if w > 700.0 { 4 } else { 2 };
+                let gap = if *tiles { 8.0 } else { 24.0 };
+                let each = (w - gap * (across - 1) as f32) / across as f32;
+                let (pad, tall) = if *tiles { (14.0, 72.0) } else { (0.0, 44.0) };
+                for (i, n) in numbers.iter().enumerate() {
+                    let t = Rect::from_min_size(pos2(x + (i % across) as f32 * (each + gap), y + (i / across) as f32 * (tall + 8.0)), vec2(each, tall));
+                    if *tiles { kit::card(ui.painter(), &k, t, k.l.card); }
+                    self.paragraph(ui, id.with(("big", i)), t.min + vec2(pad, pad), &n.big, 22.0, 650.0, k.p.fg, each - 2.0 * pad);
+                    self.paragraph(ui, id.with(("small", i)), t.min + vec2(pad, pad + 27.0), &n.small, 12.0, 450.0, k.p.muted, each - 2.0 * pad);
+                }
+                (numbers.len().div_ceil(across) as f32 * (tall + 8.0) - 8.0).max(0.0)
+            }
+            Part::Meter { label, note, share } => {
+                kit::text(ui.painter(), pos2(x + w, y + 9.0), Align2::RIGHT_CENTER, note, 12.0, 450.0, k.p.muted, w / 2.0);
+                kit::text(ui.painter(), pos2(x, y + 9.0), Align2::LEFT_CENTER, label, 14.0, 550.0, k.p.fg, w / 2.0);
+                let to = ui.ctx().animate_value_with_time(id.with("share"), share.clamp(0.0, 1.0) as f32, 0.25);
+                self.filled(ui, Rect::from_min_size(pos2(x, y + 23.0), vec2(w, 8.0)), to, true);
+                31.0
+            }
+            Part::Busy { text } => {
+                let c = pos2(x + 14.0, y + 14.0);
+                let turn = if kit::calm() { 0.0 } else { ui.ctx().request_repaint(); (ui.input(|i| i.time) % 1.0) as f32 * std::f32::consts::TAU };
+                let arc: Vec<egui::Pos2> = (0..=32).map(|i| c + 10.0 * Vec2::angled(turn + i as f32 / 32.0 * 0.8 * std::f32::consts::TAU)).collect();
+                ui.painter().add(egui::Shape::line(arc, Stroke::new(2.5, k.p.accent)));
+                kit::text(ui.painter(), pos2(x + 40.0, c.y), Align2::LEFT_CENTER, text, 14.0, 450.0, k.p.muted, w - 40.0);
+                28.0
+            }
+            Part::Blank { icon, text } => {
+                if let Some(i) = icons::of(&self.kitchen, *icon) { ic::draw(ui.painter(), i, Rect::from_center_size(pos2(x + w / 2.0, y + 36.0), Vec2::splat(34.0)), see(k.p.muted, 0.7)); }
+                let mut j = wrapped(text, 14.0, 450.0, k.p.muted, w.min(360.0), 8);
+                j.halign = egui::Align::Center;
+                let g = ui.painter().layout_job(j);
+                let h = g.size().y;
+                ui.painter().galley(pos2(x + w / 2.0, y + 66.0), g, k.p.muted);
+                80.0 + h
+            }
+            // not painted yet: each stands as a box with its kind's name, so that nothing is left out unseen
+            Part::Tile(_) | Part::Picture(_) | Part::Shelf { .. } | Part::Step { .. } | Part::Prose { .. } | Part::Remark(_) | Part::Map { .. } | Part::Bars { .. } | Part::Heat { .. } | Part::Code { .. } | Part::Appearance { .. } | Part::LookSample { .. } | Part::TextSample { .. } | Part::Own { .. } => {
+                let t = Rect::from_min_size(r.min, vec2(w, 44.0));
+                kit::rim(ui.painter(), t, 12.0, 1.0, |_| see(k.p.warn, 0.6));
+                kit::text(ui.painter(), t.center(), Align2::CENTER_CENTER, &kind(p), 12.0, 450.0, k.p.warn, w - 16.0);
+                44.0
+            }
+        }
+    }
+
+    fn filled(&self, ui: &Ui, r: Rect, share: f32, faint: bool) {
+        if faint { kit::fill(ui.painter(), r, r.height() / 2.0, see(self.k.p.fg, 0.1)); }
+        if share > 0.0 { kit::fill(ui.painter(), Rect::from_min_size(r.min, vec2((r.width() * share).max(r.height()), r.height())), r.height() / 2.0, self.k.p.accent); }
+    }
+
+    /// Something to type in, with its name over what is in it. Answers its height and the text.
+    pub(crate) fn input(&mut self, ui: &mut Ui, id: Id, f: &Input, r: Rect) -> (f32, String) {
+        let k = self.k.clone();
+        let held = self.desk.fields.entry(f.id.clone()).or_insert_with(|| (f.text.clone(), f.text.clone()));
+        // the core put something else in it
+        if held.0 != f.text { *held = (f.text.clone(), f.text.clone()); }
+        let mut text = held.1.clone();
+        let high = if f.lines <= 1 { 56.0 } else { 30.0 + f.lines as f32 * 22.0 };
+        let t = Rect::from_min_size(r.min, vec2(r.width(), high));
+        let edit = id.with("edit");
+        let focus = ui.memory(|m| m.has_focus(edit));
+        kit::fill(ui.painter(), t, k.l.field, see(k.p.raised, 0.5));
+        kit::rim(ui.painter(), t, k.l.field, if focus { 2.0 } else { 1.0 }, |_| if focus { k.p.accent } else { white(0.16) });
+        kit::text(ui.painter(), pos2(t.left() + 14.0, t.top() + 14.0), Align2::LEFT_CENTER, &f.label, 12.0, 450.0, if focus { k.p.accent } else { k.p.muted }, t.width() - 28.0);
+        let inside = Rect::from_min_max(pos2(t.left() + 14.0, t.top() + 26.0), pos2(t.right() - 14.0, t.bottom() - 6.0));
+        let secret = f.kind == Typing::Secret && !focus;
+        let edit_box = if f.lines <= 1 { egui::TextEdit::singleline(&mut text).password(secret) } else { egui::TextEdit::multiline(&mut text).desired_rows(f.lines as usize) };
+        let q = ui.put(inside, edit_box.id(edit).font(egui::FontId::proportional(15.0)).frame(egui::Frame::NONE).desired_width(inside.width()).margin(egui::Margin::ZERO));
+        let (label, now) = (f.label.clone(), text.clone());
+        q.widget_info(|| egui::WidgetInfo { label: Some(label.clone()), ..egui::WidgetInfo::text_edit(true, &now, &now, "") });
+        let gone = q.lost_focus();
+        ui.data_mut(|d| d.insert_temp(id.with("left"), gone));
+        if let Some(held) = self.desk.fields.get_mut(&f.id) { held.1.clone_from(&text); }
+        (high, text)
+    }
+
+    pub(crate) fn button_wide(&self, ui: &Ui, b: &Button) -> f32 { 40.0 + if b.icon.is_some() { 24.0 } else { 0.0 } + ui.painter().layout_job(kit::job(&b.label, 14.0, 600.0, self.k.p.fg, 400.0)).size().x }
+    pub(crate) fn button(&mut self, ui: &Ui, id: Id, b: &Button, r: Rect) { self.button_with(ui, id, b, r, Value::Null); }
+    fn button_with(&mut self, ui: &Ui, id: Id, b: &Button, r: Rect, value: Value) {
+        let icon = b.icon.and_then(|i| icons::of(&self.kitchen, i));
+        if kit::button_in(ui, &self.k, r, id, &b.label, icon, b.tone == Tone::Strong, b.tone == Tone::Bad, b.enabled).clicked() { self.desk.use_(&b.act, value); }
+    }
+
+    /// A key that ends at `end`. With a word it stands beside its icon; with a menu it opens that. Answers where it starts.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn key(&mut self, ui: &mut Ui, id: Id, key: &Key, end: f32, middle: f32, size: f32, bare: bool) -> f32 {
+        let k = self.k.clone();
+        let Some(icon) = icons::of(&self.kitchen, key.icon) else { return end };
+        let wide = if key.word.is_empty() { size } else { kit::chip_wide(ui.painter(), &k, &key.word, true) };
+        let r = Rect::from_center_size(pos2(end - wide / 2.0, middle), vec2(wide, if key.word.is_empty() { size } else { 38.0 }));
+        let mut own = ui.new_child(UiBuilder::new().id_salt(id).max_rect(r));
+        if !key.enabled { own.disable(); own.multiply_opacity(0.45); }
+        let ui = &mut own;
+        let q = if !key.word.is_empty() {
+            kit::chip(ui, &k, r, id, &key.word, Some(icon), key.on)
+        } else if key.bad && !key.on {
+            let q = kit::press(ui, r, id, &key.label);
+            kit::glow(ui, &k, &q, r, size / 2.0);
+            ic::draw(ui.painter(), icon, Rect::from_center_size(r.center(), Vec2::splat(size * 0.46)), k.p.bad);
+            kit::ring(ui, &k, &q, r, size / 2.0);
+            q
+        } else {
+            kit::key(ui, &k, r.center(), size, icon, &key.label, key.on, bare)
+        };
+        let pressed = q.clicked();
+        if !key.menu.is_empty() { self.menu_of(ui, id, &key.menu, r, key.word.is_empty().then_some(icon), pressed); }
+        else if pressed && let Some(a) = &key.act { self.desk.use_(a, Value::Null); }
+        r.left()
+    }
+
+    fn amount_words(a: &Amount) -> String { format!("{} {}", a.text, a.unit).trim().to_owned() }
+    fn amount_wide(&self, ui: &Ui, a: &Amount) -> f32 { 76.0 + (ui.painter().layout_job(kit::job(&Self::amount_words(a), 15.0, 600.0, self.k.p.fg, 300.0)).size().x + 12.0).max(40.0) }
+    /// Less, the number (pressed, it can be typed), more. `at`: its left end, half way down.
+    fn amount(&mut self, ui: &mut Ui, id: Id, a: &Amount, at: egui::Pos2) {
+        let k = self.k.clone();
+        let wide = self.amount_wide(ui, a);
+        for (x, icon, act, name) in [(at.x + 19.0, ic::MINUS, &a.less, self.kitchen.words.less.replace("{}", &a.of)), (at.x + wide - 19.0, ic::PLUS, &a.more, self.kitchen.words.more.replace("{}", &a.of))] {
+            let mut own = ui.new_child(UiBuilder::new().id_salt(id.with(&name)));
+            if act.is_none() { own.disable(); own.multiply_opacity(0.35); }
+            if kit::key(&own, &k, pos2(x, at.y), 38.0, icon, &name, false, false).clicked() && let Some(act) = act { self.desk.use_(act, Value::Null); }
+        }
+        let room = Rect::from_min_max(pos2(at.x + 40.0, at.y - 16.0), pos2(at.x + wide - 40.0, at.y + 16.0));
+        if let Some((_, text)) = self.desk.typing.as_mut().filter(|t| t.0 == id) {
+            let q = ui.put(room, egui::TextEdit::singleline(text).id(id.with("typed")).font(egui::FontId::proportional(15.0)).align(egui::Align2::CENTER_CENTER));
+            if q.lost_focus() {
+                let (done, text) = (ui.input(|i| i.key_pressed(egui::Key::Enter)), text.clone());
+                if done && let Some(set) = &a.set { self.desk.use_(set, json!(text)); }
+                self.desk.typing = None;
+            } else { q.request_focus(); }
+            return;
+        }
+        kit::text(ui.painter(), room.center(), Align2::CENTER_CENTER, &Self::amount_words(a), 15.0, 600.0, k.p.fg, room.width() + 4.0);
+        if a.set.is_some() && kit::press(ui, room, id.with("number"), &a.of).clicked() { self.desk.typing = Some((id, a.text.clone())); }
+    }
+
+    /// The one row of every list. `edge`: it stands on the page with a ground of its own, and whether it is the first and the last of its list.
+    pub(crate) fn line(&mut self, ui: &mut Ui, id: Id, l: &Line, r: Rect, edge: Option<(bool, bool)>) -> f32 {
+        let k = self.k.clone();
+        let fade = if l.dim { 0.5 } else { 1.0 };
+        let mut left = r.left() + match (edge, &l.picture) { (None, _) => 2.0, (Some(_), Some(_)) => 8.0, _ => 14.0 };
+        let mut own = ui.new_child(UiBuilder::new().id_salt(id).max_rect(Rect::from_min_max(r.min, pos2(r.right(), r.top() + 400.0))));
+        let ui = &mut own;
+
+        // what stands at its end, and whether that leaves the words no room
+        let below = l.buttons.len() + l.keys.len() + if l.amount.is_some() { 3 } else { 0 } + usize::from(!l.value.is_empty()) > 4;
+        let value = ui.painter().layout_job(kit::job(&l.value, 14.0, 550.0, if l.mark == Mark::Accent { k.p.accent } else { k.p.muted }, r.width() * 0.4));
+        let value_wide = if l.value.is_empty() { 0.0 } else { value.size().x + 20.0 };
+        let dots = !l.menu.is_empty() && l.value.is_empty() && l.amount.is_none() && l.buttons.is_empty() && l.keys.is_empty();
+        let ends = l.amount.as_ref().map_or(0.0, |a| self.amount_wide(ui, a)) + l.buttons.iter().map(|b| self.button_wide(ui, b) + 8.0).sum::<f32>() + l.keys.iter().map(|x| if x.word.is_empty() { 40.0 } else { kit::chip_wide(ui.painter(), &k, &x.word, true) }).sum::<f32>();
+        let right = r.right() - 4.0 - value_wide - if below { 0.0 } else { ends } - if dots { 40.0 } else { 0.0 };
+
+        let tick = l.ticked.map(|t| { let at = left; left += 34.0; (at, t) });
+        let rank = (!l.rank.is_empty()).then(|| { let at = left; left += 26.0; at });
+        let mark = colour(&k, l.mark).filter(|_| l.mark != Mark::Accent).map(|c| { let at = left; left += 22.0; (at, c) });
+        let picture = l.picture.as_ref().map(|p| { let size = if p.round { Vec2::splat(if edge.is_some() { 48.0 } else { 38.0 }) } else { let w = if edge.is_some() { 116.0 } else { 76.0 }; vec2(w, w * 9.0 / 16.0) }; let at = left; left += size.x + 12.0; (at, p, size) });
+        let icon = l.icon.and_then(|i| icons::of(&self.kitchen, i)).map(|i| { let at = left; left += 28.0; (at, i) });
+
+        let room = (right - left).max(24.0);
+        let beside = l.long && !l.note.is_empty() && l.ticked.is_some();
+        let ink = see(k.p.fg, fade);
+        let badge = (!l.badge.is_empty()).then(|| ui.painter().layout_job(kit::job(&l.badge, 11.0, 650.0, k.p.accent_ink, 80.0)));
+        let badge_wide = badge.as_ref().map_or(0.0, |g| g.size().x + 24.0);
+        let mut job = LayoutJob::default();
+        let part = |t: &str, weight: f32, ink: Color32| { let mut f = kit::job(t, 16.0, weight, ink, room).sections.remove(0).format; if l.ticked == Some(true) { f.strikethrough = Stroke::new(1.0, see(k.p.fg, 0.6)); } (t.to_owned(), f) };
+        if !l.lead.is_empty() { let (t, f) = part(&format!("{} ", l.lead), 700.0, ink); job.append(&t, 0.0, f); }
+        let (t, f) = part(&l.title, if l.long { 450.0 } else { 550.0 }, ink); job.append(&t, 0.0, f);
+        if beside { let (t, f) = part(&format!(", {}", l.note), 450.0, see(k.p.muted, fade)); job.append(&t, 0.0, f); }
+        job.wrap = egui::text::TextWrapping { max_width: (room - badge_wide).max(24.0), max_rows: if l.long { 6 } else if l.amount.is_some() || l.picture.is_some() { 2 } else { 1 }, break_anywhere: !l.long && l.picture.is_none(), overflow_character: Some('…') };
+        let title = ui.painter().layout_job(job);
+        let note = (!l.note.is_empty() && !beside).then(|| ui.painter().layout_job(wrapped(&l.note, 12.0, 450.0, see(k.p.muted, fade), room, if l.long { 3 } else if l.picture.is_some() { 2 } else { 1 })));
+        let words = title.size().y + note.as_ref().map_or(0.0, |g| g.size().y + 2.0) + if l.share.is_some() { 8.0 } else { 0.0 };
+        let pad = if l.long { 11.0 } else { 6.0 };
+        let top_row = (words + pad * 2.0).max(picture.as_ref().map_or(0.0, |p| p.2.y + 10.0)).max(if edge.is_some() { 52.0 } else { 46.0 });
+        let high = top_row + if below { 46.0 } else { 0.0 };
+        let row = Rect::from_min_size(r.min, vec2(r.width(), high));
+
+        // the row hears first, so that what lies on it is in front of it
+        let holds = !l.menu.is_empty();
+        let pressable = l.act.is_some() || holds;
+        let q = pressable.then(|| kit::named(ui, row, id.with("row"), &l.title, l.ticked, Sense::click()));
+        if let Some((first, last)) = edge {
+            let (a, b) = (if first { k.l.card } else { 5.0 }, if last { k.l.card } else { 5.0 });
+            let round = CornerRadius { nw: a as u8, ne: a as u8, sw: b as u8, se: b as u8 };
+            ui.painter().rect(row, round, k.l.card_fill, Stroke::new(1.0, white(0.09)), StrokeKind::Inside);
+        }
+        if let Some(q) = &q { kit::glow(ui, &k, q, row, if edge.is_some() { k.l.card.min(12.0) } else { 12.0 }); kit::ring(ui, &k, q, row, 12.0); }
+
+        let mid = r.top() + top_row / 2.0;
+        if let Some((at, on)) = tick {
+            let c = pos2(at + 11.0, mid);
+            ui.painter().circle(c, 11.0, if on { k.p.accent } else { Color32::TRANSPARENT }, Stroke::new(1.5, if on { k.p.accent } else { see(k.p.muted, 0.8) }));
+            if on { ic::draw(ui.painter(), ic::CHECK, Rect::from_center_size(c, Vec2::splat(14.0)), k.p.accent_ink); }
+        }
+        if let Some(at) = rank { kit::text(ui.painter(), pos2(at, mid), Align2::LEFT_CENTER, &l.rank, 14.0, 550.0, k.p.muted, 24.0); }
+        // a full dot is known, a ring is a guess
+        if let Some((at, c)) = mark { let m = pos2(at + 5.0, mid); if l.guess { ui.painter().circle_stroke(m, 4.0, Stroke::new(2.0, c)); } else { ui.painter().circle_filled(m, 5.0, c); } }
+        if let Some((at, p, size)) = picture {
+            let t = Rect::from_min_size(pos2(at, mid - size.y / 2.0), size);
+            let round = if p.round { size.y / 2.0 } else { (k.l.card - 6.0).clamp(4.0, 12.0) };
+            kit::fill(ui.painter(), t, round, see(k.p.fg, 0.06));
+            if let Some(c) = p.name.chars().next() { kit::text(ui.painter(), t.center(), Align2::CENTER_CENTER, &c.to_uppercase().to_string(), 16.0, 650.0, k.p.muted, 30.0); }
+            else if let Some(i) = p.icon.and_then(|i| icons::of(&self.kitchen, i)) { ic::draw(ui.painter(), i, Rect::from_center_size(t.center(), Vec2::splat((size.y * 0.42).clamp(14.0, 34.0))), see(k.p.muted, 0.6)); }
+        }
+        if let Some((at, i)) = icon { ic::draw(ui.painter(), i, Rect::from_center_size(pos2(at + 9.0, mid), Vec2::splat(18.0)), k.p.accent); }
+
+        let mut y = mid - words / 2.0;
+        let title_size = title.size();
+        // a row that does nothing when pressed can be selected and copied
+        let text = |ui: &Ui, name: &str, pos: egui::Pos2, g: std::sync::Arc<egui::Galley>, ink: Color32| {
+            if pressable { ui.painter().galley(pos, g, ink); return; }
+            let q = ui.interact(Rect::from_min_size(pos, g.size()), id.with(name), Sense::click_and_drag());
+            LabelSelectionState::label_text_selection(ui, &q, pos, g, ink, Stroke::NONE);
+        };
+        text(ui, "title", pos2(left, y), title, ink);
+        if let Some(g) = badge {
+            let t = Rect::from_min_size(pos2(left + title_size.x + 8.0, y), vec2(g.size().x + 16.0, 18.0));
+            kit::fill(ui.painter(), t, 9.0, k.p.accent);
+            ui.painter().galley(t.center() - g.size() / 2.0, g, k.p.accent_ink);
+        }
+        y += title_size.y;
+        if let Some(g) = note { y += 2.0; let h = g.size().y; text(ui, "note", pos2(left, y), g, k.p.muted); y += h; }
+        if let Some(share) = l.share { self.filled(ui, Rect::from_min_size(pos2(left, y + 4.0), vec2(room, 4.0)), share.clamp(0.0, 1.0) as f32, false); }
+
+        if !l.value.is_empty() { ui.painter().galley(pos2(right + 10.0, mid - value.size().y / 2.0), value, k.p.muted); }
+        let end_mid = if below { r.top() + top_row + 19.0 } else { mid };
+        let mut end = r.right() - 4.0;
+        for (i, key) in l.keys.iter().enumerate().rev() { end = self.key(ui, id.with(("key", i)), key, end, end_mid, 40.0, true); }
+        for (i, b) in l.buttons.iter().enumerate().rev() { let w = self.button_wide(ui, b); self.button(ui, id.with(("button", i)), b, Rect::from_min_size(pos2(end - w, end_mid - 20.0), vec2(w, 40.0))); end -= w + 8.0; }
+        if let Some(a) = &l.amount { let w = self.amount_wide(ui, a); self.amount(ui, id.with("amount"), a, pos2(end - w, end_mid)); }
+        let mut dotted = false;
+        if dots {
+            let name = self.kitchen.words.change.replace("{}", &l.title);
+            let t = Rect::from_center_size(pos2(r.right() - 24.0, mid), Vec2::splat(40.0));
+            dotted = kit::key(ui, &k, t.center(), 40.0, ic::MORE, &name, false, true).clicked();
+            self.menu_of(ui, id.with("menu"), &l.menu, t, Some(ic::MORE), dotted);
+        }
+        if let Some(q) = q {
+            if holds && !dotted && (q.secondary_clicked() || q.long_touched()) && let Some(p) = q.interact_pointer_pos() { self.menu_of(ui, id.with("menu"), &l.menu, Rect::from_center_size(p, Vec2::splat(42.0)), None, true); }
+            else if holds && !dots { self.menu_of(ui, id.with("menu"), &l.menu, row, None, false); }
+            if q.clicked() && let Some(a) = &l.act { self.desk.use_(a, Value::Null); }
+        }
+        high
+    }
+}

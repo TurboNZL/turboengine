@@ -11,10 +11,11 @@ The session that keeps the core decides by this list and writes a line below; th
 
 ## Not yet as planned
 - The styles (`looks.json`, palettes, fonts) still live inside `compose-kit`; a folder of data alone is still to come.
-- No egui painter yet: its kit is in `egui-kit`. The web painter is on a branch, waiting to be accepted.
+- The egui painter draws the first parts only (`egui-paint/MODULE.md`). The web painter is on a branch, waiting to be accepted.
 - `check/borders.mjs` does not yet look for colours, sizes or timings written into a painter.
 
 ## Decided
 | Date | What | Asked by | Rule |
 |---|---|---|---|
 | 2026-12-29 | `egui-kit` joins the core: the egui half of the design, moved from TurboMusic | owner chose egui for desktop and browser | 2 (TurboMusic has it; the shared screens' painter is the named step) |
+| 2026-12-29 | `egui-paint` joins the core: the egui painter of the shared screens | step 4 of the approved screens plan | 1, 3 (not yet every part) |
