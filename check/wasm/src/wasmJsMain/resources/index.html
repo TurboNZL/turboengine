@@ -8,6 +8,16 @@
 addEventListener('error', (e) => { const w = document.getElementById('wait'); if (w) w.textContent = 'Could not start: ' + (e.message || 'a file did not load'); });
 addEventListener('unhandledrejection', (e) => { const w = document.getElementById('wait'); if (w) w.textContent = 'Could not start: ' + e.reason; });
 </script>
+<script>
+// The toolkit reads a wheel's distance as screen pixels, so at scale 1.5 a page moved two thirds as far as every other page does: hand it the distance in its own units.
+addEventListener('wheel', (e) => {
+  const to = e.composedPath()[0];
+  if (e.kitScaled || devicePixelRatio === 1 || e.deltaMode !== 0 || to.tagName !== 'CANVAS') return;
+  e.stopImmediatePropagation(); e.preventDefault();
+  const again = new WheelEvent('wheel', { bubbles: true, composed: true, cancelable: true, clientX: e.clientX, clientY: e.clientY, screenX: e.screenX, screenY: e.screenY, deltaX: e.deltaX * devicePixelRatio, deltaY: e.deltaY * devicePixelRatio, ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, altKey: e.altKey, metaKey: e.metaKey, buttons: e.buttons });
+  again.kitScaled = true; to.dispatchEvent(again);
+}, { capture: true, passive: false });
+</script>
 <script src="kit.js"></script>
 <button id="meter-open">Speed test</button>
 <div id="meter" hidden>
