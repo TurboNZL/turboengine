@@ -15,12 +15,12 @@ function round(box: HTMLElement): void {
 }
 
 /** `other`: the app's own fields, for the few who need them; `wrong`: what is wrong with a typed code, or null. */
-export function joining(j: J, d: Desk, emblem: string, wrong: (code: string) => string | null): { page: V; sheet: V | null; close: () => void } {
+export function joining(j: J, d: Desk, emblem: string, wrong: (code: string) => string | null, look: string): { page: V; sheet: V | null; close: () => void } {
   const w = d.k.words, step = j.step as Step, use = (what: string, v?: unknown) => d.use(j[what], v), open = d.recall<string>('join open', ''), show = (s: string) => () => d.note('join open', s), fold = d.recall('join fold', false);
   const [title, text] = ({ welcome: [say(w.welcome, j.app), j.line], working: j.found ? [j.found, w.found] : [w.looking, w.connecting], done: [w.done, say(w.ready, j.found ?? '')], failed: [w.failed, j.why ?? ''] } as Record<Step, [string, string]>)[step];
   const big = (label: string, act: () => void, lead?: Kid): V => h('button.pt-btn.pt-primary.pt-huge', { type: 'button', onclick: act }, lead, h('span', null, label)), quiet = (label: string, run: () => void, on?: boolean): V => h('button.pt-way', { key: label, type: 'button', 'aria-expanded': on == null ? null : String(on), onclick: run }, label);
   const page = h('div.pt-join', { key: 'join' }, h('div.pt-orbit', { 'data-step': step, 'aria-hidden': 'true', made: (e: Element) => round(e as HTMLElement) }, ((j.icons ?? []) as string[]).map((i, n) => { const x = d.k.icon(i); return x ? h('span.pt-thing', { key: `${i} ${n}`, class: n % 2 ? 'pt-outer' : '', style: `--n:${n % 4}` }, glyph(x, n % 2 ? 24 : 29)) : null; }), h('span.pt-heart', { class: step === 'done' ? 'pt-in' : '' }, h('i', null), h('span', { html: emblem }), h('b', null, kit('check', 34)))),
-    h('div.pt-says', { key: step, made: step === 'done' ? () => setTimeout(() => use('opened'), still() ? 900 : 1500) : undefined },
+    h('div.pt-says', { key: step, made: step === 'done' ? () => setTimeout(() => use('opened', look), still() ? 900 : 1500) : undefined },
       h('div', { role: step === 'welcome' ? null : 'status' }, h('h1.pt-welcome', null, title), h('p.pt-body.pt-muted', null, text)),
       step === 'welcome' ? [j.scan ? big(w.scan, () => use('scan'), kit('scan', 22)) : null, h('div.pt-ways', null, j.code ? quiet(w.type_code, show('code')) : null, (j.how ?? []).length ? quiet(w.find_code, show('how')) : null)] : null,
       step === 'failed' ? [j.help ? big(j.fix || w.back, () => use('help')) : null, j.back ? quiet(w.back, () => use('back')) : null, j.detail ? quiet(w.details, () => d.note('join fold', !fold), fold) : null, fold && j.detail ? h('div.pt-surface.pt-detail', null, h('code', null, j.detail), h('button.pt-btn.pt-text', { type: 'button', onclick: () => use('copy', j.detail) }, w.copy)) : null] : null));

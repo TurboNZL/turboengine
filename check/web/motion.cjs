@@ -24,7 +24,7 @@ serve(dir).then(async ({ url, close }) => {
     await down(go); await shot('button1-held', 400); await slide(go, pulled); await shot('button2-pulled', 300); await up(); await shot('button3-letgo', 90); await p.waitForTimeout(900);
     const c = mid(await box('button', 'Plain'));
     await down(c); await shot('chip1-held', 300); await slide(c, at(c, 70, -30)); await shot('chip2-pulled', 200); await up(); await p.waitForTimeout(900);
-    for (const [menu, find] of [['menu', () => box('.pt-row .pt-dots')], ['pick', () => box('.pt-pick')]]) {
+    for (const [menu, find] of [['menu', () => box('.pt-row .pt-dots')], ['pick', () => box('[aria-haspopup=dialog]')]]) {
       const m = mid(await find()); await p.mouse.click(m.x, m.y);
       await shot(`${menu}1`, 60); await shot(`${menu}2`, 90); await shot(`${menu}3`, 140); await shot(`${menu}4-open`, 800);
       await p.keyboard.press('Escape'); await p.waitForTimeout(900);

@@ -1,6 +1,7 @@
 // The switch and the slider of Liquid Glass: the twin of the kit's LiquidToggle and LiquidSlider (after Backdrop's catalog, Apache 2.0). A white drop on a track;
 // held, it swells to one and a half times, turns into clear glass and squashes with its speed.
 import { h, still, type V } from './dom.ts';
+import { bends, Lens } from './goo.ts';
 
 /** A value on two springs: where it is, and how far it is held. */
 class Drop {
@@ -15,14 +16,22 @@ class Drop {
   }
 }
 const DROPS = new WeakMap<Element, Drop>();
+// held, the drop is a lens: its edge bends what is under it (LiquidToggle 5 and 10, LiquidSlider 10 and 14). One picture of each serves every drop.
+const EDGES: Record<string, string> = {};
+function edge(rim: number, amount: number): string {
+  const name = `${rim} ${amount}`; if (name in EDGES || !bends()) return EDGES[name] ?? '';
+  EDGES[name] = ''; const pill = (x: number, y: number) => Math.hypot(Math.max(Math.abs(x - 20) - 8, 0), y - 12) - 12;
+  new Lens(rim, amount, (f) => (EDGES[name] = f)).cut(pill, { x: 0, y: 0, w: 40, h: 24 }, 1); return '';
+}
 /** 40 x 24, held one and a half times that, longer and lower the faster it goes. */
 function shape(e: HTMLElement, x: number, press: number, velocity: number, k: number): void {
   const pull = (by: number) => Math.min(0.2, Math.max(-0.2, (velocity / k) * by)), s = 1 + 0.5 * press;
-  e.style.transform = `translate(${x}px, -50%) scale(${(s / (1 - Math.abs(pull(0.75)))).toFixed(3)}, ${(s * (1 - Math.abs(pull(0.25)))).toFixed(3)})`; e.style.setProperty('--press', String(Math.min(1, Math.max(0, press))));
+  e.style.transform = `translate(${x}px, -50%) scale(${(s / (1 - Math.abs(pull(0.75)))).toFixed(3)}, ${(s * (1 - Math.abs(pull(0.25)))).toFixed(3)})`; const p = Math.min(1, Math.max(0, press)), bent = edge(...(k === 50 ? [5, 10] : [10, 14]) as [number, number]);
+  e.style.setProperty('--press', String(p)); e.style.backdropFilter = p > 0.5 && bent ? bent : `blur(${8 * (1 - p)}px)`;
 }
 
 export function toggle(on: boolean, name: string, set: (on: boolean) => void): V {
-  const lay = (track: HTMLElement) => (at: number, press: number, velocity: number) => { track.style.setProperty('--on', String(Math.min(1, Math.max(0, at)))); shape(track.lastElementChild as HTMLElement, 2 + 20 * at, press, velocity, 50); };
+  const lay = (track: HTMLElement) => (at: number, press: number, velocity: number) => { track.style.setProperty('--on', String(Math.min(1, Math.max(0, at)))); shape(track.querySelector<HTMLElement>('.pt-thumb')!, 2 + 20 * at, press, velocity, 50); };
   const made = (e: Element) => {
     const t = e as HTMLElement; let drop = DROPS.get(t); if (!drop) DROPS.set(t, (drop = new Drop(t.getAttribute('aria-checked') === 'true' ? 1 : 0, lay(t))));
     let from: { x: number; at: number; moved: boolean } | null = null;
@@ -41,7 +50,7 @@ export function slider(value: number, min: number, max: number, steps: number, n
   const share = (v: number) => (max === min ? 0 : Math.min(1, Math.max(0, (v - min) / (max - min))));
   const step = (s: number) => min + (max - min) * (steps ? Math.round(s * steps) / steps : s);
   const made = (e: Element) => {
-    const t = e as HTMLElement; let now = +t.getAttribute('aria-valuenow')!; const lay = (at: number, press: number, velocity: number) => { const w = t.clientWidth; t.style.setProperty('--at', String(at)); shape(t.lastElementChild as HTMLElement, Math.min(w - 30, Math.max(-10, -20 + w * at)), press, velocity, 10); };
+    const t = e as HTMLElement; let now = +t.getAttribute('aria-valuenow')!; const lay = (at: number, press: number, velocity: number) => { const w = t.clientWidth; t.style.setProperty('--at', String(at)); shape(t.querySelector<HTMLElement>('.pt-thumb')!, Math.min(w - 30, Math.max(-10, -20 + w * at)), press, velocity, 10); };
     const drop = new Drop(share(now), lay); DROPS.set(t, drop);
     let held = false; const to = (x: number) => { const r = t.getBoundingClientRect(); drop.to = share(step(Math.min(1, Math.max(0, (x - r.left) / r.width)))); drop.go(); };
     t.addEventListener('pointerdown', (p) => { if (p.button) return; held = drop.hold = true; try { t.setPointerCapture(p.pointerId); } catch { /* gone already */ } to(p.clientX); });

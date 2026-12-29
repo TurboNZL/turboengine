@@ -59,7 +59,7 @@ function press(e: HTMLElement, at: PointerEvent): void {
 /** What can be pressed lights up where it was pressed. */
 export function touches(root: HTMLElement): void {
   root.addEventListener('pointerdown', (e) => {
-    const at = (e.target as Element).closest<HTMLElement>('.pt-press-light, button, .pt-row.pt-press, .pt-tile.pt-press'); if (!at || (at as HTMLButtonElement).disabled || at.closest('.pt-dock')) return;
+    const at = (e.target as Element).closest<HTMLElement>('.pt-press-light, button, .pt-row.pt-press, .pt-tile.pt-press'); if (!at || (at as HTMLButtonElement).disabled || at.closest('.pt-dock, .pt-toggle')) return;
     if (root.hasAttribute('data-glass') && at.matches(LEANS)) return press(at, e);
     const r = at.getBoundingClientRect(), light = document.createElement('i'); light.className = 'pt-light'; light.style.cssText = `--x:${e.clientX - r.left}px;--y:${e.clientY - r.top}px;--far:${Math.max(r.width, r.height)}px`;
     if (getComputedStyle(at).position === 'static') at.style.position = 'relative';

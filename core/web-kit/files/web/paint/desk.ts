@@ -25,6 +25,8 @@ export const say = (word: string, of: string): string => word.replace('{}', of);
 export class Desk {
   fields: Record<string, string> = {};
   waiting: { act: J; value: unknown } | null = null;
+  /** A long list with headings that is open, to choose from. */
+  picking: J | null = null;
   private small = new Map<string, unknown>();
   readonly k: Kitchen; private send: (act: J, value: unknown, fields: Record<string, string>) => void; readonly again: () => void;
   constructor(k: Kitchen, send: (act: J, value: unknown, fields: Record<string, string>) => void, again: () => void) { this.k = k; this.send = send; this.again = again; }

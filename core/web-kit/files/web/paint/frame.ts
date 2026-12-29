@@ -12,7 +12,7 @@ import { settle } from './liquid.ts';
 import { give } from './shapes.ts';
 import { PALETTES, wear, wornPalette } from './theme.ts';
 import { Menus } from './menu.ts';
-import { button, chip, field, glyph, key, kit, line, parts, section } from './parts.ts';
+import { button, chip, choosing, field, glyph, key, kit, line, parts, section } from './parts.ts';
 
 /**
  * What the window needs of its app. `send`: an action for the core, with what was chosen and what is typed. `visit`: a place in the dock. `hush`: the message is over.
@@ -27,7 +27,7 @@ export class Frame {
   private root: HTMLElement; private host: Host; private k: Kitchen; private menus: Menus; private window: J | null = null; private said: J | null = null; private desk: Desk; private place: Place = { key: '', depth: 0, tab: 0 }; private over = new Map<string, Desk>(); private tops = new Map<string, number>(); private seen = ''; private asked = ''; private focus: Element | null = null; private queued = false; private turn = ''; private deskOf = ''; private look: string | undefined;
   constructor(box: HTMLElement, host: Host) {
     this.root = document.createElement('div'); this.root.className = 'pt'; box.append(this.root); this.host = host; this.k = { ...host.kitchen, menu: () => undefined }; this.menus = new Menus(this.root, () => this.k, () => undefined); this.desk = this.fresh();
-    give(this.root); for (const [n, d, k] of SPRINGS) { const c = spring(d, k); this.root.style.setProperty(`--pt-${n}`, `${c.duration}ms ${c.easing}`); } touches(this.root); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => this.later());
+    give(this.root); for (const [n, d, k] of SPRINGS) { const c = spring(d, k); this.root.style.setProperty(`--pt-${n}`, `${c.duration}ms ${c.easing}`); } touches(this.root); this.root.addEventListener('pointerdown', () => (this.down = true)); for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => (this.down = false)); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => this.later());
     visualViewport?.addEventListener('resize', () => this.later()); this.root.addEventListener('focusin', () => this.later()); this.root.addEventListener('focusout', () => this.later());
     // the light follows a mouse, and a menu knows which page's desk it belongs to
     for (const t of ['play', 'pause', 'ended']) this.root.addEventListener(t, () => this.clear(), true);
@@ -53,6 +53,27 @@ export class Frame {
     const videos = [...this.root.querySelectorAll('video')].filter((v) => !v.paused && !v.ended).map((v) => v.getBoundingClientRect());
     for (const e of this.root.querySelectorAll<HTMLElement>('.pt-glass, .pt-dock')) { const r = e.getBoundingClientRect(); e.toggleAttribute('data-on-video', videos.some((v) => v.left < r.right && r.left < v.right && v.top < r.bottom && r.top < v.bottom)); }
   }
+  private looks: { id: string }[] = []; private turnOf = 0; private touring = 0; private down = false; private left = 9;
+  /** Nine seconds a look. It waits while a finger is down and while anything else goes on, and stands still for somebody who wants no motion. */
+  private tour(on: boolean): void {
+    this.looks = this.k.wearing().looks;
+    if (!on) { clearInterval(this.touring); this.touring = 0; return; }
+    if (this.touring || still()) return;
+    this.left = 9;
+    this.touring = window.setInterval(() => {
+      if (!this.root.isConnected) return clearInterval(this.touring);
+      if (this.down || document.hidden || this.desk.recall('join open', '')) { this.left = 9; return; }
+      if ((this.left -= 0.25) > 0) return;
+      this.left = 9; this.turnOf++; this.spread();
+    }, 250);
+  }
+  /** The next look spreads over the one before, from the emblem out. */
+  private spread(): void {
+    const change = document.startViewTransition?.bind(document); if (!change) return this.draw();
+    const heart = this.root.querySelector('.pt-heart')?.getBoundingClientRect(), x = heart ? heart.x + heart.width / 2 : innerWidth / 2, y = heart ? heart.y + heart.height / 2 : innerHeight / 3, far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    void change(() => this.draw()).ready.then(() => document.documentElement.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${far}px at ${x}px ${y}px)`] }, { duration: 1200, easing: 'ease-in-out', pseudoElement: '::view-transition-new(root)' }));
+  }
+
   /** The core's window, and the message that is up now. */
   show(window: J | null, said: J | null = null): void { this.window = window; this.said = said; this.draw(); }
   /** The same again, once, when something small changed: a field, a turned heading, the look. */
@@ -62,14 +83,16 @@ export class Frame {
 
   private draw(): void {
     const w = this.window; if (!w) return; const s = w.screen as J, worn = this.k.wearing();
-    wear(this.root, worn.style || 'liquid', wornPalette(PALETTES, worn.palette, worn.follow || worn.palette === 'system', matchMedia('(prefers-color-scheme: dark)').matches));
+    // nobody has chosen a look when they first connect: the first screen goes through all of them by itself (Connect.kt's Tour)
+    const touring = !!s.join && !worn.style; this.tour(touring && s.join.step === 'welcome'); const look = worn.style || (s.join ? this.looks[this.turnOf % this.looks.length]!.id : 'liquid');
+    wear(this.root, look, wornPalette(PALETTES, worn.palette, worn.follow || worn.palette === 'system', matchMedia('(prefers-color-scheme: dark)').matches));
     const ui = this.root.dataset.look!, glass = ui === 'liquid', apart = glass || ui === 'expressive';
     if (w.key !== this.deskOf) { this.deskOf = w.key; this.desk = this.fresh(); this.over.clear(); }
     this.root.toggleAttribute('data-light', this.glass === 'light' || (this.glass === 'auto' && this.slow));
     const tabs = (w.tabs ?? []) as J[], place: Place = { key: w.key, depth: w.depth ?? 0, tab: tabs.findIndex((t) => t.id === w.tab) }, was = this.place, right = place.depth !== was.depth ? place.depth > was.depth : place.tab >= was.tab, first = !was.key; this.place = place;
     const hand = document.activeElement, typing = matchMedia('(pointer: coarse)').matches && hand instanceof HTMLElement && this.root.contains(hand) && hand.matches('input:not([type=checkbox], [type=range]), textarea') && !!visualViewport && visualViewport.height < innerHeight * 0.8;
     const layers = this.layers(s), enter = (e: Element) => { if (!first && !still()) { e.animate([{ transform: `translateX(${right ? 20 : -20}%)` }, { transform: 'none' }], spring(0.9, 500)); e.animate([{ opacity: 0 }, { opacity: 1 }], 160); } this.scrolls(e as HTMLElement, w.key); };
-    const join = s.join ? joining(s.join, this.desk, this.host.emblem, this.host.wrong) : null; if (join?.sheet) layers.push(this.sheet({ key: 'join', title: join.sheet.on['data-title'] }, null, join.sheet, join.close));
+    const join = s.join ? joining(s.join, this.desk, this.host.emblem, this.host.wrong, look) : null; if (join?.sheet) layers.push(this.sheet({ key: 'join', title: join.sheet.on['data-title'] }, null, join.sheet, join.close));
     const running = (w.running ?? []) as J[], foot = (s.foot ?? []) as J[], bar = (cls: string, ...kids: Kid[]) => h(`div.pt-bar.${cls}`, { key: cls, class: glass ? 'pt-glass' : '' }, kids);
     draw(this.root, [
       h('div.pt-stage', { key: 'stage', inert: layers.length > 0 },
@@ -106,6 +129,7 @@ export class Frame {
     const out: V[] = [], x = s.sheet as J | undefined; for (const k of this.over.keys()) if (k !== `sheet ${x?.key}`) this.over.delete(k);
     if (x) { const name = `sheet ${x.key}`; let d = this.over.get(name); if (!d) this.over.set(name, (d = this.fresh())); out.push(this.sheet(x, d, null, () => d.use(x.close))); if (d.waiting) out.push(this.waiting(d)); }
     if (this.desk.waiting) out.push(this.waiting(this.desk));
+    for (const d of [this.desk, ...this.over.values()]) { const k = d.picking; if (k) { const done = () => { d.picking = null; d.again(); }; out.push(this.sheet({ key: 'picking', title: k.label }, null, choosing(k, d, done), done)); } }
     const o = s.asking as J | undefined; if (o) out.push(this.question(o.ask, this.desk, 'asking', () => this.desk.answer(o.no, null, o.ask), () => this.desk.answer(o.yes, null, o.ask)));
     return out;
   }

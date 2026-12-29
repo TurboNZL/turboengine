@@ -38,5 +38,7 @@ everything on every example and fails on a field the painter never read, or an e
 ## Where it is not the same
 
 - Only Chromium can bend what lies behind glass; other browsers blur and light it.
-- The connect screen does not tour the looks before one is chosen.
+- The colours parted at a pressed lens's edge are painted on, not bent out of what lies behind.
+- A slider can be dragged from anywhere along it; in the Compose kit only its drop drags.
+- Compare a change with the Compose kit by `check/bench.mjs`: the Compose kit workflow gives its bench page a finger's gestures and pictures each step, and `check/web/motion.cjs` does the same to this painter.
 - Material shapes are drawn from their formulas and can differ slightly at the edges. Text wraps a little differently.

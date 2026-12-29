@@ -8,7 +8,7 @@ type J = Record<string, any>;
 declare const EXAMPLES: J;
 const all = EXAMPLES;
 const LOOKS = [['liquid', 'Liquid Glass'], ['expressive', 'Expressive'], ['groove', 'Groove'], ['jam', 'Jam'], ['play', 'Play'], ['wired', 'Wired']] as const;
-const state = { look: 'liquid', palette: 'purple', tab: 'try', said: null as J | null, sheet: false, asking: false };
+const state = { look: 'liquid', palette: 'purple', tab: 'try', said: null as J | null, sheet: false, asking: false, joining: false };
 const icons: Record<string, string> = { plus: '<path d="M5 12h14M12 5v14"/>', trash2: '<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>', check: '<path d="M20 6 9 17l-5-5"/>' };
 
 /** Each act gets a number of its own, and the number remembers what it belongs to, so that a press can change it. */
@@ -31,7 +31,7 @@ const card = (id: string, title: string, parts: J[]): J => ({ id, title, set: 'c
 function trying(): J[] {
   return [
     card('look', 'Look', [choices('look', [...LOOKS], state.look), ...(bends() ? [] : [{ part: 'text', tone: 'warn', text: 'This browser cannot bend what lies behind glass, so the dock and the bars look flatter here than on the phone. Chrome, Edge and other Chromium browsers can.' }])]),
-    card('try', 'Menus and questions', [{ part: 'line', title: 'Hold or right click me', note: 'Or use the dots', menu: own(example('more rows')).screen && menuOf() }, { part: 'buttons', buttons: [button('Open a sheet', 'sheet'), button('Ask me something', 'ask')] }]),
+    card('try', 'Menus and questions', [{ part: 'line', title: 'Hold or right click me', note: 'Or use the dots', menu: own(example('more rows')).screen && menuOf() }, { part: 'buttons', buttons: [button('Open a sheet', 'sheet'), button('Ask me something', 'ask'), button('Show the connect screen', 'connect')] }]),
   ];
 }
 let menu: J[] | null = null;
@@ -42,6 +42,8 @@ function menuOf(): J[] {
 }
 
 const draw = (): void => {
+  // the screen an app begins with: no look is chosen there, so it goes through all of them. Scan leads back.
+  if (state.joining) return void frame.show({ ...own(example('join Welcome')), key: 'join' } as never, null);
   const film = card('video', 'A playing video', [{ part: 'own', name: 'video' }, { part: 'text', tone: 'quiet', text: 'Scroll it under the dock: there the glass stops blurring.' }]);
   const sections = state.tab === 'try' ? [...trying(), ...tabs.parts!.slice(0, 3), film, ...tabs.parts!.slice(3)] : tabs[state.tab]!;
   const sheet = state.sheet ? { key: 'demo', title: 'A sheet', close: { act: 'close', of: '' }, parts: [{ part: 'field', field: { id: 'name', kind: 'words', label: 'Name', lines: 1, text: '' } }], foot: [{ part: 'buttons', buttons: [button('Save', 'close', 'strong')] }] } : undefined;
@@ -61,11 +63,13 @@ function video(box: HTMLElement): () => void {
 }
 
 const host: Host = {
-  kitchen: { words: all.words, icon: (n) => icons[n] ?? null, wearing: () => ({ style: state.look, palette: state.palette, follow: false, palettes: PALETTES, looks: LOOKS.map(([id, label]) => ({ id, label })) }),
+  kitchen: { words: all.words, icon: (n) => icons[n] ?? null, wearing: () => ({ style: state.joining ? '' : state.look, palette: state.palette, follow: false, palettes: PALETTES, looks: LOOKS.map(([id, label]) => ({ id, label })) }),
     code: (t) => Array.from({ length: 25 }, (_, y) => Array.from({ length: 25 }, (_, x) => (x * 7 + y * 13 + x * y + t.length) % 3 === 0)), own: (name, box) => (name === 'video' ? video(box) : void (box.style.cssText = 'height:160px;border-radius:12px;background:linear-gradient(135deg,#3b6e8f,#d98e5f)')) },
   send: (act: J, value) => {
     const v = value as never;
+    if (state.joining) { state.joining = false; draw(); return; }
     if (act.act === 'look') { state.look = v; }
+    else if (act.act === 'connect') state.joining = true;
     else if (act.act === 'sheet') state.sheet = true;
     else if (act.act === 'ask') state.asking = true;
     else if (act.act === 'close') state.sheet = false;

@@ -145,11 +145,18 @@ function choices(p: J, d: Desk, name: string): V {
   const group = h('div', { key: 'all', class: SPREAD[set], role: p.many ? 'group' : 'radiogroup', style: set === 'pill' && lit >= 0 ? `--at-n:${wide.slice(0, lit).reduce((a, b) => a + b, 0) / whole};--part-n:${wide[lit]! / whole}` : null }, set === 'pill' && lit >= 0 ? h('i.pt-drop', { 'aria-hidden': 'true' }) : null, all.map(one), set === 'chips' || set === 'line' ? beside : null);
   return h('div.pt-stack', { key: name, style: '--gap:8px' }, group, set === 'tiles' || set === 'pill' ? beside : null);
 }
-/** Few choices open a menu; many, with headings, open one that scrolls, with the headings in it. */
+/** Few choices open a menu; a list with headings opens a sheet that scrolls, as the kit's Picker does. */
 function pick(p: J, d: Desk, name: string): V {
-  const all = p.options as J[], now = all.find((o) => o.id === p.on)?.label ?? p.on; let group = '';
-  const items = (): J[] => { group = ''; return all.map((o) => { const head = o.group && o.group !== group ? (group = o.group) : ''; return { label: o.label, on: o.id === p.on, head, act: p.act, value: o.id }; }); };
-  return h('div.pt-line', { key: name }, h('span.pt-medium.pt-grow', null, p.label), h('button.pt-chip.pt-pick', { type: 'button', 'aria-label': `${p.label}: ${now}`, ...opens(items(), `pick ${p.label}`, d, true) }, h('span', null, now), kit('down', 16)));
+  const all = p.options as J[], now = all.find((o) => o.id === p.on)?.label ?? p.on;
+  const items = (): J[] => all.map((o) => ({ label: o.label, on: o.id === p.on, act: p.act, value: o.id }));
+  return h('div.pt-line', { key: name }, h('span.pt-medium.pt-grow', null, p.label), all.some((o) => o.group)
+    ? h('button.pt-btn', { type: 'button', 'aria-label': `${p.label}: ${now}`, 'aria-haspopup': 'dialog', onclick: () => { d.picking = p; d.again(); } }, h('span', null, now))
+    : h('button.pt-chip.pt-pick', { type: 'button', 'aria-label': `${p.label}: ${now}`, ...opens(items(), `pick ${p.label}`, d, true) }, h('span', null, now), kit('down', 16)));
+}
+/** What that sheet holds: the choices under their headings, the chosen one ticked. */
+export function choosing(p: J, d: Desk, done: () => void): V {
+  let group = '';
+  return h('div.pt-choosing', null, (p.options as J[]).map((o) => { const head = o.group !== group ? (group = o.group) : ''; return [head ? h('h3.pt-group', { key: `group ${head}` }, head) : null, h('button.pt-choice', { key: o.id, type: 'button', role: 'radio', 'aria-checked': String(o.id === p.on), onclick: () => { done(); d.use(p.act, o.id); } }, h('span.pt-body.pt-grow', null, o.label), o.id === p.on ? h('span.pt-accent', { role: 'img', 'aria-label': d.k.words.chosen }, kit('check', 18)) : null)]; }));
 }
 const swatch = (o: { id: string; label: string; colour: string; inner?: string }, on: boolean, run: () => void): V => h('button.pt-swatch', { key: o.id, type: 'button', role: 'radio', 'aria-checked': String(on), 'aria-label': o.label, class: on ? 'pt-on' : '', onclick: run }, h('i', { style: `background:${o.inner ? `linear-gradient(90deg, ${o.colour} 50%, ${o.inner} 50%)` : o.colour}` }));
 const number = (n: J): V => h('div', null, h('b.pt-large-title', null, n.big), small(n.small));
