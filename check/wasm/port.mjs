@@ -45,6 +45,9 @@ for (const f of ['Glass.kt', 'liquid/LiquidBottomTabs.kt', 'liquid/LiquidSlider.
 }
 change('Glass.kt', 'while (panes < 4)', 'while (turbonzl.kit.web.on("bars") && panes < 4)');
 
+// on a wide window a phone's dock stretched from edge to edge and its lens with it: no wider than TurboMusic's desktop dock, in the middle
+change('paint/Frame.kt', 'Box(Modifier.padding(horizontal = sides)) { Dock(', 'Box(Modifier.padding(horizontal = sides).fillMaxWidth().wrapContentWidth().widthIn(max = (130 * tabs.size).dp)) { Dock(');
+
 // the kit's drawables as code: there are no Android resources here
 const names = [], cases = [];
 readdirSync(join(kit, 'res/drawable')).filter((f) => f.endsWith('.xml')).sort().forEach((f, i) => {
