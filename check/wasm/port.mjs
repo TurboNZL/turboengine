@@ -36,6 +36,15 @@ for (const f of ['Ground.kt', 'Character.kt', 'Glass.kt', 'Menu.kt', 'Goo.kt']) 
   writeFileSync(path, readFileSync(path, 'utf8').replace(/^import androidx\.annotation\.RequiresApi\n/gm, '').replace(/@(get:)?RequiresApi\(\d+\) ?/g, ''));
 }
 
+// for measuring: each effect of the glass can be switched off from the page's address (?off=blur,lens,...)
+for (const f of ['Glass.kt', 'liquid/LiquidBottomTabs.kt', 'liquid/LiquidSlider.kt', 'liquid/LiquidToggle.kt']) {
+  const path = join(out, 'turbonzl/kit', f); let t = readFileSync(path, 'utf8');
+  t = t.replace(/^(\s*)vibrancy\(\)/gm, '$1if (turbonzl.kit.web.on("colour")) vibrancy()').replace(/(^\s*|; )blur\(/gm, '$1if (turbonzl.kit.web.on("blur")) blur(').replace(/vibrancy\(\); blur\(/g, 'if (turbonzl.kit.web.on("colour")) vibrancy(); if (turbonzl.kit.web.on("blur")) blur(').replace(/(^\s*|else )lens\(/gm, '$1if (turbonzl.kit.web.on("lens")) lens(');
+  t = t.replace(/chromaticAberration = true/g, 'chromaticAberration = turbonzl.kit.web.on("fringe")').replace(/(highlight|shadow|innerShadow) = \{/g, '$1 = { if (!turbonzl.kit.web.on("light")) return@drawBackdrop null;');
+  writeFileSync(path, t);
+}
+change('Glass.kt', 'while (panes < 4)', 'while (turbonzl.kit.web.on("bars") && panes < 4)');
+
 // the kit's drawables as code: there are no Android resources here
 const names = [], cases = [];
 readdirSync(join(kit, 'res/drawable')).filter((f) => f.endsWith('.xml')).sort().forEach((f, i) => {

@@ -1,11 +1,19 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Kit in the browser</title>
 <meta name="claude:search" content="A page to try the parts of an app's interface by hand: switches, sliders, menus, sheets and a glass dock, in six looks, drawn on a canvas by WebAssembly.">
-<style>html,body{margin:0;height:100%;overflow:hidden;background:#111014}#wait{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#ccc;font:15px/1.5 system-ui,sans-serif;pointer-events:none}</style>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#111014}#wait{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#ccc;font:15px/1.5 system-ui,sans-serif;pointer-events:none}#meter-open{position:fixed;top:8px;right:8px;z-index:9}#meter{position:fixed;top:40px;right:8px;left:8px;max-width:520px;margin-left:auto;z-index:9;padding:12px;border-radius:12px;background:#222228;color:#eee;font:13px/1.45 system-ui,sans-serif;border:1px solid #555}#meter pre{white-space:pre-wrap;user-select:text;font-size:12px}button{font:13px system-ui,sans-serif;padding:4px 10px}</style>
 <body><div id="wait">Loading, about 5 MB the first time…</div>
 <script>
 // if it cannot start, say why instead of staying blank
 addEventListener('error', (e) => { const w = document.getElementById('wait'); if (w) w.textContent = 'Could not start: ' + (e.message || 'a file did not load'); });
 addEventListener('unhandledrejection', (e) => { const w = document.getElementById('wait'); if (w) w.textContent = 'Could not start: ' + e.reason; });
 </script>
-<script src="kit.js"></script></body></html>
+<script src="kit.js"></script>
+<button id="meter-open">Speed test</button>
+<div id="meter" hidden>
+  <p id="meter-about"></p>
+  <p>Leave the mouse alone while it runs, about half a minute.</p>
+  <button id="meter-run">Run</button> <button id="meter-copy" hidden>Copy</button> <button id="meter-close">Close</button>
+  <pre id="meter-out"></pre>
+</div>
+<script src="meter.js"></script></body></html>
