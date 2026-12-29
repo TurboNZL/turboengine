@@ -126,8 +126,10 @@ fun Chip(label: String, on: Boolean, modifier: Modifier = Modifier, leading: (@C
         modifier.then(if (l.glass) Modifier else Modifier.squeeze(source)).heightIn(min = 38.dp).then(if (l.glass) Modifier.glassy(shape, source, if (on) p.accent else null) else Modifier.clip(shape).background(fill).then(if (line != null) Modifier.border(1.dp, line, shape) else Modifier)).clickable(source, null, onClick = onClick).padding(horizontal = 13.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
     ) {
-        leading?.invoke()
-        Text(label, color = if (on) l.strongInk(p) else p.fg, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        // the icon takes the word's ink, or it is lost where the accent is pale (Play)
+        val ink = if (on) l.strongInk(p) else p.fg
+        if (leading != null) CompositionLocalProvider(LocalContentColor provides ink) { leading() }
+        Text(label, color = ink, style = MaterialTheme.typography.labelLarge, maxLines = 1)
     }
 }
 
