@@ -292,6 +292,8 @@ impl Painter {
                 let changed = now != field.text;
                 if let Some(a) = live && self.desk.fields.get(&field.id).is_some_and(|f| f.1 != f.0) && ui.data_mut(|d| { let was = d.get_temp::<String>(id.with("told")); d.insert_temp(id.with("told"), now.clone()); was != Some(now.clone()) }) { self.desk.use_(a, json!(now)); }
                 if let Some(a) = left && changed && ui.data(|d| d.get_temp::<bool>(id.with("left")).unwrap_or(false)) { self.desk.use_(a, json!(now.trim())); }
+                // Enter in a box of one line is its button
+                if let Some(b) = save && changed && b.enabled && field.lines <= 1 && ui.data(|d| d.get_temp::<bool>(id.with("left")).unwrap_or(false)) && ui.input(|i| i.key_pressed(egui::Key::Enter)) { self.desk.use_(&b.act, json!(now.trim())); }
                 if let Some(b) = save && changed { let bw = self.button_wide(ui, b); self.button_with(ui, id.with("save"), b, Rect::from_min_size(pos2(x, y + high + 8.0), vec2(bw, 44.0)), json!(now.trim())); high += 52.0; }
                 high
             }

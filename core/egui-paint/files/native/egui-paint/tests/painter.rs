@@ -194,3 +194,20 @@ fn page(parts: Vec<Part>) -> Window {
     for _ in 0..30 { nodes = frame(&mut painter, vec![]); }
     assert!(painter.covers(&window) && find(&nodes, "Yes").is_some(), "the question lies over the window");
 }
+
+/// Enter in a box with a button of its own is that button, once, and only when something was changed.
+#[test] fn enter_saves_a_box() {
+    let field = Part::Field { field: input("code", "Code", "", Typing::Code), save: Some(button("Connect", act("pair"))), live: None, left: None };
+    let mut d = Desk::new(page(vec![field]), vec2(500.0, 600.0));
+    let enter = || Event::Key { key: egui::Key::Enter, physical_key: None, pressed: true, repeat: false, modifiers: Default::default() };
+    d.press("Code");
+    d.frame(vec![enter()]);
+    d.run(10);
+    assert_eq!(d.took(), [], "nothing was typed");
+    d.press("Code");
+    d.frame(vec![Event::Text(" 1234 ".into())]);
+    d.run(2);
+    d.frame(vec![enter()]);
+    d.run(10);
+    assert_eq!(d.took(), [("pair".into(), json!("1234"))]);
+}
