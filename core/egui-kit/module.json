@@ -1,0 +1,32 @@
+{
+  "name": "egui-kit",
+  "title": "egui kit: the design for desktop and browser",
+  "optional": true,
+  "summary": "The kit's Liquid Glass for egui: glass shader, dock, gooey menu, icons, controls, selectable text, a window for desktop and browser, and pictures without a window. Reads the same looks.json, palettes and font as the Compose kit.",
+  "source": {
+    "repo": "TurboNZL/turbomusic",
+    "ref": "16ef729"
+  },
+  "files": [
+    "native/egui-kit/.gitignore",
+    "native/egui-kit/Cargo.lock",
+    "native/egui-kit/Cargo.toml",
+    "native/egui-kit/assets/Geist-OFL.txt",
+    "native/egui-kit/assets/Geist.ttf",
+    "native/egui-kit/assets/Lucide-LICENSE.txt",
+    "native/egui-kit/assets/looks.json",
+    "native/egui-kit/assets/palettes.json",
+    "native/egui-kit/examples/try.rs",
+    "native/egui-kit/src/calm.rs",
+    "native/egui-kit/src/dock.rs",
+    "native/egui-kit/src/glass.rs",
+    "native/egui-kit/src/glass.wgsl",
+    "native/egui-kit/src/goo.rs",
+    "native/egui-kit/src/gpu.rs",
+    "native/egui-kit/src/icons.rs",
+    "native/egui-kit/src/kit.rs",
+    "native/egui-kit/src/lib.rs",
+    "native/egui-kit/src/shot.rs",
+    "native/egui-kit/src/window.rs"
+  ]
+}

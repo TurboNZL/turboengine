@@ -1,0 +1,32 @@
+# The egui kit's own tests, and that it builds for the browser. Releases nothing.
+name: egui kit
+on:
+  push:
+    paths: ['core/egui-kit/**', 'core/compose-kit/**', '.github/workflows/egui.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: core/egui-kit/files/native/egui-kit
+    steps:
+      - uses: actions/checkout@v4
+      - name: Every file of the module is listed, and none is listed that is not there
+        working-directory: core/egui-kit
+        run: diff <(node -p "require('./module.json').files.sort().join('\n')") <(cd files && git ls-files | LC_ALL=C sort)
+      - name: A graphics driver without a graphics card
+        run: sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers
+      - name: The crate
+        run: cargo test --locked --release
+      - name: A picture without a window
+        run: cargo run --locked --release --example try -- --shot kit.png
+      - name: The same in a browser's clothes
+        run: rustup target add wasm32-unknown-unknown && cargo build --locked --release --target wasm32-unknown-unknown --example try
+      - uses: actions/upload-artifact@v4
+        with:
+          name: egui-kit-picture
+          path: core/egui-kit/files/native/egui-kit/kit.png

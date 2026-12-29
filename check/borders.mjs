@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const FOLDERS = ['core', 'optional-modules', 'leaving'];
 /** A new folder in core/ is a decision: add it here and to core/DECISIONS.md. */
-const CORE = ['compose-kit', 'screens', 'web-kit'];
+const CORE = ['compose-kit', 'egui-kit', 'screens', 'web-kit'];
 const wrong = [], seen = new Map();
 const under = (p) => (statSync(p).isDirectory() ? readdirSync(p).flatMap((f) => under(join(p, f))) : [p]);
 const names = (f) => (existsSync(join(root, f)) ? readdirSync(join(root, f)).filter((n) => statSync(join(root, f, n)).isDirectory()) : []);
@@ -21,6 +21,12 @@ for (const folder of FOLDERS) for (const name of names(folder)) {
   for (const f of JSON.parse(readFileSync(join(at, 'module.json'), 'utf8')).files ?? []) if (!existsSync(join(at, 'files', f))) wrong.push(`${label} lists ${f}, which is not there`);
 }
 for (const name of names('core')) if (!CORE.includes(name)) wrong.push(`core/${name}: not on the core's list (check/borders.mjs)`);
+// the egui kit carries the phone kit's data so that it can be copied into an app alone; the two are never to differ
+const PHONE = 'core/compose-kit/files/apps/android/kit/src/main';
+for (const [file, from] of [['looks.json', 'resources/turbonzl/kit'], ['palettes.json', 'assets'], ['Geist.ttf', 'assets']]) {
+  const [a, b] = [`core/egui-kit/files/native/egui-kit/assets/${file}`, `${PHONE}/${from}/${file}`].map((f) => join(root, f));
+  if (!existsSync(a) || !existsSync(b) || !readFileSync(a).equals(readFileSync(b))) wrong.push(`core/egui-kit: assets/${file} is not the one in compose-kit (${from}/${file}): copy it over`);
+}
 // the core leans on nothing outside itself
 const OUTSIDE = [/optional-modules\//, /\bleaving\//, /themes\/(dist|engine|themes)/, /from ['"]turbothemes/];
 for (const f of under(join(root, 'core'))) {
