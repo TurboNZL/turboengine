@@ -30,6 +30,10 @@
     send('pointerup', x(0), y);
   };
   let said = '';
+  // for hands: how the last second went, on the button itself
+  let count = 0, worst = 0, was = performance.now(), from = was;
+  const live = (t) => { count++; worst = Math.max(worst, t - was); was = t; if (t - from >= 1000) { $('meter-open').textContent = `Speed test · ${Math.round((count * 1000) / (t - from))}/s, worst ${Math.round(worst)} ms`; count = 0; worst = 0; from = t; } requestAnimationFrame(live); };
+  requestAnimationFrame(live);
   $('meter-open').onclick = () => { $('meter').hidden = false; $('meter-about').textContent = about(); $('meter-about').style.whiteSpace = 'pre-wrap'; };
   $('meter-close').onclick = () => { $('meter').hidden = true; };
   $('meter-copy').onclick = () => navigator.clipboard?.writeText(said).then(() => ($('meter-copy').textContent = 'Copied'), () => ($('meter-copy').textContent = 'Select the text instead'));
@@ -40,8 +44,8 @@
     for (const [name, want] of [['Liquid Glass', 'liquid on'], ['Liquid Glass, glass bars off', 'liquid off'], ['Expressive (no glass)', 'expressive on']]) {
       window.kitWanted = want; await sleep(1500);
       said += `\n\n${name}\n  scrolling: ${await frames(scroll)}`; await sleep(500);
-      said += `\n  dragging the dock: ${await frames(drag)}`; await sleep(800);
-      said += `\n  dragging again: ${await frames(drag)}`; await sleep(800);
+      // only the glass dock has a lens to drag; the other two docks do not move, so there is nothing to time
+      if (want === 'liquid on') { said += `\n  dragging the dock: ${await frames(drag)}`; await sleep(800); said += `\n  dragging it again: ${await frames(drag)}`; await sleep(800); }
     }
     window.kitWanted = 'liquid on';
     out.textContent = said.slice(said.indexOf('\n\n') > 0 ? said.indexOf('Still') : 0); $('meter').style.opacity = '1'; $('meter').style.pointerEvents = ''; $('meter-run').disabled = false; $('meter-copy').hidden = false;
