@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Kit in the browser</title>
+<meta name="claude:search" content="A page to try the parts of an app's interface by hand: switches, sliders, menus, sheets and a glass dock, in six looks, drawn on a canvas by WebAssembly.">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#111014}#wait{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#ccc;font:15px/1.5 system-ui,sans-serif;pointer-events:none}</style>
+<body><div id="wait">Loading, about 5 MB the first time…</div>
+<script>
+// if it cannot start, say why instead of staying blank
+addEventListener('error', (e) => { const w = document.getElementById('wait'); if (w) w.textContent = 'Could not start: ' + (e.message || 'a file did not load'); });
+addEventListener('unhandledrejection', (e) => { const w = document.getElementById('wait'); if (w) w.textContent = 'Could not start: ' + e.reason; });
+</script>
+<script src="kit.js"></script></body></html>
