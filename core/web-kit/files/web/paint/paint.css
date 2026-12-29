@@ -482,9 +482,9 @@
 .pt[data-glass] .pt-btn.pt-bad { color: var(--bad); }
 .pt[data-glass] .pt-btn.pt-text { background: none; box-shadow: none; }
 /* a glass button leans after the finger (glass.ts); the page may still be scrolled from on it */
-.pt[data-glass] :is(.pt-btn, .pt-chip, .pt-key.pt-full) { position: relative; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.pt[data-glass] :is(.pt-btn, .pt-chip, .pt-key.pt-full) { position: relative; isolation: isolate; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .pt[data-glass] :is(.pt-btn:not(.pt-text), .pt-chip, .pt-key.pt-full) { scale: 1; transition: none; }
-.pt .pt-finger { position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none; mix-blend-mode: plus-lighter; opacity: var(--press, 0); --glow: var(--accent); --over: 3%; --at: 26%; background: radial-gradient(circle var(--far, 60px) at var(--x, 50%) var(--y, 50%), color-mix(in srgb, var(--glow) var(--at), transparent) 50%, transparent), color-mix(in srgb, var(--glow) var(--over), transparent); }
+.pt .pt-finger { position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; mix-blend-mode: plus-lighter; opacity: var(--press, 0); --glow: var(--accent); --over: 3%; --at: 26%; background: radial-gradient(circle var(--far, 60px) at var(--x, 50%) var(--y, 50%), color-mix(in srgb, var(--glow) var(--at), transparent) 50%, transparent), color-mix(in srgb, var(--glow) var(--over), transparent); }
 .pt[data-mode="dark"] .pt-finger { --glow: color-mix(in srgb, var(--accent), #fff 35%); }
 .pt .pt-finger.pt-white { --glow: #fff; --over: 8%; --at: 15%; }
 
