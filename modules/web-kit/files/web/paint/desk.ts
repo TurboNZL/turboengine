@@ -1,13 +1,13 @@
 // What a painter is given and what it remembers. It has no words and no rules of its own: both are the core's.
 import type { Words } from './names.ts';
+import type { Palette } from './theme.ts';
 
 /** A piece of a description. Which kinds there are is checked by the compiler (names.ts), which fields are read by the gate. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type J = Record<string, any>;
 
-export interface Colour { id: string; label: string; dark: boolean; bg: string; accent: string; pair?: string }
 /** The look as it is kept, not as it is worn: for the panel that changes it. */
-export interface Wearing { style: string; palette: string; follow: boolean; palettes: Colour[]; looks: { id: string; label: string }[] }
+export interface Wearing { style: string; palette: string; follow: boolean; palettes: Palette[]; looks: { id: string; label: string }[] }
 
 /** `from`: what was pressed, or the spot of a finger. `items`: the lines as they are now. `face`: the button is glass of its own, and turns into the menu. */
 export interface MenuSpec { from: Element | DOMRect; items: () => J[]; title?: string; glassy?: boolean }

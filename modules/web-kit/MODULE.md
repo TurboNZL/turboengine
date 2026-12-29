@@ -6,7 +6,7 @@ rules of its own. **Edit it here only.**
 
 ## Using it
 
-The page loads the theme engine as usual (`themes/`: `base.css`, the themes, `start()`), then `looks.css` and `paint.css`, and:
+The page loads `paint/fonts.css` and `paint/paint.css`, nothing else: no theme stylesheet. The painter sets the colours and sizes itself.
 
 ```ts
 import { Frame } from './paint/frame.ts';
@@ -24,11 +24,19 @@ under 25 pictures a second), `full` or `light`; an app that offers the choice se
 
 ## What comes from where
 
-- Colours and the look of buttons, cards, fields, sliders and glass bars: the theme (`themes/`), by its classes. An installed extra look works too.
-- Sizes and springs of the six styles: `looks.css`, written by `looks.mjs` from the Compose kit's `looks.json`. Run it again when that changes.
+- Everything seen is the Compose kit's, ported part by part: colours (`theme.ts`, after `Theme.kt` and `Ex.kt`), shapes (`shapes.ts`), glass and the press light
+  (`glass.ts`, `goo.ts`, `dock.ts`), the toggle and slider (`liquid.ts`). When the kit changes a part, change it here too.
+- Looks and palettes: `looks.ts`, written by `looks.mjs` from the Compose kit's `looks.json` and `palettes.json`. Run it again when those change.
+- Fonts: Geist, Albert Sans and Roboto in `paint/fonts/`, each with its licence (OFL).
 - The names of parts and words: `names.ts`, written by the screens module. A kind the painter does not draw does not compile.
 
 ## Checking it
 
-`check/web` draws every example of the screens module: `build.sh <dir>`, then `shots.cjs <dir> <out>` for pictures in the six styles and `gate.cjs <dir>`, which uses
+`check/web` draws every example of the screens module, to be put beside the Compose pictures: `build.sh <dir>`, then `shots.cjs <dir> <out>` for pictures in the six styles and `gate.cjs <dir>`, which uses
 everything on every example and fails on a field the painter never read, or an error. `demo.sh <file>` makes one page to try it all by hand.
+
+## Where it is not the same
+
+- Only Chromium can bend what lies behind glass; other browsers blur and light it.
+- The connect screen does not tour the looks before one is chosen.
+- Material shapes are drawn from their formulas and can differ slightly at the edges. Text wraps a little differently.

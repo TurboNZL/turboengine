@@ -1,0 +1,4 @@
+/* The fonts the Android kit ships (Geist, Albert Sans; OFL) and Android's own (Roboto), so that both painters set the same letters. */
+@font-face { font-family: 'Kit Geist'; src: url('fonts/Geist.ttf'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: 'Kit Albert Sans'; src: url('fonts/AlbertSans.ttf'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: 'Kit Roboto'; src: url('fonts/Roboto.ttf'); font-weight: 100 900; font-display: swap; }

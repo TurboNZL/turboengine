@@ -2,7 +2,7 @@
   "name": "web-kit",
   "title": "Web kit: the shared painter for browser pages",
   "optional": true,
-  "summary": "Draws what an app's core describes (the screens module) in the browser, desktop and phone web alike: the same parts, sizes, menus and dock as the Compose painter, in the theme engine's six styles. Plain TypeScript, no framework. Data and words in, actions out.",
+  "summary": "Draws what an app's core describes (the screens module) in the browser, desktop and phone web alike: the same parts, sizes, menus and dock as the Compose painter, in the Compose kit's six looks, ported from it. Plain TypeScript, no framework. Data and words in, actions out.",
   "source": {
     "repo": "TurboNZL/turboengine",
     "ref": "main"
@@ -12,15 +12,26 @@
     "web/paint/desk.ts",
     "web/paint/dock.ts",
     "web/paint/dom.ts",
+    "web/paint/fonts.css",
+    "web/paint/fonts/AlbertSans-OFL.txt",
+    "web/paint/fonts/AlbertSans.ttf",
+    "web/paint/fonts/Geist-OFL.txt",
+    "web/paint/fonts/Geist.ttf",
+    "web/paint/fonts/Roboto-OFL.txt",
+    "web/paint/fonts/Roboto.ttf",
     "web/paint/frame.ts",
+    "web/paint/glass.ts",
     "web/paint/goo.ts",
     "web/paint/join.ts",
-    "web/paint/looks.css",
+    "web/paint/liquid.ts",
     "web/paint/looks.mjs",
+    "web/paint/looks.ts",
     "web/paint/map.ts",
     "web/paint/menu.ts",
     "web/paint/names.ts",
     "web/paint/paint.css",
-    "web/paint/parts.ts"
+    "web/paint/parts.ts",
+    "web/paint/shapes.ts",
+    "web/paint/theme.ts"
   ]
 }

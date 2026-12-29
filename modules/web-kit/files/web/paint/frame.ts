@@ -1,9 +1,16 @@
 // The window: the page, the bar above it, the page's own buttons, what runs, and the dock below, with what lies over them. What is in them comes from the core. The twin
 // of the Compose painter's Frame.kt and Page.kt.
 import { draw, h, spring, still, type Kid, type V } from './dom.ts';
+
+/** The kit's springs that the style sheet plays by itself: damping, stiffness. */
+const SPRINGS: [string, number, number][] = [['pill', 0.75, 420], ['drop', 0.72, 420], ['pop', 0.68, 420], ['rise', 0.78, 420], ['row-pop', 0.8, 380], ['corner', 0.6, 800], ['give', 0.55, 600]];
 import { Desk, type J, type Kitchen } from './desk.ts';
 import { dock, lensTo } from './dock.ts';
 import { joining } from './join.ts';
+import { lenses, touches } from './glass.ts';
+import { settle } from './liquid.ts';
+import { give } from './shapes.ts';
+import { PALETTES, wear, wornPalette } from './theme.ts';
 import { Menus } from './menu.ts';
 import { button, chip, field, glyph, key, kit, line, parts, section } from './parts.ts';
 
@@ -20,7 +27,7 @@ export class Frame {
   private root: HTMLElement; private host: Host; private k: Kitchen; private menus: Menus; private window: J | null = null; private said: J | null = null; private desk: Desk; private place: Place = { key: '', depth: 0, tab: 0 }; private over = new Map<string, Desk>(); private tops = new Map<string, number>(); private seen = ''; private asked = ''; private focus: Element | null = null; private queued = false; private turn = ''; private deskOf = ''; private look: string | undefined;
   constructor(box: HTMLElement, host: Host) {
     this.root = document.createElement('div'); this.root.className = 'pt'; box.append(this.root); this.host = host; this.k = { ...host.kitchen, menu: () => undefined }; this.menus = new Menus(this.root, () => this.k, () => undefined); this.desk = this.fresh();
-    new MutationObserver(() => this.later()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-ui', 'data-theme', 'data-mode', 'data-glass'] });
+    give(this.root); for (const [n, d, k] of SPRINGS) { const c = spring(d, k); this.root.style.setProperty(`--pt-${n}`, `${c.duration}ms ${c.easing}`); } touches(this.root); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => this.later());
     visualViewport?.addEventListener('resize', () => this.later()); this.root.addEventListener('focusin', () => this.later()); this.root.addEventListener('focusout', () => this.later());
     // the light follows a mouse, and a menu knows which page's desk it belongs to
     for (const t of ['play', 'pause', 'ended']) this.root.addEventListener(t, () => this.clear(), true);
@@ -35,7 +42,7 @@ export class Frame {
   private slow = false; private watching = false;
   /** Frames are timed while a page scrolls; under 25 a second, twice over, is slow. */
   private watch(): void {
-    if (this.watching || this.slow || this.glass !== 'auto' || document.documentElement.dataset.ui !== 'liquid') return;
+    if (this.watching || this.slow || this.glass !== 'auto' || this.root.dataset.look !== 'liquid') return;
     this.watching = true; const t: number[] = []; let last = 0;
     const f = (now: number) => { if (last) t.push(now - last); last = now; if (t.length < 24) return void requestAnimationFrame(f); t.sort((a, b) => a - b); if (t[12]! > 40) { if (++this.strikes >= 2) { this.slow = true; this.later(); } } else this.strikes = 0; setTimeout(() => (this.watching = false), 500); };
     requestAnimationFrame(f);
@@ -44,7 +51,7 @@ export class Frame {
   /** Glass never blurs a playing video: a bar or a lens with one behind it is drawn without blur for as long as that is so. */
   private clear(): void {
     const videos = [...this.root.querySelectorAll('video')].filter((v) => !v.paused && !v.ended).map((v) => v.getBoundingClientRect());
-    for (const e of this.root.querySelectorAll<HTMLElement>('.bt-glasspanel, .bt-window, .pt-dock')) { const r = e.getBoundingClientRect(); e.toggleAttribute('data-on-video', videos.some((v) => v.left < r.right && r.left < v.right && v.top < r.bottom && r.top < v.bottom)); }
+    for (const e of this.root.querySelectorAll<HTMLElement>('.pt-glass, .pt-dock')) { const r = e.getBoundingClientRect(); e.toggleAttribute('data-on-video', videos.some((v) => v.left < r.right && r.left < v.right && v.top < r.bottom && r.top < v.bottom)); }
   }
   /** The core's window, and the message that is up now. */
   show(window: J | null, said: J | null = null): void { this.window = window; this.said = said; this.draw(); }
@@ -54,14 +61,16 @@ export class Frame {
   private leave(): void { this.root.querySelector<HTMLElement>('.pt-layers > .pt-layer:not([data-leaving]):last-child [data-shut]')?.click(); }
 
   private draw(): void {
-    const w = this.window; if (!w) return; const s = w.screen as J, ui = document.documentElement.dataset.ui ?? '', glass = ui === 'liquid', apart = glass || ui === 'expressive', d = this.root.dataset; if (d.look !== ui) d.look = ui;
+    const w = this.window; if (!w) return; const s = w.screen as J, worn = this.k.wearing();
+    wear(this.root, worn.style || 'liquid', wornPalette(PALETTES, worn.palette, worn.follow || worn.palette === 'system', matchMedia('(prefers-color-scheme: dark)').matches));
+    const ui = this.root.dataset.look!, glass = ui === 'liquid', apart = glass || ui === 'expressive';
     if (w.key !== this.deskOf) { this.deskOf = w.key; this.desk = this.fresh(); this.over.clear(); }
     this.root.toggleAttribute('data-light', this.glass === 'light' || (this.glass === 'auto' && this.slow));
     const tabs = (w.tabs ?? []) as J[], place: Place = { key: w.key, depth: w.depth ?? 0, tab: tabs.findIndex((t) => t.id === w.tab) }, was = this.place, right = place.depth !== was.depth ? place.depth > was.depth : place.tab >= was.tab, first = !was.key; this.place = place;
     const hand = document.activeElement, typing = matchMedia('(pointer: coarse)').matches && hand instanceof HTMLElement && this.root.contains(hand) && hand.matches('input:not([type=checkbox], [type=range]), textarea') && !!visualViewport && visualViewport.height < innerHeight * 0.8;
     const layers = this.layers(s), enter = (e: Element) => { if (!first && !still()) { e.animate([{ transform: `translateX(${right ? 20 : -20}%)` }, { transform: 'none' }], spring(0.9, 500)); e.animate([{ opacity: 0 }, { opacity: 1 }], 160); } this.scrolls(e as HTMLElement, w.key); };
     const join = s.join ? joining(s.join, this.desk, this.host.emblem, this.host.wrong) : null; if (join?.sheet) layers.push(this.sheet({ key: 'join', title: join.sheet.on['data-title'] }, null, join.sheet, join.close));
-    const running = (w.running ?? []) as J[], foot = (s.foot ?? []) as J[], bar = (cls: string, ...kids: Kid[]) => h(`div.pt-bar.${cls}`, { key: cls, class: glass ? 'bt-glasspanel' : '' }, kids);
+    const running = (w.running ?? []) as J[], foot = (s.foot ?? []) as J[], bar = (cls: string, ...kids: Kid[]) => h(`div.pt-bar.${cls}`, { key: cls, class: glass ? 'pt-glass' : '' }, kids);
     draw(this.root, [
       h('div.pt-stage', { key: 'stage', inert: layers.length > 0 },
         join ? h('main.pt-page.pt-first-page', { key: 'join' }, join.page) : h('main.pt-page', { key: w.key, leave: 110, made: enter }, h('div.pt-grid', { 'data-glide': '' }, this.page(s, place))),
@@ -69,7 +78,7 @@ export class Frame {
         h('div.pt-low', { key: 'low' }, h('div.pt-message', { role: 'status' }, this.said ? this.message(this.said, glass) : null),
           h('div.pt-kept', null, join ? null : [running.length && !typing ? bar('pt-running', running.map((l) => line(l, this.desk, String(l.id)))) : null, foot.length && !typing ? bar('pt-foot', this.foot(foot, this.desk)) : null, tabs.length && !typing && !s.full ? dock(tabs, w.tab, glass, this.k, this.host.visit) : null]))),
       h('div.pt-layers', { key: 'layers' }, layers)]);
-    lensTo(this.root, tabs, w.tab, this.host.visit); this.menus.again(); this.after(s, place, layers.length);
+    lensTo(this.root, tabs, w.tab, this.host.visit); this.menus.again(); settle(this.root); lenses(this.root, glass && !this.root.hasAttribute('data-light')); this.after(s, place, layers.length);
   }
 
   private page(s: J, at: Place): V[] {
@@ -80,16 +89,16 @@ export class Frame {
     (s.sections as J[]).forEach((x, i) => out.push(...section(x, i, w?.at ?? '', d))); return out;
   }
   private top(s: J, glass: boolean, apart: boolean): Kid {
-    const d = this.desk, size = apart ? 50 : 44, tools = ((s.tools ?? []) as J[]).map((t) => key(t, d, size)), pane = glass ? 'bt-glasspanel' : '';
+    const d = this.desk, size = apart ? 50 : 44, tools = ((s.tools ?? []) as J[]).map((t) => key(t, d, size)), pane = glass ? 'pt-glass' : '';
     if (s.find) { const f = s.find as J, id = 'pt-find', turn = `${this.place.key} ${f.turn}`, now = d.fields[id] ?? f.text; if (turn !== this.turn) { this.turn = turn; delete d.fields[id]; } const text = turn === this.turn ? d.fields[id] ?? f.text : now;
       const set = (t: string) => { d.fields[id] = t; d.use(f.live, t); d.again(); };
       return h('div.pt-top', { key: `find` }, apart ? null : h('span.pt-emblem-small', { html: this.host.emblem }), h('div.pt-find', { class: pane, role: 'search' }, apart ? h('span.pt-emblem-small', { html: this.host.emblem }) : null, kit('find', 18, 'pt-muted'),
         h('input', { type: 'text', inputmode: 'search', enterkeyhint: 'search', 'aria-label': f.hint, placeholder: f.hint, autocomplete: 'off', spellcheck: 'false', value: text, oninput: (e: Event) => set((e.target as HTMLInputElement).value), onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') { (e.target as HTMLElement).blur(); d.use(f.enter); } } }), text ? h('button.pt-clear', { key: 'clear', type: 'button', 'aria-label': f.clear, onclick: (e: Event) => { set(''); (e.target as Element).closest('.pt-find')?.querySelector('input')?.focus(); } }, kit('x', 18)) : null), tools); }
     if (!s.back) return null;
-    return h('div.pt-top', { key: 'back' }, h('button.btn.pt-key.pt-full', { type: 'button', 'aria-label': this.k.words.back, title: this.k.words.back, style: `--size:${size}px`, onclick: () => d.use(s.back) }, kit('back', Math.round(size * 0.46))), s.title ? h('h1.pt-name-bar.pt-title-medium', { class: pane }, h('span', null, s.title)) : h('span.pt-grow', null), tools);
+    return h('div.pt-top', { key: 'back' }, h('button.pt-key.pt-full', { type: 'button', 'aria-label': this.k.words.back, title: this.k.words.back, style: `--size:${size}px`, onclick: () => d.use(s.back) }, kit('back', Math.round(size * 0.46))), s.title ? h('h1.pt-name-bar.pt-title-medium', { class: pane }, h('span', null, s.title)) : h('span.pt-grow', null), tools);
   }
   private foot(all: J[], d: Desk): Kid[] { return all.map((p) => (p.part === 'buttons' ? (p.buttons as J[]).map((b) => button(b, d, { class: 'pt-grow' })) : h('span.pt-grow.pt-label.pt-muted.pt-centre', null, p.text))); }
-  private message(m: J, glass: boolean): V { return h('div.pt-notice', { key: m.text, leave: 160, class: glass ? 'bt-glasspanel' : '', onclick: () => this.host.hush() }, h('span.pt-grow', null, m.text), m.undo ? h('button.btn.btn-accent.pt-btn', { type: 'button', onclick: (e: Event) => { e.stopPropagation(); this.host.hush(); this.host.send(m.undo, null, {}); } }, this.k.words.undo) : null); }
+  private message(m: J, glass: boolean): V { return h('div.pt-notice', { key: m.text, leave: 160, class: glass ? 'pt-glass pt-thick' : '', onclick: () => this.host.hush() }, h('span.pt-grow', null, m.text), m.undo ? h('button.pt-btn.pt-primary', { type: 'button', onclick: (e: Event) => { e.stopPropagation(); this.host.hush(); this.host.send(m.undo, null, {}); } }, this.k.words.undo) : null); }
 
   // ---------- what lies over the page ----------
   /** The page's sheet, the question an action asks first, and the one the core has open. A sheet keeps its fields apart from the page's. */
@@ -104,12 +113,13 @@ export class Frame {
     let from: number | null = null, by = 0, last = 0, speed = 0; const pane = (e: Event) => (e.currentTarget as Element ?? e.target as Element).closest<HTMLElement>('.pt-sheet')!;
     const end = (e: PointerEvent) => { if (from == null) return; from = null; const p = pane(e); if (by > p.offsetHeight * 0.3 || speed > 0.7) shut(); else { p.animate([{ translate: `0 ${by}px` }, { translate: '0 0' }], spring(1, 500)); p.style.translate = ''; } };
     const drag = { onpointerdown: (e: PointerEvent) => { if ((e.target as Element).closest('button')) return; from = e.clientY; by = speed = 0; last = e.timeStamp; try { (e.target as Element).setPointerCapture(e.pointerId); } catch { /* the pointer is gone already */ } }, onpointermove: (e: PointerEvent) => { if (from == null) return; const n = Math.max(0, e.clientY - from); speed = (n - by) / Math.max(1, e.timeStamp - last); last = e.timeStamp; by = n; pane(e).style.translate = `0 ${n}px`; }, onpointerup: end, onpointercancel: end };
-    return h('div.pt-layer', { key: `sheet ${x.key}`, leave: 210 }, h('div.pt-shade', { 'data-shut': '', onclick: shut }), h('div.pt-sheet.bt-window', { role: 'dialog', 'aria-modal': 'true', 'aria-label': x.title, tabindex: -1 }, h('div.pt-grip', drag, h('i', null), h('div.pt-sheet-top', null, h('h2.pt-large-title.pt-grow', null, x.title), x.button && d ? button(x.button, d) : null)), h('div.pt-sheet-body', null, body ?? parts(x.parts, d!)), x.foot?.length && d ? h('div.pt-sheet-foot', null, this.foot(x.foot, d)) : null));
+    return h('div.pt-layer', { key: `sheet ${x.key}`, leave: 210 }, h('div.pt-shade', { 'data-shut': '', onclick: shut }), h('div.pt-sheet', { class: this.root.dataset.look === 'liquid' ? 'pt-glass pt-thick' : '', role: 'dialog', 'aria-modal': 'true', 'aria-label': x.title, tabindex: -1 }, h('div.pt-grip', drag, h('i', null), h('div.pt-sheet-top', null, h('h2.pt-large-title.pt-grow', null, x.title), x.button && d ? button(x.button, d) : null)), h('div.pt-sheet-body', null, body ?? parts(x.parts, d!)), x.foot?.length && d ? h('div.pt-sheet-foot', null, this.foot(x.foot, d)) : null));
   }
   private waiting(d: Desk): V { const { act, value } = d.waiting!; return this.question(act.ask, d, `ask ${act.ask.title ?? act.ask.text}`, () => { d.waiting = null; d.again(); }, () => d.answer(act, value, act.ask)); }
   private question(q: J, d: Desk, name: string, no: () => void, yes: () => void): V {
     const f = q.field as J | undefined, i = q.icon ? this.k.icon(q.icon) : null, empty = f != null && !(d.fields[f.id] ?? f.text).trim();
-    return h('div.pt-layer.pt-middle', { key: name, leave: 150 }, h('div.pt-shade', { 'data-shut': '', onclick: no }), h('div.pt-ask.bt-window', { role: 'alertdialog', 'aria-modal': 'true', 'aria-label': q.title || q.text, tabindex: -1, class: i ? 'pt-signed' : '' }, i ? h('span.pt-ask-sign', { class: q.bad ? 'pt-bad' : '' }, glyph(i, 28)) : null, q.title ? h('h2.pt-ask-title', null, q.title) : null, h('div.pt-stack.pt-ask-body', { style: '--gap:12px' }, q.text ? h('p.pt-body', null, q.text) : null, f ? field(f, d) : null),
+    const signed = !!i && (this.root.dataset.look === 'liquid' || this.root.dataset.look === 'expressive');
+    return h('div.pt-layer.pt-middle', { key: name, leave: 150 }, h('div.pt-shade', { 'data-shut': '', onclick: no }), h('div.pt-ask', { role: 'alertdialog', 'aria-modal': 'true', 'aria-label': q.title || q.text, tabindex: -1, class: [i ? 'pt-signed' : '', this.root.dataset.look === 'liquid' ? 'pt-glass pt-thick' : ''].join(' ') }, signed ? h('span.pt-ask-sign', { class: q.bad ? 'pt-bad' : '' }, glyph(i!, this.root.dataset.look === 'liquid' ? 26 : 30)) : null, q.title ? h('h2.pt-ask-title', null, q.title) : null, h('div.pt-stack.pt-ask-body', { style: '--gap:12px' }, q.text ? h('p.pt-body', null, q.text) : null, f ? field(f, d) : null),
       h('div.pt-ask-keys', null, button({ label: q.no || this.k.words.cancel, tone: 'plain', enabled: true }, d, { key: 'no', onclick: no }), button({ label: q.yes, tone: q.bad ? 'bad' : 'strong', enabled: !empty }, d, { key: 'yes', onclick: yes }))));
   }
 

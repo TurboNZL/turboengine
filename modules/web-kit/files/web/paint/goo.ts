@@ -96,14 +96,21 @@ export const bends = (): boolean => typeof CSS !== 'undefined' && !!(navigator a
 export class Lens {
   private all: { id: string; image: SVGFEImageElement; at: SVGFilterElement }[]; private n = 0; private busy = false; private next: [string, Box] | null = null; private canvas = document.createElement('canvas');
   private root = document.createElementNS(NS, 'svg'); private wear: (filter: string) => void; private rim: number;
-  constructor(rim: number, amount: number, wear: (filter: string) => void) {
+  constructor(rim: number, amount: number, wear: (filter: string) => void, calm: 'dark' | 'light' | null = null) {
     this.rim = rim; this.wear = wear; this.root.setAttribute('width', '0'); this.root.setAttribute('height', '0'); this.root.setAttribute('aria-hidden', 'true'); this.root.style.cssText = 'position:absolute;pointer-events:none';
     this.all = [0, 1].map(() => {
       const id = `pt-lens-${++many}`, f = document.createElementNS(NS, 'filter'), image = document.createElementNS(NS, 'feImage'), d = document.createElementNS(NS, 'feDisplacementMap');
       for (const [k, v] of Object.entries({ id, 'color-interpolation-filters': 'sRGB', filterUnits: 'userSpaceOnUse', primitiveUnits: 'userSpaceOnUse', x: 0, y: 0 })) f.setAttribute(k, String(v));
       for (const [k, v] of Object.entries({ x: 0, y: 0, preserveAspectRatio: 'none', result: 'm' })) image.setAttribute(k, String(v));
       for (const [k, v] of Object.entries({ in: 'SourceGraphic', in2: 'm', scale: amount * 2, xChannelSelector: 'R', yChannelSelector: 'G' })) d.setAttribute(k, String(v));
-      f.append(image, d); this.root.append(f); return { id, image, at: f };
+      f.append(image, d);
+      if (calm) {
+        // glass that is read holds back what is too bright behind it (too dark, in the light), as CALM does in Ground.kt
+        const t = document.createElementNS(NS, 'feComponentTransfer'), dim = [0, .1, .2, .3, .325, .35, .375, .4, .425, .45, .475], table = (calm === 'dark' ? dim : dim.map((v) => 1 - v).reverse()).join(' ');
+        for (const c of ['feFuncR', 'feFuncG', 'feFuncB']) { const n = document.createElementNS(NS, c); n.setAttribute('type', 'table'); n.setAttribute('tableValues', table); t.append(n); }
+        f.append(t);
+      }
+      this.root.append(f); return { id, image, at: f };
     });
     document.body.append(this.root);
   }

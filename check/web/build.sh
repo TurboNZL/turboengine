@@ -3,6 +3,6 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); root=$here/../..; out=$1; mkdir -p "$out"
 "${ESBUILD:-esbuild}" "$here/main.ts" --bundle --format=esm --target=es2022 --outfile="$out/main.js" --log-level=warning
-cp "$here/index.html" "$root/modules/web-kit/files/web/paint/"{looks.css,paint.css} "$out/"
-cp "$root/themes/dist/base.css" "$root/themes/dist/themes.css" "$out/"; cp "$root/themes/dist/engine.global.js" "$out/engine.js"
+kit=$root/modules/web-kit/files/web/paint
+cp "$here/index.html" "$kit/"{paint.css,fonts.css} "$out/"; mkdir -p "$out/fonts"; cp "$kit/fonts/"*.ttf "$out/fonts/"
 if [ -n "${EXAMPLES:-}" ]; then cp "$EXAMPLES" "$out/examples.json"; else cargo run -q --manifest-path "$root/check/examples/Cargo.toml" > "$out/examples.json"; fi

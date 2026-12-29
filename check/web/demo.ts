@@ -1,18 +1,14 @@
 // Everything the painter draws on one page that can be used, for a person to try in a real browser. The words and values are made up; nothing is stored or sent.
 import { Frame, type Host } from '../../modules/web-kit/files/web/paint/frame.ts';
+import { PALETTES } from '../../modules/web-kit/files/web/paint/theme.ts';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type J = Record<string, any>;
-declare const TurboThemes: { start: (o: unknown) => { apply: (a: unknown) => void } };
 declare const EXAMPLES: J;
 const all = EXAMPLES;
 const LOOKS = [['liquid', 'Liquid Glass'], ['expressive', 'Expressive'], ['groove', 'Groove'], ['jam', 'Jam'], ['play', 'Play'], ['wired', 'Wired']] as const;
 const state = { look: 'liquid', palette: 'purple', glass: 'auto' as 'auto' | 'full' | 'light', tab: 'try', fps: '', said: null as J | null, sheet: false, asking: false };
-const themes = TurboThemes.start({ appearance: { theme: state.palette, ui: state.look }, source: false, autoUpdate: false });
-const wear = () => themes.apply({ theme: state.palette, ui: state.look });
-
 const icons: Record<string, string> = { plus: '<path d="M5 12h14M12 5v14"/>', trash2: '<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>', check: '<path d="M20 6 9 17l-5-5"/>' };
-const palettes = [['purple', 'Purple', true, '#120d17', '#a855f7', 'purple-light'], ['purple-light', 'Purple light', false, '#f7f5fa', '#9333ea', 'purple'], ['blue', 'Blue', true, '#0d1117', '#3b82f6', 'blue-light'], ['blue-light', 'Blue light', false, '#f5f8fc', '#2563eb', 'blue']].map(([id, label, dark, bg, accent, pair]) => ({ id, label, dark, bg, accent, pair })) as never;
 
 /** Each act gets a number of its own, and the number remembers what it belongs to, so that a press can change it. */
 const owners: J[] = [];
@@ -73,19 +69,19 @@ function video(box: HTMLElement): () => void {
 }
 
 const host: Host = {
-  kitchen: { words: all.words, icon: (n) => icons[n] ?? null, wearing: () => ({ style: state.look, palette: state.palette, follow: false, palettes, looks: LOOKS.map(([id, label]) => ({ id, label })) }),
+  kitchen: { words: all.words, icon: (n) => icons[n] ?? null, wearing: () => ({ style: state.look, palette: state.palette, follow: false, palettes: PALETTES, looks: LOOKS.map(([id, label]) => ({ id, label })) }),
     code: (t) => Array.from({ length: 25 }, (_, y) => Array.from({ length: 25 }, (_, x) => (x * 7 + y * 13 + x * y + t.length) % 3 === 0)), own: (name, box) => (name === 'video' ? video(box) : void (box.style.cssText = 'height:160px;border-radius:12px;background:linear-gradient(135deg,#3b6e8f,#d98e5f)')) },
   send: (act: J, value) => {
     const v = value as never;
-    if (act.act === 'look') { state.look = v; wear(); }
+    if (act.act === 'look') { state.look = v; }
     else if (act.act === 'glass') { state.glass = frame.glass = v; }
     else if (act.act === 'measure') void measure();
     else if (act.act === 'sheet') state.sheet = true;
     else if (act.act === 'ask') state.asking = true;
     else if (act.act === 'close') state.sheet = false;
     else if (act.act === 'answered') state.asking = false;
-    else if (act.of === 'style') { state.look = v; wear(); }
-    else if (act.of === 'palette') { state.palette = v; wear(); }
+    else if (act.of === 'style') state.look = v;
+    else if (act.of === 'palette') state.palette = v;
     else if (act.of !== 'follow') {
       const o = owners[act.of?.n];
       if (o?.part === 'switch' || (o && 'switch' in o)) { if (o.part) o.on = v; else o.switch = v; }
