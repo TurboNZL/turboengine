@@ -470,10 +470,15 @@
 .pt[data-glass] :is(.pt-btn, .pt-chip, .pt-key.pt-full, .pt-pill, .pt-drop, .pt-tick i, .pt-emblem) { background: color-mix(in srgb, #fff 6%, transparent); box-shadow: inset 1px 1px 0 -.3px var(--rim-top), inset -1px -1px 0 -.3px var(--rim-top), inset 0 0 0 1px var(--rim-low); }
 .pt[data-glass][data-mode="light"] :is(.pt-btn, .pt-chip, .pt-key.pt-full, .pt-pill, .pt-emblem) { background: color-mix(in srgb, #fff 50%, transparent); box-shadow: inset 0 0 0 1px var(--rim-side), inset 1px 1px 0 var(--rim-top), 0 1px 2px rgb(0 0 0 / .06); }
 .pt[data-glass] :is(.pt-btn.pt-primary, .pt-chip.pt-on, .pt-key.pt-full.pt-on) { background: color-mix(in srgb, var(--accent) 80%, transparent); color: var(--accent-ink); }
-.pt[data-glass] .pt-btn { min-height: 46px; padding: 12px 20px; border-radius: 100px; font-weight: 600; transition: scale 260ms; }
+.pt[data-glass] .pt-btn { min-height: 46px; padding: 12px 20px; border-radius: 100px; font-weight: 600; transition: none; }
 .pt[data-glass] .pt-btn.pt-bad { color: var(--bad); }
 .pt[data-glass] .pt-btn.pt-text { background: none; box-shadow: none; }
-.pt[data-glass] :is(.pt-btn, .pt-chip):active { scale: 1.04; }
+/* a glass button leans after the finger (glass.ts); the page may still be scrolled from on it */
+.pt[data-glass] :is(.pt-btn, .pt-chip, .pt-key.pt-full) { position: relative; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.pt[data-glass] :is(.pt-btn:not(.pt-text), .pt-chip, .pt-key.pt-full) { scale: 1; transition: none; }
+.pt .pt-finger { position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none; mix-blend-mode: plus-lighter; opacity: var(--press, 0); --glow: var(--accent); --over: 3%; --at: 26%; background: radial-gradient(circle var(--far, 60px) at var(--x, 50%) var(--y, 50%), color-mix(in srgb, var(--glow) var(--at), transparent) 50%, transparent), color-mix(in srgb, var(--glow) var(--over), transparent); }
+.pt[data-mode="dark"] .pt-finger { --glow: color-mix(in srgb, var(--accent), #fff 35%); }
+.pt .pt-finger.pt-white { --glow: #fff; --over: 8%; --at: 15%; }
 
 /* chips (Chip) */
 .pt .pt-chip { position: relative; display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 6px; min-height: 38px; padding: 8px 13px; border-radius: min(var(--control), 20px); background: var(--chip); box-shadow: inset 0 0 0 1px var(--tonal-line); color: var(--fg); font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: .1px; white-space: nowrap; transition: scale var(--pt-give), border-radius var(--pt-corner); }

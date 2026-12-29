@@ -98,16 +98,18 @@ class Main : ComponentActivity() {
     private var down = 0L
     private fun touch(action: Int, at: Offset) { val now = SystemClock.uptimeMillis(); if (action == MotionEvent.ACTION_DOWN) down = now; val e = MotionEvent.obtain(down, now, action, at.x, at.y, 0); window.decorView.dispatchTouchEvent(e); e.recycle() }
     private suspend fun slide(from: Offset, to: Offset) { for (i in 1..8) { touch(MotionEvent.ACTION_MOVE, from + (to - from) * (i / 8f)); delay(30) } }
-    private fun find(say: String): Rect = nodes().firstOrNull { n -> n.config.getOrNull(SemanticsProperties.ContentDescription)?.any { say in it } == true || n.config.getOrNull(SemanticsProperties.Text)?.any { it.text == say } == true }?.boundsInWindow ?: run { Log.i("kitcheck", "not found: $say in ${heard(nodes()).take(1500)}"); Rect.Zero }
+    // a control's own name first: the words beside it are often the same
+    private fun find(say: String): Rect { val all = nodes(); return (all.firstOrNull { n -> n.config.getOrNull(SemanticsProperties.ContentDescription)?.any { say in it } == true } ?: all.firstOrNull { n -> n.config.getOrNull(SemanticsProperties.Text)?.any { it.text == say } == true })?.boundsInWindow ?: run { Log.i("kitcheck", "not found: $say in ${heard(all).take(1500)}"); Rect.Zero } }
     private suspend fun motion(out: File, look: String) {
         suspend fun shot(name: String, after: Long) { delay(after); shoot(File(out, "$name.$look.jpg")) }
         val d = resources.displayMetrics.density
         shot("still", 500)
         val home = find("Home").center; val more = find("More").center; val mid = home + (more - home) * 0.3f
         touch(MotionEvent.ACTION_DOWN, home); shot("dock1-held", 450); slide(home, mid); shot("dock2-between", 60); slide(mid, more); shot("dock3-far", 200); touch(MotionEvent.ACTION_UP, more); shot("dock4-letgo", 90); shot("dock5-after", 900)
-        val sw = find("Tell me").center.let { if (look == "liquid") it else Offset(find("Tell me").right - 26 * d, it.y) }
+        // the glass switch is dragged by its drop, which stands to the right when it is on
+        val sw = find("Tell me").center.let { if (look == "liquid") it + Offset(10 * d, 0f) else Offset(392 * d - 26 * d, it.y) }
         touch(MotionEvent.ACTION_DOWN, sw); shot("switch1-held", 400); slide(sw, sw - Offset(10 * d, 0f)); shot("switch2-halfway", 100); touch(MotionEvent.ACTION_UP, sw - Offset(10 * d, 0f)); shot("switch3-letgo", 80); shot("switch4-after", 900)
-        val sl = find("Strength"); val from = Offset(sl.left + sl.width * 0.34f, sl.center.y); val to = from + Offset(sl.width * 0.3f, 0f)
+        val sl = find("Strength"); val from = Offset(sl.left + sl.width * 0.335f, sl.center.y); val to = from + Offset(sl.width * 0.3f, 0f)
         touch(MotionEvent.ACTION_DOWN, from); shot("slider1-held", 400); slide(from, to); shot("slider2-moving", 30); shot("slider3-stopped", 500); touch(MotionEvent.ACTION_UP, to); shot("slider4-after", 900)
         val b = find("Go on").center; val pulled = b + Offset(90 * d, 40 * d)
         touch(MotionEvent.ACTION_DOWN, b); shot("button1-held", 400); slide(b, pulled); shot("button2-pulled", 300); touch(MotionEvent.ACTION_UP, pulled); shot("button3-letgo", 90); delay(900)

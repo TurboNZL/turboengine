@@ -1,5 +1,6 @@
 // Everything the painter draws on one page that can be used, for a person to try in a real browser. The words and values are made up; nothing is stored or sent.
 import { Frame, type Host } from '../../core/web-kit/files/web/paint/frame.ts';
+import { bends } from '../../core/web-kit/files/web/paint/goo.ts';
 import { PALETTES } from '../../core/web-kit/files/web/paint/theme.ts';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -7,7 +8,7 @@ type J = Record<string, any>;
 declare const EXAMPLES: J;
 const all = EXAMPLES;
 const LOOKS = [['liquid', 'Liquid Glass'], ['expressive', 'Expressive'], ['groove', 'Groove'], ['jam', 'Jam'], ['play', 'Play'], ['wired', 'Wired']] as const;
-const state = { look: 'liquid', palette: 'purple', glass: 'auto' as 'auto' | 'full' | 'light', tab: 'try', fps: '', said: null as J | null, sheet: false, asking: false };
+const state = { look: 'liquid', palette: 'purple', tab: 'try', said: null as J | null, sheet: false, asking: false };
 const icons: Record<string, string> = { plus: '<path d="M5 12h14M12 5v14"/>', trash2: '<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>', check: '<path d="M20 6 9 17l-5-5"/>' };
 
 /** Each act gets a number of its own, and the number remembers what it belongs to, so that a press can change it. */
@@ -29,8 +30,7 @@ const card = (id: string, title: string, parts: J[]): J => ({ id, title, set: 'c
 
 function trying(): J[] {
   return [
-    card('look', 'Look', [choices('look', [...LOOKS], state.look)]),
-    card('glass', 'Glass behind the bars', [choices('glass', [['auto', 'By itself'], ['full', 'Full'], ['light', 'Lighter']], state.glass), { part: 'buttons', buttons: [button('Measure scrolling', 'measure', 'strong')] }, { part: 'text', tone: 'quiet', text: state.fps || 'Scrolls this page for a few seconds with full and with lighter glass, and says how smooth each was here.' }]),
+    card('look', 'Look', [choices('look', [...LOOKS], state.look), ...(bends() ? [] : [{ part: 'text', tone: 'warn', text: 'This browser cannot bend what lies behind glass, so the dock and the bars look flatter here than on the phone. Chrome, Edge and other Chromium browsers can.' }])]),
     card('try', 'Menus and questions', [{ part: 'line', title: 'Hold or right click me', note: 'Or use the dots', menu: own(example('more rows')).screen && menuOf() }, { part: 'buttons', buttons: [button('Open a sheet', 'sheet'), button('Ask me something', 'ask')] }]),
   ];
 }
@@ -51,14 +51,6 @@ const draw = (): void => {
 let quiet = 0;
 const say = (text: string): void => { state.said = { text }; clearTimeout(quiet); quiet = window.setTimeout(() => { state.said = null; draw(); }, 2500); };
 
-const page = (): HTMLElement => document.querySelector<HTMLElement>('.pt-page:not([data-leaving])')!;
-const scroll = (): Promise<number> => new Promise((done) => { const e = page(), t: number[] = []; let last = 0, y = 0; const f = (now: number) => { if (last) t.push(now - last); last = now; e.scrollTop = (y += 12) % Math.max(1, e.scrollHeight - e.clientHeight); if (t.length < 150) requestAnimationFrame(f); else { t.sort((a, b) => a - b); done(Math.round(1000 / t[75]!)); } }; requestAnimationFrame(f); });
-async function measure(): Promise<void> {
-  const was = state.glass, at = page().scrollTop, set = (g: 'full' | 'light') => { state.glass = frame.glass = g; draw(); };
-  set('full'); const full = await scroll(); set('light'); const light = await scroll();
-  state.glass = frame.glass = was; state.fps = `Here: ${full} pictures a second with full glass, ${light} with lighter glass, at ${innerWidth} × ${innerHeight}.`; page().scrollTop = at; draw();
-}
-
 /** A video that needs no file: a canvas that moves, played. */
 function video(box: HTMLElement): () => void {
   const c = document.createElement('canvas'); c.width = 320; c.height = 180; const g = c.getContext('2d')!; let run = 0;
@@ -74,8 +66,6 @@ const host: Host = {
   send: (act: J, value) => {
     const v = value as never;
     if (act.act === 'look') { state.look = v; }
-    else if (act.act === 'glass') { state.glass = frame.glass = v; }
-    else if (act.act === 'measure') void measure();
     else if (act.act === 'sheet') state.sheet = true;
     else if (act.act === 'ask') state.asking = true;
     else if (act.act === 'close') state.sheet = false;
