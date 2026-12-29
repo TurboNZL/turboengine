@@ -17,7 +17,7 @@ jobs:
           cd core/compose-kit
           diff <(node -p "require('./module.json').files.filter(f => f.startsWith('apps')).sort().join('\n')") <(cd files && git ls-files apps | LC_ALL=C sort)
       - name: The examples
-        run: mkdir -p check/android/app/src/main/assets && cargo run --quiet --manifest-path check/examples/Cargo.toml > check/android/app/src/main/assets/examples.json && ls -l check/android/app/src/main/assets
+        run: mkdir -p check/android/app/src/main/assets && cargo run --quiet --manifest-path check/examples/Cargo.toml > check/android/app/src/main/assets/examples.json && node check/bench.mjs check/android/app/src/main/assets/examples.json && ls -l check/android/app/src/main/assets
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
@@ -49,3 +49,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: shots, path: shots }
+      - name: The finger on the bench page
+        run: mv shots drawn && MOTION=bench check/android/draw.sh out/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: motion, path: shots }
