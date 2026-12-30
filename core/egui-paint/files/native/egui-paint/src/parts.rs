@@ -370,6 +370,7 @@ impl Painter {
                 self.picture(ui, p, t, k.l.card);
                 t.height()
             }
+            Part::Header(h) => self.header(ui, id, h, r),
             Part::Shelf { items } => {
                 let wide = |t: &Tile| match t.picture.shape { Cut::Square => 150.0, Cut::Tall => 130.0, Cut::Usual | Cut::Wide => 190.0 };
                 let high = items.iter().map(|t| self.tile_high(ui, t, wide(t), ratio(t.picture.shape, 16.0 / 9.0))).fold(0.0, f32::max);
@@ -499,7 +500,7 @@ impl Painter {
         let below = l.buttons.len() + l.keys.len() + if l.amount.is_some() { 3 } else { 0 } + usize::from(!l.value.is_empty()) > 4;
         let value = ui.painter().layout_job(kit::job(&l.value, 14.0, 550.0, if l.mark == Mark::Accent { k.p.accent } else { k.p.muted }, r.width() * 0.4));
         let value_wide = if l.value.is_empty() { 0.0 } else { value.size().x + 20.0 };
-        let dots = !l.menu.is_empty() && l.value.is_empty() && l.amount.is_none() && l.buttons.is_empty() && l.keys.is_empty();
+        let dots = (!l.menu.is_empty() || l.menu_act.is_some()) && l.value.is_empty() && l.amount.is_none() && l.buttons.is_empty() && l.keys.is_empty();
         let ends = l.amount.as_ref().map_or(0.0, |a| self.amount_wide(ui, a)) + l.buttons.iter().map(|b| self.button_wide(ui, b) + 8.0).sum::<f32>() + l.keys.iter().map(|x| if x.word.is_empty() { 40.0 } else { kit::chip_wide(ui.painter(), &k, &x.word, true) }).sum::<f32>();
         let rating = l.rating.as_ref().map(|x| (x, self.rating_wide(ui, x)));
         let rating_wide = rating.map_or(0.0, |x| x.1 + 8.0);
@@ -531,7 +532,7 @@ impl Painter {
         let row = Rect::from_min_size(r.min, vec2(r.width(), high));
 
         // the row hears first, so that what lies on it is in front of it
-        let holds = !l.menu.is_empty();
+        let holds = !l.menu.is_empty() || l.menu_act.is_some();
         let pressable = l.act.is_some() || holds;
         let q = pressable.then(|| kit::named(ui, row, id.with("row"), &l.title, l.ticked, Sense::click()));
         if let Some((first, last)) = edge {
@@ -595,12 +596,14 @@ impl Painter {
             let name = self.kitchen.words.change.replace("{}", &l.title);
             let t = Rect::from_center_size(pos2(r.right() - 24.0, mid), Vec2::splat(40.0));
             dotted = kit::key(ui, &k, t.center(), 40.0, ic::MORE, &name, false, true).clicked();
-            self.menu_of(ui, id.with("menu"), &l.menu, t, Some(ic::MORE), dotted);
+            self.menu_for(ui, id.with("menu"), &l.menu, l.menu_act.as_ref(), t, Some(ic::MORE), dotted);
         }
         if let Some(q) = q {
-            if holds && !dotted && (q.secondary_clicked() || q.long_touched()) && let Some(p) = q.interact_pointer_pos() { self.menu_of(ui, id.with("menu"), &l.menu, Rect::from_center_size(p, Vec2::splat(42.0)), None, true); }
-            else if holds && !dots { self.menu_of(ui, id.with("menu"), &l.menu, row, None, false); }
+            if holds && !dotted && (q.secondary_clicked() || q.long_touched()) && let Some(p) = q.interact_pointer_pos() { self.menu_for(ui, id.with("menu"), &l.menu, l.menu_act.as_ref(), Rect::from_center_size(p, Vec2::splat(42.0)), None, true); }
+            else if holds && !dots { self.menu_for(ui, id.with("menu"), &l.menu, l.menu_act.as_ref(), row, None, false); }
             if q.clicked() && let Some(a) = &l.act { self.desk.use_(a, Value::Null); }
+            // tabbed to: brought into sight, with what is around it
+            if q.gained_focus() { ui.scroll_to_rect(row.expand(90.0), None); }
         }
         high
     }
@@ -610,6 +613,53 @@ impl Painter {
 pub(crate) fn ratio(cut: Cut, usual: f32) -> f32 { match cut { Cut::Usual => usual, Cut::Square => 1.0, Cut::Wide => 16.0 / 9.0, Cut::Tall => 9.0 / 16.0 } }
 
 impl Painter {
+    /// A large picture with what is said of the thing beside it, or under it where the page is narrow.
+    fn header(&mut self, ui: &mut Ui, id: Id, h: &Header, r: Rect) -> f32 {
+        let k = self.k.clone();
+        let beside = r.width() >= 560.0;
+        let side = if beside { 200.0 } else { (r.width() * 0.6).min(220.0) };
+        let tall = side / ratio(h.picture.shape, 1.0).max(1.0);
+        let pic = Rect::from_min_size(pos2(if beside { r.left() } else { r.center().x - side / 2.0 }, r.top()), vec2(side, tall));
+        self.picture(ui, &h.picture, pic, k.l.card.min(16.0));
+        let (x, w, mut y) = if beside { (pic.right() + 20.0, r.width() - side - 20.0, r.top() + 8.0) } else { (r.left(), r.width(), pic.bottom() + 14.0) };
+        y += self.paragraph(ui, id.with("title"), pos2(x, y), &h.title, 28.0, 750.0, k.p.fg, w) + 6.0;
+        if !h.by.is_empty() {
+            match &h.open {
+                None => y += self.paragraph(ui, id.with("by"), pos2(x, y), &h.by, 16.0, 600.0, k.p.fg, w) + 4.0,
+                Some(act) => {
+                    let g = ui.painter().layout_job(kit::job(&h.by, 16.0, 600.0, k.p.accent, w));
+                    let at = Rect::from_min_size(pos2(x, y), g.size());
+                    let q = kit::named(ui, at, id.with("by"), &h.by, None, Sense::click());
+                    ui.painter().galley(at.min, g, k.p.accent);
+                    kit::ring(ui, &k, &q, at, 6.0);
+                    if q.clicked() { self.desk.use_(act, Value::Null); }
+                    y += at.height() + 4.0;
+                }
+            }
+        }
+        if !h.facts.is_empty() { y += self.paragraph(ui, id.with("facts"), pos2(x, y), &h.facts, 13.0, 450.0, k.p.muted, w) + 8.0; }
+        if let Some(rating) = &h.rating { let wide = self.rating_wide(ui, rating); self.rating(ui, id.with("rating"), rating, pos2(x + wide / 2.0, y + 12.0)); y += 32.0; }
+        // the buttons, then the keys, on as many lines as they need
+        let mut at = x;
+        if !h.buttons.is_empty() || !h.keys.is_empty() {
+            y += 6.0;
+            for (i, b) in h.buttons.iter().enumerate() {
+                let wide = self.button_wide(ui, b);
+                if at > x && at + wide > x + w { at = x; y += 52.0; }
+                self.button(ui, id.with(("button", i)), b, Rect::from_min_size(pos2(at, y), vec2(wide, 44.0)));
+                at += wide + 8.0;
+            }
+            for (i, key) in h.keys.iter().enumerate() {
+                let wide = if key.word.is_empty() { 44.0 } else { kit::chip_wide(ui.painter(), &k, &key.word, true) };
+                if at > x && at + wide > x + w { at = x; y += 52.0; }
+                self.key(ui, id.with(("key", i)), key, at + wide, y + 22.0, 44.0, false);
+                at += wide + 8.0;
+            }
+            y += 44.0;
+        }
+        y.max(pic.bottom()) - r.top() + 4.0
+    }
+
     /// Three bars for what is playing, two for what is paused.
     fn playing_sign(&self, ui: &Ui, id: Id, on: bool, at: egui::Pos2) {
         let ink = self.k.p.accent;

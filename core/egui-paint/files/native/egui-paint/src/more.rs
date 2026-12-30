@@ -36,7 +36,7 @@ impl Painter {
     }
 
     fn tile_words(&self, ui: &Ui, t: &Tile, wide: f32) -> (std::sync::Arc<egui::Galley>, std::sync::Arc<egui::Galley>) {
-        let room = (wide - 24.0 - if t.by.is_some() { 44.0 } else { 0.0 } - if t.menu.is_empty() { 0.0 } else { 30.0 }).max(30.0);
+        let room = (wide - 24.0 - if t.by.is_some() { 44.0 } else { 0.0 } - if t.menu.is_empty() && t.menu_act.is_none() { 0.0 } else { 30.0 }).max(30.0);
         (ui.painter().layout_job(text_job(&t.title, 14.0, 650.0, self.k.p.fg, room, 2)), ui.painter().layout_job(text_job(&t.note, 12.0, 450.0, self.k.p.muted, room, 2)))
     }
     fn tile_picture(t: &Tile, wide: f32, ratio: f32) -> f32 { if t.picture.round { (wide - 24.0).min(200.0) + 24.0 } else { wide / ratio } }
@@ -50,7 +50,8 @@ impl Painter {
         let k = self.k.clone();
         let mut own = ui.new_child(UiBuilder::new().id_salt(id).max_rect(r));
         let ui = &mut own;
-        let q = (t.act.is_some() || !t.menu.is_empty()).then(|| kit::press(ui, r, id.with("tile"), &t.title));
+        let holds = !t.menu.is_empty() || t.menu_act.is_some();
+        let q = (t.act.is_some() || holds).then(|| kit::press(ui, r, id.with("tile"), &t.title));
         kit::card(ui.painter(), &k, r, k.l.card);
         let top = Self::tile_picture(t, r.width(), ratio);
         let pic = if t.picture.round { Rect::from_center_size(pos2(r.center().x, r.top() + top / 2.0), Vec2::splat(top - 24.0)) } else { Rect::from_min_size(r.min, vec2(r.width(), top)) };
@@ -66,6 +67,7 @@ impl Painter {
         }
         if let Some(share) = t.share { let at = Rect::from_min_size(pos2(pic.left(), pic.bottom() - 4.0), vec2(pic.width(), 4.0)); kit::fill(ui.painter(), at, 2.0, see(k.p.fg, 0.1)); kit::fill(ui.painter(), Rect::from_min_size(at.min, vec2(at.width() * share.clamp(0.0, 1.0) as f32, 4.0)), 2.0, k.p.accent); }
         if let Some(q) = &q { kit::glow(ui, &k, q, r, k.l.card); kit::ring(ui, &k, q, r, k.l.card); }
+        if q.as_ref().is_some_and(|q| q.gained_focus()) { ui.scroll_to_rect(r.expand(90.0), None); }
         let mut left = r.left() + 12.0;
         let y = r.top() + top + 10.0;
         if let Some(by) = &t.by { self.by(ui, id.with("by"), by, Rect::from_min_size(pos2(left, y), Vec2::splat(34.0))); left += 44.0; }
@@ -73,13 +75,13 @@ impl Painter {
         let h = title.size().y.max(34.0);
         ui.painter().galley(pos2(left, y), title, k.p.fg);
         ui.painter().galley(pos2(left, y + h), note, k.p.muted);
-        if !t.menu.is_empty() {
+        if holds {
             let at = Rect::from_center_size(pos2(r.right() - 20.0, y + 14.0), Vec2::splat(34.0));
             let dotted = kit::key(ui, &k, at.center(), 34.0, ic::MORE, &self.kitchen.words.change.replace("{}", &t.title), false, true).clicked();
-            self.menu_of(ui, id.with("menu"), &t.menu, at, Some(ic::MORE), dotted);
+            self.menu_for(ui, id.with("menu"), &t.menu, t.menu_act.as_ref(), at, Some(ic::MORE), dotted);
         }
         if let Some(q) = q {
-            if !t.menu.is_empty() && (q.secondary_clicked() || q.long_touched()) && let Some(p) = q.interact_pointer_pos() { self.menu_of(ui, id.with("menu"), &t.menu, Rect::from_center_size(p, Vec2::splat(42.0)), None, true); }
+            if holds && (q.secondary_clicked() || q.long_touched()) && let Some(p) = q.interact_pointer_pos() { self.menu_for(ui, id.with("menu"), &t.menu, t.menu_act.as_ref(), Rect::from_center_size(p, Vec2::splat(42.0)), None, true); }
             if q.clicked() && let Some(a) = &t.act { self.desk.use_(a, Value::Null); }
         }
     }

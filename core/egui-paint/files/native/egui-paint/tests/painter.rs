@@ -295,3 +295,34 @@ fn page(parts: Vec<Part>) -> Window {
     assert_eq!(drawn.len(), 4);
     for r in drawn { assert!((r.width() / r.height() - 16.0 / 9.0).abs() < 0.02, "{r:?}"); }
 }
+
+/// The top of an album's page, narrow and wide: everything on it can be pressed.
+#[test] fn a_header_sends_what_it_says() {
+    let header = Header { title: "Boathouse".into(), by: "The Lanterns".into(), open: Some(act("artist")), facts: "9 songs".into(), buttons: vec![button("Play", act("play")), button("Shuffle", act("shuffle"))], ..Header::default() };
+    for size in [vec2(360.0, 800.0), vec2(1100.0, 700.0)] {
+        let mut d = Desk::new(page(vec![header.clone().into()]), size);
+        for name in ["The Lanterns", "Play", "Shuffle"] { d.press(name); }
+        assert_eq!(d.took().iter().map(|x| x.0.as_str()).collect::<Vec<_>>(), ["artist", "play", "shuffle"]);
+    }
+}
+
+/// A menu that is not carried is asked for, and opens once the next description has it; tabbing down a list scrolls it.
+#[test] fn a_menu_is_asked_for_and_focus_is_followed() {
+    let row = |i: usize, menu: Vec<MenuItem>| -> Part { Line { id: i.to_string(), title: format!("Song {i}"), act: Some(act("play")), menu, menu_act: Some(act("menu").of(i.to_string())), ..Line::default() }.into() };
+    let mut window = page(vec![]);
+    window.screen.sections = vec![section("s", "", Set::Lines, (0..40).map(|i| row(i, vec![])).collect())];
+    let mut d = Desk::new(window.clone(), vec2(400.0, 500.0));
+    d.press("Change Song 1");
+    assert_eq!(d.took().iter().map(|x| x.0.as_str()).collect::<Vec<_>>(), ["menu"]);
+    assert!(!d.nodes.iter().any(|n| n.0 == "Play next"));
+    window.screen.sections[0].parts[1] = row(1, vec![item("Play next", act("next"))]);
+    d.window = window;
+    d.run(30);
+    d.press("Play next");
+    assert_eq!(d.took().iter().map(|x| x.0.as_str()).collect::<Vec<_>>(), ["next"]);
+    let top = |d: &Desk| d.nodes.iter().find(|n| n.0 == "Song 0").map(|n| n.1.top());
+    let before = top(&d);
+    for _ in 0..30 { d.frame(vec![Event::Key { key: egui::Key::Tab, physical_key: None, pressed: true, repeat: false, modifiers: Default::default() }]); d.run(2); }
+    d.run(40);
+    assert!(top(&d) != before, "the list did not move: {before:?}");
+}

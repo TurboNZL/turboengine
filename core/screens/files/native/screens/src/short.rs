@@ -53,6 +53,7 @@ pub fn pick(label: &str, options: Vec<Choice>, on: impl Into<String>, a: Act) ->
 pub fn choices(all: Vec<Choice>, on: &str, a: Act) -> Part { Part::Choices { options: all, on: vec![on.into()], many: false, act: a, set: Spread::Chips, beside: None } }
 pub fn own(name: OwnPart) -> Part { Part::Own { name } }
 impl From<Line> for Part { fn from(l: Line) -> Part { Part::Line(Box::new(l)) } }
+impl From<Header> for Part { fn from(h: Header) -> Part { Part::Header(Box::new(h)) } }
 impl From<Tile> for Part { fn from(t: Tile) -> Part { Part::Tile(Box::new(t)) } }
 impl From<Remark> for Part { fn from(r: Remark) -> Part { Part::Remark(Box::new(r)) } }
 pub fn section(id: impl Into<String>, title: impl Into<String>, set: Set, parts: Vec<Part>) -> Section { Section { id: id.into(), title: title.into(), set, parts, ..Section::default() } }

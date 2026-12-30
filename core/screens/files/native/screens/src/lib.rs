@@ -188,17 +188,23 @@ pub struct Line {
     #[serde(skip_serializing_if = "Vec::is_empty")] pub buttons: Vec<Button>,
     #[serde(skip_serializing_if = "Vec::is_empty")] pub keys: Vec<Key>,
     #[serde(skip_serializing_if = "Vec::is_empty")] pub menu: Vec<MenuItem>,
+    /// Where a menu would be too much to say for every row: what asks for it. The core then puts `menu` on this one, and the painter opens it where it was asked for.
+    #[serde(skip_serializing_if = "Option::is_none")] pub menu_act: Option<Act>,
 }
 /// A score at the end of a row: a star in the colour of its band, the number, how many gave it, a word ("AVG"). `label`: the whole of it for a screen reader.
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct Rating { pub label: String, pub number: String, #[serde(skip_serializing_if = "String::is_empty")] pub count: String, #[serde(skip_serializing_if = "String::is_empty")] pub word: String, pub band: Band }
+/// The top of a page about one thing (an album, a channel): its picture large, the title, whose it is (`by`, pressed with `open`), a line of facts, a rating, and what
+/// can be done with all of it.
+#[derive(Clone, Debug, Default, Serialize)]
+pub struct Header { pub picture: Picture, pub title: String, #[serde(skip_serializing_if = "String::is_empty")] pub by: String, #[serde(skip_serializing_if = "Option::is_none")] pub open: Option<Act>, #[serde(skip_serializing_if = "String::is_empty")] pub facts: String, #[serde(skip_serializing_if = "Option::is_none")] pub rating: Option<Rating>, #[serde(skip_serializing_if = "Vec::is_empty")] pub buttons: Vec<Button>, #[serde(skip_serializing_if = "Vec::is_empty")] pub keys: Vec<Key> }
 /// `name` stands in for a picture that is not there (its first letter), or else `icon`.
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct Picture { pub url: String, #[serde(skip_serializing_if = "String::is_empty")] pub name: String, #[serde(skip_serializing_if = "Option::is_none")] pub icon: Option<Icon>, #[serde(skip_serializing_if = "is_false")] pub round: bool, #[serde(skip_serializing_if = "Cut::is_usual")] pub shape: Cut }
 /// Something with a picture, beside others like it. `badge`: on the picture (a length, LIVE), in the colour of `mark`. `share`: a line along the picture's lower edge,
 /// filled this far. `by`: whose it is, with a picture and an action of its own.
 #[derive(Clone, Debug, Default, Serialize)]
-pub struct Tile { #[serde(skip_serializing_if = "String::is_empty")] pub id: String, pub title: String, #[serde(skip_serializing_if = "String::is_empty")] pub note: String, pub picture: Picture, #[serde(skip_serializing_if = "String::is_empty")] pub badge: String, pub mark: Mark, #[serde(skip_serializing_if = "Option::is_none")] pub share: Option<f64>, #[serde(skip_serializing_if = "Option::is_none")] pub by: Option<By>, #[serde(skip_serializing_if = "Option::is_none")] pub act: Option<Act>, #[serde(skip_serializing_if = "Vec::is_empty")] pub menu: Vec<MenuItem> }
+pub struct Tile { #[serde(skip_serializing_if = "String::is_empty")] pub id: String, pub title: String, #[serde(skip_serializing_if = "String::is_empty")] pub note: String, pub picture: Picture, #[serde(skip_serializing_if = "String::is_empty")] pub badge: String, pub mark: Mark, #[serde(skip_serializing_if = "Option::is_none")] pub share: Option<f64>, #[serde(skip_serializing_if = "Option::is_none")] pub by: Option<By>, #[serde(skip_serializing_if = "Option::is_none")] pub act: Option<Act>, #[serde(skip_serializing_if = "Vec::is_empty")] pub menu: Vec<MenuItem>, /** as `Line::menu_act` */ #[serde(skip_serializing_if = "Option::is_none")] pub menu_act: Option<Act> }
 /// `label`: what pressing it does, for a screen reader.
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct By { pub picture: Picture, pub label: String, pub act: Act }
@@ -268,6 +274,7 @@ pub enum Part {
     /// Something to type. With `save`, a button by that name shows while the text differs from `text`; `live` is sent with every change, `left` when it is left or Done is pressed and the text differs.
     Field { field: Input, #[serde(skip_serializing_if = "Option::is_none")] save: Option<Button>, #[serde(skip_serializing_if = "Option::is_none")] live: Option<Act>, #[serde(skip_serializing_if = "Option::is_none")] left: Option<Act> },
     Line(Box<Line>),
+    Header(Box<Header>),
     Tile(Box<Tile>),
     Picture(Picture),
     /// Things with their pictures in one line that scrolls sideways.

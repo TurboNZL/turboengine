@@ -46,6 +46,8 @@ pub(crate) struct Desk {
     pub picking: Option<egui::Id>,
     /// an amount that is being typed
     pub typing: Option<(egui::Id, String)>,
+    /// a menu that was asked of the core, and where it is to open: which, from where, and the icon it grows out of
+    pub asked_menu: Option<(egui::Id, egui::Rect, Option<&'static str>)>,
     pub out: Vec<Sent>,
 }
 impl Desk {

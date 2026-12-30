@@ -138,10 +138,10 @@ private fun PlayingSign(on: Boolean, ink: Color) {
 }
 /** A star in the colour of its band, then the number, the count and the word. A screen reader hears the label. */
 @Composable
-private fun RatingOf(o: JSONObject) {
+private fun RatingOf(o: JSONObject, modifier: Modifier = Modifier) {
     val p = LocalPalette.current; val t = MaterialTheme.typography; val label = o.text("label")
     val ink = when (Band.valueOf(o.text("band"))) { Band.top -> p.top; Band.good -> p.good; Band.warn -> p.warn; Band.bad -> p.bad; Band.muted -> p.muted }
-    Row(Modifier.padding(start = 8.dp).clip(CircleShape).background(p.fg.copy(alpha = 0.07f)).padding(horizontal = 8.dp, vertical = 4.dp).clearAndSetSemantics { contentDescription = label }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Row(modifier.clip(CircleShape).background(p.fg.copy(alpha = 0.07f)).padding(horizontal = 8.dp, vertical = 4.dp).clearAndSetSemantics { contentDescription = label }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Canvas(Modifier.size(12.dp)) {
             val star = Path()
             for (i in 0 until 10) { val a = Math.PI * 2 * (i / 10.0 - 0.25); val far = size.minDimension / 2 * if (i % 2 == 0) 1f else 0.45f; val x = center.x + far * cos(a).toFloat(); val y = center.y + far * sin(a).toFloat(); if (i == 0) star.moveTo(x, y) else star.lineTo(x, y) }
@@ -157,16 +157,26 @@ private fun Filled(share: Double, high: Dp, faint: Boolean = true) { val p = Loc
 
 /** What a held finger opens its menu from. */
 @Composable
-private fun held(menu: JSONArray?, title: String, desk: Desk): Pair<Modifier, (() -> Unit)?> {
+private fun held(menu: JSONArray?, ask: JSONObject?, title: String, desk: Desk): Pair<Modifier, (() -> Unit)?> {
     val menus = LocalMenus.current; val k = LocalKitchen.current; val haptic = LocalHapticFeedback.current; val finger = remember { Finger() }; val corner = remember { arrayOf(Offset.Zero) }; val drop = with(LocalDensity.current) { 21.dp.toPx() }
-    val now by rememberUpdatedState(menu); if (menu == null) return Modifier to null
-    return Modifier.onGloballyPositioned { corner[0] = it.positionInRoot() }.follow(finger) to { haptic.performHapticFeedback(HapticFeedbackType.LongPress); menus.open = MenuSpec(Rect(corner[0] + finger.at, drop), items(menu, desk, k), title) { items(now, desk, k) } }
+    val now by rememberUpdatedState(menu); val asked = asked(menu); if (menu == null && ask == null) return Modifier to null
+    fun show(at: Offset) { menus.open = MenuSpec(Rect(at, drop), items(now, desk, k), title) { items(now, desk, k) } }
+    return Modifier.onGloballyPositioned { corner[0] = it.positionInRoot() }.follow(finger) to { haptic.performHapticFeedback(HapticFeedbackType.LongPress); val at = corner[0] + finger.at; if (now != null) show(at) else if (ask != null) { asked.value = { show(at) }; desk.use(ask) } }
 }
 
 @Composable
-private fun Dots(menu: JSONArray, title: String, desk: Desk) {
+private fun Dots(menu: JSONArray?, ask: JSONObject?, title: String, desk: Desk) {
     val k = LocalKitchen.current; val menus = LocalMenus.current; val spot = remember { Spot() }; val now by rememberUpdatedState(menu); val id = "dots:$title"; val icon = turbonzl.kit.R.drawable.kit_ellipsis_vertical
-    IconKey(icon, k.words.change(title), Modifier.spot(spot).lent(id), 40.dp, bare = true) { menus.open = MenuSpec(spot.rect, items(menu, desk, k), key = id, face = { Glyph(icon, null, Modifier.size(18.dp)) }) { items(now, desk, k) } }
+    val asked = asked(menu); fun show() { menus.open = MenuSpec(spot.rect, items(now, desk, k), key = id, face = { Glyph(icon, null, Modifier.size(18.dp)) }) { items(now, desk, k) } }
+    IconKey(icon, k.words.change(title), Modifier.spot(spot).lent(id), 40.dp, bare = true) { if (now != null) show() else if (ask != null) { asked.value = { show() }; desk.use(ask) } }
+}
+
+/** A menu that was asked of the core opens once a description has it. */
+@Composable
+private fun asked(menu: JSONArray?): MutableState<(() -> Unit)?> {
+    val waiting = remember { mutableStateOf<(() -> Unit)?>(null) }
+    LaunchedEffect(menu) { if (menu != null) waiting.value?.let { it(); waiting.value = null } }
+    return waiting
 }
 
 // ---------- the one row ----------
@@ -175,7 +185,7 @@ private fun Dots(menu: JSONArray, title: String, desk: Desk) {
 fun LineRow(l: JSONObject, desk: Desk, edge: Edge?) {
     val p = LocalPalette.current; val look = LocalLook.current; val t = MaterialTheme.typography; val k = LocalKitchen.current; val haptic = LocalHapticFeedback.current; val source = remember { MutableInteractionSource() }
     val act = l.act(); val menu = l.optJSONArray("menu"); val mark = colour(l.text("mark")); val ticked = if (l.has("ticked")) l.optBoolean("ticked") else null; val long = l.optBoolean("long"); val title = l.text("title"); val note = l.text("note"); val lead = l.text("lead"); val value = l.text("value"); val pic = l.optJSONObject("picture")
-    val (where, hold) = held(menu, title, desk); val playing = if (l.has("playing")) l.optBoolean("playing") else null
+    val ask = l.act("menu_act"); val (where, hold) = held(menu, ask, title, desk); val playing = if (l.has("playing")) l.optBoolean("playing") else null
     val inner = if (look.grouped) 6.dp else minOf(look.card, 5.dp); val shape = if (edge == null) RoundedCornerShape(minOf(look.card, 12.dp)) else { val a = if (edge.first) look.card else inner; val b = if (edge.last) look.card else inner; RoundedCornerShape(a, a, b, b) }
     val faded by animateFloatAsState(if (l.optBoolean("dim")) 0.5f else 1f, label = "dim")
     val state = ticked?.let { if (it) k.words.ticked else k.words.notTicked }
@@ -211,28 +221,48 @@ fun LineRow(l: JSONObject, desk: Desk, edge: Edge?) {
             if (l.has("share")) { Spacer(Modifier.height(4.dp)); Filled(l.optDouble("share"), 4.dp, false) }
         }
         if (value.isNotEmpty()) Text(value, Modifier.padding(horizontal = 10.dp), style = t.labelLarge, color = if (l.text("mark") == MarkKind.accent.name) p.accent else p.muted, maxLines = 1)
-        l.optJSONObject("rating")?.let { RatingOf(it) }
+        l.optJSONObject("rating")?.let { RatingOf(it, Modifier.padding(start = 8.dp)) }
         if (!below) End()
         // the dots show that there is a menu, where nothing else stands at the end
-        if (menu != null && value.isEmpty() && !l.has("amount") && !l.has("buttons") && !l.has("keys")) Dots(menu, title, desk)
+        if ((menu != null || ask != null) && value.isEmpty() && !l.has("amount") && !l.has("buttons") && !l.has("keys")) Dots(menu, ask, title, desk)
       }
       if (below) FlowRow(Modifier.align(Alignment.End), itemVerticalAlignment = Alignment.CenterVertically) { End() }
     }
 }
 @Composable
 private fun TileOf(o: JSONObject, desk: Desk, wide: Float = 4 / 3f) {
-    val shape = RoundedCornerShape(LocalLook.current.card); val source = remember { MutableInteractionSource() }; val act = o.act(); val (where, hold) = held(o.optJSONArray("menu"), o.text("title"), desk); val more = LocalKitchen.current.words.menu
+    val shape = RoundedCornerShape(LocalLook.current.card); val source = remember { MutableInteractionSource() }; val act = o.act(); val menu = o.optJSONArray("menu"); val ask = o.act("menu_act"); val (where, hold) = held(menu, ask, o.text("title"), desk); val more = LocalKitchen.current.words.menu
     Column(Modifier.fillMaxWidth().then(where).squeeze(source, 0.97f).card(shape).clip(shape).then(if (act != null || hold != null) Modifier.combinedClickable(source, LocalIndication.current, onLongClickLabel = if (hold != null) more else null, onLongClick = hold) { act?.let { desk.use(it) } } else Modifier)) {
         o.optJSONObject("picture")?.let { Box(if (it.optBoolean("round")) Modifier.padding(12.dp).widthIn(max = 200.dp).fillMaxWidth().aspectRatio(1f).align(Alignment.CenterHorizontally) else Modifier.fillMaxWidth().aspectRatio(ratio(it, wide))) {
             PictureOf(it, Modifier.fillMaxSize(), RoundedCornerShape(0.dp)); val badge = o.text("badge")
             if (badge.isNotEmpty()) Text(badge, Modifier.align(Alignment.BottomEnd).padding(6.dp).clip(RoundedCornerShape(minOf(LocalLook.current.control, 6.dp))).background(if (o.text("mark") == MarkKind.none.name) Color.Black.copy(alpha = 0.78f) else colour(o.text("mark"))!!).padding(horizontal = 6.dp, vertical = 2.dp), color = if (o.text("mark") == MarkKind.none.name) Color.White else Color.Black, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
             if (o.has("share")) Box(Modifier.align(Alignment.BottomCenter)) { Filled(o.optDouble("share"), 4.dp) }
         } }
-        Row(Modifier.padding(start = 12.dp, end = if (o.has("menu")) 2.dp else 12.dp, top = 10.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.padding(start = 12.dp, end = if (menu != null || ask != null) 2.dp else 12.dp, top = 10.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             o.optJSONObject("by")?.let { ByOf(it, desk, 34.dp) }
             Column(Modifier.weight(1f)) { Text(o.text("title"), style = MaterialTheme.typography.titleSmall, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis); Text(o.text("note"), style = MaterialTheme.typography.bodySmall, color = LocalPalette.current.muted, maxLines = 2, overflow = TextOverflow.Ellipsis) }
-            o.optJSONArray("menu")?.let { Dots(it, o.text("title"), desk) }
+            if (menu != null || ask != null) Dots(menu, ask, o.text("title"), desk)
         }
+    }
+}
+
+/** A large picture with what is said of the thing under it, or beside it where the page is wide. */
+@Composable
+private fun HeaderOf(o: JSONObject, desk: Desk) {
+    val p = LocalPalette.current; val t = MaterialTheme.typography; val k = LocalKitchen.current; val pic = o.getJSONObject("picture"); val shape = RoundedCornerShape(minOf(LocalLook.current.card, 16.dp))
+    @Composable fun Said() = Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(o.text("title"), Modifier.semantics { heading() }, style = t.headlineMedium, fontWeight = FontWeight.Bold)
+        val open = o.act("open")
+        if (o.text("by").isNotEmpty()) Text(o.text("by"), if (open != null) Modifier.clickable(role = Role.Button) { desk.use(open) } else Modifier, color = if (open != null) p.accent else p.fg, style = t.titleMedium)
+        if (o.text("facts").isNotEmpty()) Text(o.text("facts"), color = p.muted, style = t.bodySmall)
+        o.optJSONObject("rating")?.let { RatingOf(it) }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) { for (b in o.optJSONArray("buttons").objects()) Press(b, desk); for (x in o.optJSONArray("keys").objects()) KeyOf(x, desk) }
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val beside = maxWidth >= 560.dp; val side = if (beside) 200.dp else minOf(maxWidth * 0.6f, 220.dp)
+        @Composable fun Large(modifier: Modifier) = PictureOf(pic, modifier.width(side).aspectRatio(ratio(pic, 1f).coerceAtLeast(1f)), shape)
+        if (beside) Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) { Large(Modifier); Box(Modifier.weight(1f)) { Said() } }
+        else Column(verticalArrangement = Arrangement.spacedBy(14.dp)) { Large(Modifier.align(Alignment.CenterHorizontally)); Said() }
     }
 }
 
@@ -308,6 +338,7 @@ fun ColumnScope.PartOf(p: JSONObject, desk: Desk) {
         PartKind.field -> { val f = p.getJSONObject("field"); val now = desk.fields[f.text("id")]?.trim(); Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { Typed(f, desk, p.act("live"), p.act("left")); p.optJSONObject("save")?.let { b -> if (now != null && now != f.text("text")) Press(b, desk, value = now) } } }
         PartKind.line -> LineRow(p, desk, null)
         PartKind.tile -> TileOf(p, desk)
+        PartKind.header -> HeaderOf(p, desk)
         PartKind.picture -> PictureOf(p, if (p.optBoolean("round")) Modifier.align(Alignment.CenterHorizontally).size(160.dp) else Modifier.align(Alignment.CenterHorizontally).widthIn(max = when (p.text("shape")) { PictureShape.square.name -> 320.dp; PictureShape.tall.name -> 260.dp; else -> Dp.Infinity }).fillMaxWidth().aspectRatio(ratio(p, 16 / 10f)), RoundedCornerShape(LocalLook.current.card))
         PartKind.shelf -> { val all = p.optJSONArray("items").objects(); LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { itemsIndexed(all, key = { i, o -> "${o.text("id")} $i" }) { _, o -> val wide = when (o.optJSONObject("picture")?.text("shape")) { PictureShape.square.name -> 150.dp; PictureShape.tall.name -> 130.dp; else -> 190.dp }; Box(Modifier.width(wide)) { TileOf(o, desk, 16 / 9f) } } } }
         PartKind.links -> BoxWithConstraints { val across = if (maxWidth > 700.dp) 3 else 2; val shape = RoundedCornerShape(LocalLook.current.card)
