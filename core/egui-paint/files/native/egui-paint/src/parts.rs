@@ -84,17 +84,20 @@ impl Painter {
                     }
                     return y - r.top();
                 }
+                // what a row not laid out yet is taken to be as high as: the one laid out last
+                let mut usual = None;
                 for (i, (p, name)) in x.parts.iter().zip(&names).enumerate() {
                     let id = id.with(name);
                     y += if i == 0 { 0.0 } else if set == Set::Lines { ROWS_APART } else { 10.0 };
                     y += match p {
                         // a row far out of sight takes the room it took last and is not laid out: a long list costs what is seen of it
-                        Part::Line(l) => match self.heights.get(&id) {
-                            Some(&h) if y + h < ui.clip_rect().top() - AHEAD || y > ui.clip_rect().bottom() + AHEAD => h,
+                        Part::Line(l) => match self.heights.get(&id).copied().or(usual) {
+                            Some(h) if y + h < ui.clip_rect().top() - AHEAD || y > ui.clip_rect().bottom() + AHEAD => h,
                             _ => {
                                 let edge = if set == Set::Lines { (i == 0, i + 1 == x.parts.len()) } else { (true, true) };
                                 let h = self.line(ui, id, l, at(r.left(), y, r.width()), Some(edge));
                                 self.heights.insert(id, h);
+                                usual = Some(h);
                                 h
                             }
                         },
