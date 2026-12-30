@@ -24,7 +24,7 @@ for (const folder of FOLDERS) for (const name of names(folder)) {
 for (const name of names('core')) if (!CORE.includes(name)) wrong.push(`core/${name}: not on the core's list (check/borders.mjs)`);
 // the egui kit carries the phone kit's data so that it can be copied into an app alone; the two are never to differ
 const PHONE = 'core/compose-kit/files/apps/android/kit/src/main';
-for (const [file, from] of [['looks.json', 'resources/turbonzl/kit'], ['palettes.json', 'assets'], ['Geist.ttf', 'assets']]) {
+for (const [file, from] of [['looks.json', 'resources/turbonzl/kit'], ['palettes.json', 'assets'], ['Geist.ttf', 'assets'], ['AlbertSans.ttf', 'assets']]) {
   const [a, b] = [`core/egui-kit/files/native/egui-kit/assets/${file}`, `${PHONE}/${from}/${file}`].map((f) => join(root, f));
   if (!existsSync(a) || !existsSync(b) || !readFileSync(a).equals(readFileSync(b))) wrong.push(`core/egui-kit: assets/${file} is not the one in compose-kit (${from}/${file}): copy it over`);
 }

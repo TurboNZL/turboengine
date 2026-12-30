@@ -11,6 +11,7 @@ pub mod goo;
 pub mod gpu;
 pub mod icons;
 pub mod kit;
+pub mod look;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod shot;
 pub mod window;

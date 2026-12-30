@@ -3,7 +3,7 @@
 use crate::{Painter, icons};
 use egui::{Align2, Id, Order, Rect, Sense, Ui, UiBuilder, Vec2, pos2, vec2};
 use serde_json::{Value, json};
-use turbo_egui::{dock, icons as ic, kit::{self, Glass, see}};
+use turbo_egui::{dock, icons as ic, kit::{self, Glass}};
 use turbo_screens::{Area, Ask, Part, Screen, Section, Window};
 
 const EDGE: f32 = 12.0;
@@ -123,15 +123,16 @@ impl Painter {
             if held.0 != f.turn { *held = (f.turn, f.text.clone()); }
             let mut text = held.1.clone();
             let id = Id::unique("painter find");
-            kit::fill(ui.painter(), room, 100.0, see(k.p.raised, 0.5));
-            kit::rim(ui.painter(), room, 100.0, 1.0, |_| k.edge(0.16));
+            let round = kit::corner(&k, room.height());
+            kit::fill(ui.painter(), room, round, k.l.inset);
+            if k.l.glass { kit::rim(ui.painter(), room, round, 1.0, |_| k.edge(0.16)); } else { kit::outlined(ui.painter(), room, round, k.l.tonal_line); }
             ic::draw(ui.painter(), ic::SEARCH, Rect::from_center_size(pos2(room.left() + 22.0, room.center().y), Vec2::splat(17.0)), k.p.muted);
             let q = kit::field(ui, &k, Rect::from_min_max(pos2(room.left() + 40.0, room.top()), pos2(room.right() - 40.0, room.bottom())), id, &mut text, &f.hint, true);
             if !text.is_empty() && kit::key(ui, &k, pos2(room.right() - 22.0, room.center().y), 32.0, ic::CLOSE, &f.clear, false, true).clicked() { text.clear(); }
             if text != self.find.as_ref().map_or("", |x| &x.1) { self.find = Some((f.turn, text.clone())); self.desk.use_(&f.live, json!(text)); }
             if q.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) { self.desk.use_(&f.enter, Value::Null); }
         } else if !s.title.is_empty() {
-            kit::card(ui.painter(), &k, room, 100.0);
+            kit::card(ui.painter(), &k, room, if k.l.glass { 100.0 } else { k.l.card });
             kit::select(ui, Id::unique("painter title"), pos2(room.left() + 18.0, room.center().y), Align2::LEFT_CENTER, &s.title, 16.0, 650.0, k.p.fg, room.width() - 36.0);
         }
         r.bottom() + 6.0

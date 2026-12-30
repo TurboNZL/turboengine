@@ -205,6 +205,7 @@ impl Painter {
         let d = p.dark;
         let mut u = Scene { size: [w, h], scale, dark: p.dark as u32 as f32, bg: rgba(p.bg), ..Default::default() };
         u.lights = [light(0.06, -0.08, 595.0, 397.0, p.accent, if d { 0.40 } else { 0.46 }), light(0.98, 0.06, 499.0, 365.0, p.top, if d { 0.30 } else { 0.38 }), light(0.62, 1.12, 555.0, 397.0, p.bad, if d { 0.18 } else { 0.22 }), light(0.30, 0.60, 384.0, 288.0, p.good, if d { 0.10 } else { 0.16 })];
+        if glass.plain { for l in &mut u.lights { l.ink[3] = 0.0; } }
         let panes = glass.panes.len().min(8);
         let data = |n: &crate::kit::Pane| { let half = n.rect.size().min_elem() / 2.0; PaneData { rect: px(n.rect), fill: rgba(n.fill), round: n.round * scale, high: half.min(n.bend[0]) * scale, amount: half.min(n.bend[1]) * scale, alpha: n.alpha, thick: n.thick as u32 as f32, rim: n.rim, lit: [n.lit[0] * scale, n.lit[1]] } };
         for (to, n) in u.panes[..8].iter_mut().zip(&glass.panes) { *to = data(n); }

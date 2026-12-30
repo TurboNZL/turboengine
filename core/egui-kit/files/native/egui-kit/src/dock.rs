@@ -2,7 +2,7 @@
 //! pointer, the lens springs to it, follows it and is held where it was taken. The values are the kit's. What is seen through the lens is the bar once more, in the accent colour.
 
 use crate::icons;
-use crate::kit::{self, Glass, Kit, Lens, Pane, Spring, see};
+use crate::kit::{self, Glass, Kit, Lens, Pane, Spring, Tabs, see};
 use egui::{Align2, Color32, Context, Id, LayerId, Order, Painter, Rect, Role, Sense, Ui, Vec2, WidgetInfo, pos2, vec2};
 
 pub const HIGH: f32 = 64.0;
@@ -26,6 +26,7 @@ impl Dock {
     pub fn draw(&mut self, ui: &Ui, k: &Kit, glass: &mut Glass, r: Rect, at: usize, tabs: &[Tab<'_>]) -> Option<usize> {
         let ctx = ui.ctx();
         let n = tabs.len();
+        if !k.l.glass { return self.plain(ui, k, glass, r, at, tabs); }
         let each = (r.width() - 8.0) / n as f32;
         let last = (n - 1).max(1) as f32;
         if !self.ready { self.ready = true; self.value = Spring::at(at as f32); self.wanted = at as f32; (self.wide, self.high) = (Spring::at(1.0), Spring::at(1.0)); }
@@ -92,6 +93,44 @@ impl Dock {
         glass.lens = Some(Lens { rect: Rect::from_center_size(pos2(mid, r.center().y), size), press, alpha: seen, row: Pane { rect: inner, bend: [24.0 * press, 24.0 * press], rim: press, alpha: 1.0, ..pane } });
         // see glass.rs: this layer is only drawn into what the lens shows
         row(&accent(ctx), r.translate(vec2(lean, 0.0)), each, tabs, 1.0 + 0.2 * press, k.p.accent, k);
+        out
+    }
+}
+impl Dock {
+    /// The dock of the looks without glass: a slab of the bar's colour; the open place has a pill behind it (Expressive), a line under it (Wired), or only its ink.
+    fn plain(&mut self, ui: &Ui, k: &Kit, glass: &mut Glass, r: Rect, at: usize, tabs: &[Tab<'_>]) -> Option<usize> {
+        let ctx = ui.ctx();
+        let screen = ctx.content_rect();
+        // where the dock has the window's whole width it is part of its foot
+        let slab = if r.width() > screen.width() - 48.0 { Rect::from_min_max(pos2(screen.left(), r.top()), screen.max) } else { r };
+        glass.slab(slab, k.l.bar, k.l.bar_fill, glass.dim);
+        let p = ui.painter();
+        if k.l.tab == Tabs::Underline { kit::outlined(p, slab, k.l.bar, Some(k.p.line)); }
+        let each = r.width() / tabs.len().max(1) as f32;
+        let x = if k.l.lively { kit::spring(ctx, Id::unique("dock at"), at as f32, (0.75, 420.0)).x } else { kit::ease(ctx, Id::unique(("dock on", at)), true, 0.0, 0.0); kit::spring(ctx, Id::unique("dock at"), at as f32, (1.0, 1500.0)).x };
+        let under = Rect::from_min_size(pos2(r.left() + x * each, r.top()), vec2(each, r.height()));
+        if k.l.tab == Tabs::Pill { kit::fill(p, under.shrink(6.0), 100.0, k.l.tonal); }
+        if k.l.tab == Tabs::Underline { kit::fill(p, Rect::from_min_max(pos2(under.left(), r.bottom() - 3.0), under.right_bottom()), 0.0, k.p.accent); }
+        let mut out = None;
+        for (i, t) in tabs.iter().enumerate() {
+            let b = Rect::from_min_size(pos2(r.left() + i as f32 * each, r.top()), vec2(each, r.height()));
+            let q = ui.interact(b, Id::unique(("dock", i)), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
+            q.widget_info(|| WidgetInfo::selected(Role::Tab, true, i == at, t.label));
+            if q.clicked() { out = Some(i); }
+            if q.secondary_clicked() || q.long_touched() { self.asked = true; out = None; }
+            let ink = if i == at { k.l.tab_ink } else { k.p.muted };
+            let c = b.center();
+            let s = kit::squeeze(ui, &q, 0.92);
+            icons::draw(p, t.icon, Rect::from_center_size(c - vec2(0.0, 9.0), Vec2::splat(22.0 * s)), ink);
+            kit::text(p, c + vec2(0.0, 13.0), Align2::CENTER_CENTER, t.label, 11.0, if i == at && k.l.expressive() { 800.0 } else { 500.0 }, ink, each);
+            if !t.count.is_empty() {
+                let g = p.layout_job(kit::job(t.count, 9.0, 700.0, k.p.bg, 40.0));
+                let pill = Rect::from_center_size(c + vec2(13.0, -18.0), vec2((g.size().x + 8.0).max(14.0), 14.0));
+                kit::fill(p, pill, 100.0, k.p.fg);
+                p.galley(pill.center() - g.size() / 2.0, g, k.p.bg);
+            }
+            kit::ring(ui, k, &q, b.shrink(3.0), k.l.control);
+        }
         out
     }
 }

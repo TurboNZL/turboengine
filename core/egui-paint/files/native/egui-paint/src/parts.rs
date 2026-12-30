@@ -56,7 +56,7 @@ impl Painter {
                 let was = self.heights.get(&id).copied().unwrap_or(0.0);
                 if was > 0.0 { kit::card(ui.painter(), &k, Rect::from_min_size(pos2(r.left(), top), vec2(r.width(), was)), k.l.card); }
                 let mut y = top + 18.0;
-                if !x.title.is_empty() { y += self.paragraph(ui, id.with("title"), pos2(r.left() + 18.0, y), &x.title, 16.0, 650.0, k.p.fg, r.width() - 36.0) + 12.0; }
+                if !x.title.is_empty() { y += self.paragraph(ui, id.with("title"), pos2(r.left() + 18.0, y), &x.title, 16.0, 650.0, if k.l.id == "groove" || k.l.id == "wired" { k.p.accent } else { k.p.fg }, r.width() - 36.0) + 12.0; }
                 y += self.parts(ui, glass, id, &x.parts, at(r.left() + 18.0, y, r.width() - 36.0), 12.0);
                 let high = y + 18.0 - top;
                 if (high - was).abs() > 0.5 { self.heights.insert(id, high); ui.ctx().request_discard("a card changed its height"); ui.ctx().request_repaint(); }
@@ -193,7 +193,7 @@ impl Painter {
                     }
                     Spread::Pill => {
                         let all = Rect::from_min_size(r.min, vec2(w, 46.0));
-                        kit::fill(ui.painter(), all, 23.0, see(k.p.fg, 0.08));
+                        kit::fill(ui.painter(), all, kit::corner(&k, 46.0), see(k.p.fg, 0.08));
                         let weight = |c: &Choice| if c.label.chars().count() > 10 { 1.7 } else { 1.0 };
                         let unit = (w - 8.0) / options.iter().map(weight).sum::<f32>().max(1.0);
                         let mut cx = x + 4.0;
@@ -542,15 +542,16 @@ impl Painter {
         if let Some((first, last)) = edge {
             let (a, b) = (if first { k.l.card } else { 5.0 }, if last { k.l.card } else { 5.0 });
             let round = CornerRadius { nw: a as u8, ne: a as u8, sw: b as u8, se: b as u8 };
-            ui.painter().rect(row, round, k.l.card_fill, Stroke::new(1.0, k.edge(0.09)), StrokeKind::Inside);
+            ui.painter().rect(row, round, k.l.card_fill, if k.l.glass { Stroke::new(1.0, k.edge(0.09)) } else { k.l.card_line.map_or(Stroke::NONE, |c| Stroke::new(1.0, c)) }, StrokeKind::Inside);
         }
         if let Some(q) = &q { kit::glow(ui, &k, q, row, if edge.is_some() { k.l.card.min(12.0) } else { 12.0 }); kit::ring(ui, &k, q, row, 12.0); }
 
         let mid = r.top() + top_row / 2.0;
         if let Some((at, on)) = tick {
             let c = pos2(at + 11.0, mid);
-            ui.painter().circle(c, 11.0, if on { k.p.accent } else { Color32::TRANSPARENT }, Stroke::new(1.5, if on { k.p.accent } else { see(k.p.muted, 0.8) }));
-            if on { ic::draw(ui.painter(), ic::CHECK, Rect::from_center_size(c, Vec2::splat(14.0)), k.p.accent_ink); }
+            let box_round = k.l.tick.min(11.0);
+            ui.painter().rect(Rect::from_center_size(c, Vec2::splat(22.0)), box_round, if on { k.l.tick_fill } else { Color32::TRANSPARENT }, Stroke::new(1.5, if on && k.l.tick_fill.a() > 0 { k.l.tick_fill } else if on { k.l.tick_ink } else { see(k.p.muted, 0.8) }), StrokeKind::Inside);
+            if on { ic::draw(ui.painter(), ic::CHECK, Rect::from_center_size(c, Vec2::splat(14.0)), k.l.tick_ink); }
         }
         if let Some(at) = rank {
             match l.playing {

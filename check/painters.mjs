@@ -25,7 +25,6 @@ const PAINTERS = ['core/egui-kit/files/native/egui-kit/src', 'core/egui-paint/fi
 const SAYS = {
   'Read': 'the name of a desktop settings call, shown to nobody',
   'Filled': 'the end of an icon name',
-  'Liquid Glass': 'the name of a look, looked up and never shown',
   'no graphics: neither a Vulkan nor an OpenGL driver was found': 'for the log, when no window can be drawn at all',
   'There is no desktop to open a window on:': 'for the log, when there is no window',
   'this browser gives no WebGL 2': 'for the log, when nothing can be drawn',

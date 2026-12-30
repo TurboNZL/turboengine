@@ -44,7 +44,9 @@ impl Painter {
         let x = (if from.center().x > all.center().x { from.right() - wide } else { from.left() }).clamp(10.0, (all.right() - wide - 10.0).max(10.0));
         let down = from.bottom() + 10.0 + tall <= all.bottom() - 10.0;
         let y = (if down { from.bottom() + 10.0 } else { from.top() - 10.0 - tall }).max(10.0);
-        self.menu = Some(Open { id, goo: Goo::new(from, Rect::from_min_size(pos2(x, y), vec2(wide, tall)), self.k.l.menu, false), items: items.to_vec(), path: Vec::new(), face, wide, values: None, scroll: 0.0 });
+        let mut goo = Goo::new(from, Rect::from_min_size(pos2(x, y), vec2(wide, tall)), self.k.l.menu, false);
+        goo.plain = !self.k.l.glass;
+        self.menu = Some(Open { id, goo, items: items.to_vec(), path: Vec::new(), face, wide, values: None, scroll: 0.0 });
         ui.ctx().request_repaint();
     }
 
@@ -64,7 +66,7 @@ impl Painter {
         let all = ctx.content_rect();
         if !m.goo.step(kit::dt(ctx)) { ctx.request_repaint(); return; }
         if m.goo.moving() { ctx.request_repaint(); }
-        glass.goo = Some(GooShape { body: m.goo.tail, menu: m.goo.menu, neck: m.goo.neck, fill: see(k.p.surface, 0.40), bend: m.goo.bend(), loose: m.goo.loose() });
+        if k.l.glass { glass.goo = Some(GooShape { body: m.goo.tail, menu: m.goo.menu, neck: m.goo.neck, fill: see(k.p.surface, 0.40), bend: m.goo.bend(), loose: m.goo.loose() }); }
         let (mut out, mut into) = (false, None);
         let (items, back) = lines(&m.items, &m.path);
         let most = (high(&m.items, &m.path) - m.goo.panel.height()).max(0.0);
@@ -77,6 +79,14 @@ impl Painter {
             let q = ui.allocate_rect(all, if m.goo.closing() { Sense::hover() } else { Sense::click() });
             out = q.clicked() || q.secondary_clicked() || ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
             if let Some(face) = m.face.filter(|_| m.goo.face() > 0.0) { ic::draw(ui.painter(), face, Rect::from_center_size(m.goo.home() + m.goo.along(), egui::Vec2::splat(m.goo.size() * 0.46)), see(k.p.fg, m.goo.face())); }
+            if !k.l.glass {
+                let (r, a) = (m.goo.menu_rect(), m.goo.shown());
+                let mut under = ui.painter().clone();
+                under.multiply_opacity(a);
+                under.add(egui::epaint::Shadow { offset: [0, 6], blur: 18, spread: 0, color: egui::Color32::from_black_alpha(70) }.as_shape(r, k.l.menu));
+                kit::fill(&under, r, k.l.menu, k.l.menu_fill);
+                kit::outlined(&under, r, k.l.menu, k.l.menu_line);
+            }
             let p = m.goo.panel;
             let clip = m.goo.menu_rect().intersect(all);
             let row_at = |i: usize| Rect::from_min_size(pos2(p.left() + 7.0, p.top() + 7.0 + i as f32 * ROW), vec2(m.wide - 14.0, ROW)).translate(m.goo.ride() + vec2(0.0, (1.0 - m.goo.row(i)) * 6.0 - scroll));

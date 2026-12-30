@@ -78,7 +78,7 @@ pub struct Painter {
 impl Painter {
     pub fn new(ctx: &egui::Context, palette: &str, kitchen: Kitchen) -> Painter {
         let k = Kit::new(palette);
-        kit::fonts(ctx);
+        kit::fonts_of(ctx, &k.l);
         k.dress(ctx);
         Painter::inside(k, kitchen)
     }
@@ -89,7 +89,18 @@ impl Painter {
     /// A short message, said once; it goes by itself.
     pub fn say(&mut self, s: Say) { self.message = Some((s, -1.0)); }
     /// Puts other colours on, dark or light, by their id in the kit's list: the app does this when its core says they changed.
-    pub fn wear(&mut self, ctx: &egui::Context, palette: &str) { self.k = Kit::new(palette); self.k.dress(ctx); }
+    pub fn wear(&mut self, ctx: &egui::Context, palette: &str) { self.k = Kit::of(&self.k.l.id, palette); self.k.dress(ctx); }
+    /// Another of the engine's UI styles (`turbo_egui::look::all` names them), in these colours. It brings its own letters; `wear` keeps the style.
+    pub fn wear_look(&mut self, ctx: &egui::Context, look: &str, palette: &str) {
+        self.k = Kit::of(look, palette);
+        kit::fonts_of(ctx, &self.k.l);
+        self.k.dress(ctx);
+        // everything that was measured or opened in the other style
+        (self.dock, self.menu) = (Dock::default(), None);
+        self.heights.clear();
+        ctx.request_discard("another style");
+        ctx.request_repaint();
+    }
     /// One picture of this window, which is all the painter's. The glass goes to whoever draws (`turbo_egui::Page`); the rest to the core.
     pub fn draw(&mut self, ui: &mut egui::Ui, w: &Window) -> (Glass, Vec<Sent>) {
         let mut glass = Glass::default();
@@ -111,6 +122,7 @@ impl Painter {
     pub fn covers(&self, w: &Window) -> bool { self.desk.waiting.is_some() || self.desk.picking.is_some() || w.screen.asking.is_some() || w.screen.sheet.is_some() }
     fn paint(&mut self, ui: &mut egui::Ui, w: &Window, place: frame::Place, glass: &mut Glass) -> Vec<Sent> {
         if self.key != w.key { self.key = w.key.clone(); self.desk = Desk::default(); self.menu = None; self.find = None; self.look.clear(); self.picks = None; self.heights.clear(); }
+        glass.plain = !self.k.l.glass;
         frame::draw(self, ui, w, place, glass);
         std::mem::take(&mut self.desk.out)
     }

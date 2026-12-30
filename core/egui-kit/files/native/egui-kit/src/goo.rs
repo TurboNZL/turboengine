@@ -25,6 +25,7 @@ const ROW_FADE: f32 = 0.2;
 /// `from`: what was pressed, `panel`: where the menu ends up. `whole`: what was pressed is glass of its own, and that glass is what becomes the menu; else a drop swells there first.
 /// The whole picture follows from one number, how far open it is, so closing is the same way back and can begin at any moment.
 pub struct Goo {
+    /** a look without glass: the menu only grows where it lies, from the corner nearest its button */ pub plain: bool,
     from: Rect, pub panel: Rect, corner: f32, whole: bool, open: Pull,
     /** the last of the button's glass, drawn along behind the menu and into it */ pub tail: Blob, pub menu: Blob, /** softness, where the neck is, how wide */ pub neck: [f32; 3],
     rows: f32, out: f32, closing: bool, settled: bool,
@@ -32,14 +33,16 @@ pub struct Goo {
 
 impl Goo {
     pub fn new(from: Rect, panel: Rect, corner: f32, whole: bool) -> Goo {
-        let mut g = Goo { from, panel, corner, whole, open: Pull::default(), tail: Blob::default(), menu: Blob::default(), neck: [0.0, 0.0, 1.0], rows: 0.0, out: 1.0, closing: false, settled: false };
+        let mut g = Goo { plain: false, from, panel, corner, whole, open: Pull::default(), tail: Blob::default(), menu: Blob::default(), neck: [0.0, 0.0, 1.0], rows: 0.0, out: 1.0, closing: false, settled: false };
         g.shape();
         g
     }
     /// how far row `i` has come in
     pub fn row(&self, i: usize) -> f32 { ((self.rows - i as f32 * ROW_GAP) / ROW_FADE).clamp(0.0, 1.0) * self.out }
     /// how much is left of what lay on the button, and how far it has moved along
-    pub fn face(&self) -> f32 { 1.0 - smooth(0.12, 0.55, self.open.x) }
+    /// How much of a plain menu is seen.
+    pub fn shown(&self) -> f32 { self.open.x.clamp(0.0, 1.0) * self.out }
+    pub fn face(&self) -> f32 { if self.plain { return 0.0; } 1.0 - smooth(0.12, 0.55, self.open.x) }
     pub fn along(&self) -> Vec2 { Pos2::new(self.tail.cx, self.tail.cy) - self.from.center() }
     /// 1 while it is on its way and as clear as the button it came from, 0 when it rests as a menu
     pub fn loose(&self) -> f32 { 1.0 - smooth(0.45, 0.98, self.open.x) }
@@ -81,6 +84,13 @@ impl Goo {
         let (c, m) = (from.center(), panel.center());
         let up = m.y < c.y;
         let way = if up { -1.0 } else { 1.0 };
+        if self.plain {
+            let corner_near = egui::pos2(if c.x > m.x { panel.right() } else { panel.left() }, if up { panel.bottom() } else { panel.top() });
+            let r = Rect::from_center_size(corner_near + (m - corner_near) * mix(0.85, 1.0, t), panel.size() * mix(0.85, 1.0, t));
+            self.menu = Blob { cx: r.center().x, cy: r.center().y, hx: r.width() / 2.0, hy: r.height() / 2.0, r: corner };
+            (self.tail, self.neck) = (Blob::default(), [0.0, 0.0, 1.0]);
+            return;
+        }
         let (near1, far1) = if up { (panel.bottom(), panel.top()) } else { (panel.top(), panel.bottom()) };
         let there = if self.whole { 1.0 } else { smooth(0.0, 0.08, t) };
         let (fx, fy) = (from.width() / 2.0 * there, from.height() / 2.0 * there);

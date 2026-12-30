@@ -11,7 +11,7 @@ use egui::text_selection::LabelSelectionState;
 #[derive(Clone, Debug)]
 pub struct Palette { pub dark: bool, pub bg: Color32, pub surface: Color32, pub raised: Color32, pub line: Color32, pub fg: Color32, pub muted: Color32, pub accent: Color32, pub accent_ink: Color32, pub top: Color32, pub good: Color32, pub warn: Color32, pub bad: Color32 }
 
-fn hex(s: &str) -> Option<Color32> { let n = u32::from_str_radix(s.strip_prefix('#')?, 16).ok()?; Some(Color32::from_rgb((n >> 16) as u8, (n >> 8) as u8, n as u8)) }
+pub(crate) fn hex(s: &str) -> Option<Color32> { let n = u32::from_str_radix(s.strip_prefix('#')?, 16).ok()?; Some(Color32::from_rgb((n >> 16) as u8, (n >> 8) as u8, n as u8)) }
 /// a colour, see-through
 pub fn see(c: Color32, a: f32) -> Color32 { let [r, g, b, _] = c.to_array(); Color32::from_rgba_unmultiplied(r, g, b, (a.clamp(0.0, 1.0) * 255.0).round() as u8) }
 pub fn white(a: f32) -> Color32 { Color32::from_white_alpha((a.clamp(0.0, 1.0) * 255.0).round() as u8) }
@@ -27,29 +27,18 @@ impl Palette {
     }
 }
 
-/// The words `looks.json` uses for colours: a name of the palette or #rrggbb, `@0.5` see-through, `/surface` over another, `a|b` dark or light.
-fn word(p: &Palette, s: &str) -> Color32 {
-    let s = s.split('|').nth(if p.dark { 0 } else { 1 }).unwrap_or(s.split('|').next().unwrap_or(s));
-    let (front, behind) = s.split_once('/').map_or((s, None), |(a, b)| (a, Some(word(p, b))));
-    let (name, a) = front.split_once('@').map_or((front, 1.0), |(n, a)| (n, a.parse().unwrap_or(1.0)));
-    let c = match name { "bg" => p.bg, "surface" => p.surface, "raised" => p.raised, "line" => p.line, "fg" => p.fg, "muted" => p.muted, "accent" => p.accent, "accentInk" => p.accent_ink, "none" => return Color32::TRANSPARENT, _ => hex(name).unwrap_or(Color32::TRANSPARENT) };
-    match behind { Some(b) => blend(b, c, a), None => see(c, a) }
-}
-
-#[derive(Clone)]
-pub struct Look { pub card: f32, pub bar: f32, pub menu: f32, pub field: f32, pub title: f32, pub title_weight: f32, pub card_fill: Color32 }
+pub use crate::look::{Ex, Look, Tabs};
 
 #[derive(Clone)]
 pub struct Kit { pub p: Palette, pub l: Look }
 impl Kit {
-    pub fn new(palette: &str) -> Kit {
+    /// Liquid Glass in these colours.
+    pub fn new(palette: &str) -> Kit { Kit::of("liquid", palette) }
+    /// A look of `looks.json` in these colours, both by id.
+    pub fn of(look: &str, palette: &str) -> Kit {
         let all = Palette::all();
         let p = all.iter().find(|x| x.0 == palette).or(all.first()).expect("the kit has colours").1.clone();
-        let v: Value = serde_json::from_str(include_str!("../assets/looks.json")).expect("looks.json");
-        let l = v["looks"].as_array().and_then(|a| a.iter().find(|l| l["id"] == "liquid")).expect("Liquid Glass").clone();
-        let n = |k: &str| l[k].as_f64().unwrap_or(0.0) as f32;
-        let c = |k: &str| word(&p, l[k].as_str().unwrap_or("none"));
-        let l = Look { card: n("card"), bar: n("bar"), menu: n("menu"), field: n("field"), title: n("titleSize"), title_weight: n("titleWeight"), card_fill: c("cardFill") };
+        let (l, p) = crate::look::read(look, p);
         Kit { p, l }
     }
     /// A thin light line round glass and boxes; on light colours the same line is a shade. `a`: how strong on dark.
@@ -75,11 +64,15 @@ impl Kit {
     }
 }
 
-pub fn fonts(ctx: &Context) {
+pub fn fonts(ctx: &Context) { fonts_named(ctx, "Geist.ttf") }
+/// The letters of this look: Geist, Albert Sans, or Roboto where the phone takes its own.
+pub fn fonts_of(ctx: &Context, l: &Look) { fonts_named(ctx, &l.font) }
+fn fonts_named(ctx: &Context, font: &str) {
     let mut f = egui::FontDefinitions::default();
-    f.font_data.insert("geist".into(), egui::FontData::from_static(include_bytes!("../assets/Geist.ttf")).into());
-    // egui's own fonts stay behind it, for letters Geist does not have
-    for fam in [FontFamily::Proportional, FontFamily::Monospace] { f.families.entry(fam).or_default().insert(0, "geist".into()); }
+    let data: &'static [u8] = match font { "Geist.ttf" => include_bytes!("../assets/Geist.ttf"), "AlbertSans.ttf" => include_bytes!("../assets/AlbertSans.ttf"), _ => include_bytes!("../assets/Roboto.ttf") };
+    f.font_data.insert("look".into(), egui::FontData::from_static(data).into());
+    // egui's own fonts stay behind it, for letters it does not have
+    for fam in [FontFamily::Proportional, FontFamily::Monospace] { f.families.entry(fam).or_default().insert(0, "look".into()); }
     ctx.set_fonts(f);
 }
 
@@ -212,6 +205,7 @@ fn sheen(p: &Painter, r: Rect, round: f32, dark: bool) {
 }
 pub fn card(p: &Painter, k: &Kit, r: Rect, round: f32) {
     fill(p, r, round, k.l.card_fill);
+    if !k.l.glass { outlined(p, r, round, k.l.card_line); return; }
     sheen(p, r, round, k.p.dark);
     let (top, low) = if k.p.dark { (0.22, 0.04) } else { (0.9, 0.3) };
     rim(p, r, round, 1.0, |t| white(top + (low - top) * t));
@@ -275,6 +269,7 @@ fn lean(ui: &Ui, q: &Response, r: Rect) -> (f32, Rect) {
 }
 /// The kit's `glassy`: a control inside a page or a bar. Clear glass that bends the light behind the page; a main one is coloured. Answers where it is under a press.
 fn glassy(ui: &Ui, k: &Kit, q: &Response, r: Rect, round: f32, strong: bool) -> Rect {
+    if !k.l.glass { return flat(ui, k, q, r, round, strong); }
     let p = ui.painter();
     let (g, r) = lean(ui, q, r);
     crate::glass::control(p, r, round, strong.then_some(k.p.accent), g);
@@ -288,14 +283,38 @@ fn glassy(ui: &Ui, k: &Kit, q: &Response, r: Rect, round: f32, strong: bool) -> 
     }
     r
 }
+/// A line round a shape, where the look has one.
+pub fn outlined(p: &Painter, r: Rect, round: f32, line: Option<Color32>) { if let Some(c) = line { rim(p, r, round.min(r.size().min_elem() / 2.0), 1.0, |_| c); } }
+/// How round a control of this height is.
+pub fn corner(k: &Kit, high: f32) -> f32 { if k.l.glass { high / 2.0 } else { k.l.control.min(high / 2.0) } }
+/// `glassy` in a look without glass: the style's own fill and line, and a press that is light in the accent. Expressive's shape turns squarer under the press.
+fn flat(ui: &Ui, k: &Kit, q: &Response, r: Rect, round: f32, strong: bool) -> Rect {
+    let p = ui.painter();
+    let r = Rect::from_center_size(r.center(), r.size() * squeeze(ui, q, 0.96));
+    let mut round = round.min(k.l.control).min(r.size().min_elem() / 2.0);
+    if k.l.expressive() { round = spring(ui.ctx(), q.id.with("shape"), if q.is_pointer_button_down_on() { r.height() * 0.2 } else { round }, (0.6, 800.0)).x.max(0.0); }
+    fill(p, r, round, if strong { k.l.strong } else { k.l.tonal });
+    outlined(p, r, round, if strong { k.l.strong_line } else { k.l.tonal_line });
+    let h = ease(ui.ctx(), q.id.with("hover"), q.hovered(), 0.10, 0.18);
+    if h > 0.0 { fill(p, r, round, k.over(0.07 * h)); }
+    let (at, g) = lit(ui, q);
+    if g > 0.0 {
+        let c = if strong { k.l.strong_ink } else { k.p.accent };
+        if k.l.id == "groove" || k.l.id == "wired" { fill(p, r, round, see(c, 0.17 * g)); }
+        else { let wide = r.size().max_elem() * (0.35 + 0.65 * g); shade(p, r, round, |q| see(c, 0.28 * g * (1.0 - (q - at).length() / wide).max(0.0))); }
+    }
+    r
+}
+/// The ink of words on a button.
+fn words_on(k: &Kit, strong: bool) -> Color32 { if strong { k.l.strong_ink } else { k.l.tonal_ink } }
 /// A round key with an icon. `bare`: no glass of its own.
 pub fn key(ui: &Ui, k: &Kit, middle: Pos2, size: f32, icon: &str, label: &str, on: bool, bare: bool) -> Response {
     let r = Rect::from_center_size(middle, Vec2::splat(size));
     let q = press(ui, r, ui.scope_id().with(("key", label)), label);
     let r = if bare { let r = Rect::from_center_size(middle, Vec2::splat(size * squeeze(ui, &q, 0.88))); glow(ui, k, &q, r, r.width() / 2.0); r } else { glassy(ui, k, &q, r, size, on) };
-    let ink = if on && !bare { k.p.accent_ink } else if on { k.p.accent } else if bare && !q.hovered() { blend(k.p.muted, k.p.fg, 0.35) } else { k.p.fg };
+    let ink = if on && !bare { k.l.strong_ink } else if on { k.p.accent } else if bare && !q.hovered() { blend(k.p.muted, k.p.fg, 0.35) } else { k.p.fg };
     icons::draw(ui.painter(), icon, Rect::from_center_size(r.center(), Vec2::splat(r.height() * 0.46)), ink);
-    ring(ui, k, &q, r, size / 2.0);
+    ring(ui, k, &q, r, corner(k, size));
     q
 }
 /// A button with words. `at`: its left end. Returns its right end too.
@@ -304,7 +323,7 @@ pub fn button(ui: &Ui, k: &Kit, at: Pos2, label: &str, icon: Option<&str>, stron
 pub fn button_wide(ui: &Ui, k: &Kit, label: &str) -> f32 { 40.0 + ui.painter().layout_job(job(label, 14.0, 600.0, k.p.fg, 400.0)).size().x }
 /// A button that is called something else where it is only heard.
 pub fn said(ui: &Ui, k: &Kit, at: Pos2, label: &str, name: &str, icon: Option<&str>, strong: bool) -> (Response, f32) {
-    let ink = if strong { k.p.accent_ink } else { k.p.fg };
+    let ink = words_on(k, strong);
     let g = ui.painter().layout_job(job(label, 14.0, 600.0, ink, 400.0));
     let left = 20.0 + if icon.is_some() { 24.0 } else { 0.0 };
     let wide = left + g.size().x + 20.0;
@@ -314,40 +333,49 @@ pub fn said(ui: &Ui, k: &Kit, at: Pos2, label: &str, name: &str, icon: Option<&s
     let s = r.width() / wide;
     if let Some(i) = icon { icons::draw(ui.painter(), i, Rect::from_center_size(pos2(r.left() + 28.0 * s, r.center().y), Vec2::splat(17.0 * s)), ink); }
     ui.painter().galley(pos2(r.left() + left * s, r.center().y - g.size().y / 2.0), g, ink);
-    ring(ui, k, &q, r, 22.0);
+    ring(ui, k, &q, r, corner(k, 44.0));
     (q, at.x + wide)
 }
 
 /// A button that fills `r`: words and an icon in its middle. `strong`: the one thing to do; `bad`: it cannot be undone. Off, it is faint and hears nothing.
 #[allow(clippy::too_many_arguments)]
 pub fn button_in(ui: &Ui, k: &Kit, r: Rect, id: Id, label: &str, icon: Option<&str>, strong: bool, bad: bool, enabled: bool) -> Response {
-    let ink = if bad { k.p.bad } else if strong { k.p.accent_ink } else { k.p.fg };
+    let ink = if bad { k.p.bad } else { words_on(k, strong) };
     let g = ui.painter().layout_job(job(label, 14.0, 600.0, ink, (r.width() - if icon.is_some() { 48.0 } else { 24.0 }).max(8.0)));
     let q = named(ui, r, id, label, None, if enabled { Sense::click() } else { Sense::hover() });
     let mut p = ui.painter().clone();
     if !enabled { p.multiply_opacity(0.4); }
-    let r = if enabled { glassy(ui, k, &q, r, 100.0, strong && !bad) } else { crate::glass::control(&p, r, 100.0, None, 0.0); r };
+    let r = if enabled { glassy(ui, k, &q, r, 100.0, strong && !bad) } else if k.l.glass { crate::glass::control(&p, r, 100.0, None, 0.0); r } else { let round = corner(k, r.height()); fill(&p, r, round, k.l.tonal); outlined(&p, r, round, k.l.tonal_line); r };
     let s = r.height() / q.rect.height();
     let wide = g.size().x + if icon.is_some() { 24.0 } else { 0.0 };
     let mut x = r.center().x - wide * s / 2.0;
     if let Some(i) = icon { icons::draw(&p, i, Rect::from_center_size(pos2(x + 8.0 * s, r.center().y), Vec2::splat(17.0 * s)), ink); x += 24.0 * s; }
     p.galley(pos2(x, r.center().y - g.size().y / 2.0), g, ink);
-    ring(ui, k, &q, r, r.height() / 2.0);
+    ring(ui, k, &q, r, corner(k, r.height()));
     q
 }
 /// How wide a chip with these words is.
 pub fn chip_wide(p: &Painter, k: &Kit, label: &str, icon: bool) -> f32 { 26.0 + if icon { 22.0 } else { 0.0 } + p.layout_job(job(label, 14.0, 500.0, k.p.fg, 600.0)).size().x }
 /// A choice that can be on, filling `r`.
 pub fn chip(ui: &Ui, k: &Kit, r: Rect, id: Id, label: &str, icon: Option<&str>, on: bool) -> Response {
-    let ink = if on { k.p.accent_ink } else { k.p.fg };
+    let ink = words_on(k, on);
     let g = ui.painter().layout_job(job(label, 14.0, 500.0, ink, (r.width() - 16.0).max(8.0)));
     let q = named(ui, r, id, label, Some(on), Sense::click());
-    let r = glassy(ui, k, &q, r, 100.0, on);
+    let mut round = 100.0;
+    let r = if k.l.glass { glassy(ui, k, &q, r, round, on) } else {
+        // Expressive's chips turn from a soft square into a rounder one as they come on
+        round = if k.l.expressive() { spring(ui.ctx(), id.with("round"), if q.is_pointer_button_down_on() { 6.0 } else if on { 20.0 } else { 12.0 }, (0.6, 800.0)).x } else { k.l.control.min(20.0) };
+        let r = Rect::from_center_size(r.center(), r.size() * squeeze(ui, &q, 0.96));
+        fill(ui.painter(), r, round, if on { k.l.strong } else if k.l.expressive() { k.l.inset } else { k.l.tonal });
+        outlined(ui.painter(), r, round, if on { k.l.strong_line } else { k.l.tonal_line });
+        glow(ui, k, &q, r, round);
+        r
+    };
     let wide = g.size().x + if icon.is_some() { 22.0 } else { 0.0 };
     let mut x = r.center().x - wide / 2.0;
     if let Some(i) = icon { icons::draw(ui.painter(), i, Rect::from_center_size(pos2(x + 8.0, r.center().y), Vec2::splat(16.0)), ink); x += 22.0; }
     ui.painter().galley(pos2(x, r.center().y - g.size().y / 2.0), g, ink);
-    ring(ui, k, &q, r, r.height() / 2.0);
+    ring(ui, k, &q, r, round.min(r.height() / 2.0));
     q
 }
 /// The kit's liquid switch (LiquidToggle.kt): 64 by 28, a knob that turns into a lens while it is held. `r.min` is its left upper corner. Answers when it was turned.
@@ -359,6 +387,20 @@ pub fn toggle(ui: &Ui, k: &Kit, glass: &mut Glass, at: Pos2, id: Id, on: bool, l
     let mut turned = q.clicked();
     if q.drag_stopped() && let Some(p) = q.interact_pointer_pos() { turned = (p.x > r.center().x) != on; }
     let ctx = ui.ctx();
+    if !k.l.glass {
+        // Material's switch, as the other looks have it on the phone: a track with an edge, a thumb that grows as it comes on
+        let at = spring(ctx, id.with("at"), (on != turned) as u8 as f32, (0.8, 700.0)).x.clamp(0.0, 1.0);
+        let track = Rect::from_min_max(pos2(r.right() - 52.0, r.center().y - 15.0), pos2(r.right(), r.center().y + 15.0));
+        let p = ui.painter();
+        fill(p, track, 15.0, blend(k.p.raised, k.p.accent, at));
+        if at < 0.5 { rim(p, track, 15.0, 2.0, |_| see(k.p.muted, 0.6)); }
+        let size = if held { 26.0 } else { 16.0 + 8.0 * at };
+        let knob = pos2(track.left() + 15.0 + 22.0 * at, track.center().y);
+        p.circle_filled(knob, size / 2.0, blend(k.p.muted, k.p.accent_ink, at));
+        if k.l.expressive() && at > 0.5 { icons::draw(p, icons::CHECK, Rect::from_center_size(knob, Vec2::splat(14.0)), k.p.accent); }
+        ring(ui, k, &q, track, 15.0);
+        return turned;
+    }
     let to = match q.interact_pointer_pos().filter(|_| q.dragged()) { Some(p) => ((p.x - r.left() - 22.0) / 20.0).clamp(0.0, 1.0), None => (on != turned) as u8 as f32 };
     let at = spring(ctx, id.with("at"), to, (1.0, 1000.0)).x.clamp(0.0, 1.0);
     let press = spring(ctx, id.with("press"), if held { 1.0 } else { 0.0 }, (1.0, 1000.0)).x.clamp(0.0, 1.0);
@@ -394,13 +436,15 @@ pub struct Full { pub veil: f32, pub patches: [Patch; 6], pub lines: Vec<Verse>,
 #[derive(Clone, Copy, Debug)]
 pub struct Drop { pub rect: Rect, pub press: f32 }
 /// What the painter of the glass has to know about this picture.
-pub struct Glass { pub panes: Vec<Pane>, pub drop: Option<Drop>, pub goo: Option<GooShape>, pub lens: Option<Lens>, pub full: Option<Full>, /** how much of what is added now is seen */ pub dim: f32 }
-impl Default for Glass { fn default() -> Glass { Glass { panes: Vec::new(), drop: None, goo: None, lens: None, full: None, dim: 1.0 } } }
+pub struct Glass { pub panes: Vec<Pane>, pub drop: Option<Drop>, pub goo: Option<GooShape>, pub lens: Option<Lens>, pub full: Option<Full>, /** how much of what is added now is seen */ pub dim: f32, /** a look without glass: the page is one colour, without the lights */ pub plain: bool }
+impl Default for Glass { fn default() -> Glass { Glass { panes: Vec::new(), drop: None, goo: None, lens: None, full: None, dim: 1.0, plain: false } } }
 #[derive(Clone, Copy, Debug)]
 pub struct GooShape { pub body: crate::goo::Blob, pub menu: crate::goo::Blob, pub neck: [f32; 3], pub fill: Color32, /** the lens of its edge */ pub bend: [f32; 2], /** 1 on its way, 0 at rest */ pub loose: f32 }
 impl Glass {
-    pub fn bar(&mut self, k: &Kit, rect: Rect, round: f32) { self.panes.push(Pane { rect, round, fill: see(k.p.surface, 0.40), alpha: self.dim, thick: false, bend: [24.0, 32.0], rim: 1.0, lit: [0.0; 2] }); }
-    pub fn sheet(&mut self, k: &Kit, rect: Rect, round: f32, alpha: f32) { self.panes.push(Pane { rect, round, fill: see(k.p.surface, if k.p.dark { 0.40 } else { 0.60 }), alpha: alpha * self.dim, thick: true, bend: [24.0, 48.0], rim: 1.0, lit: [0.0; 2] }); }
+    pub fn bar(&mut self, k: &Kit, rect: Rect, round: f32) { if !k.l.glass { return self.slab(rect, round.min(k.l.bar), k.l.bar_fill, self.dim); } self.panes.push(Pane { rect, round, fill: see(k.p.surface, 0.40), alpha: self.dim, thick: false, bend: [24.0, 32.0], rim: 1.0, lit: [0.0; 2] }); }
+    /// A pane of one colour, for the looks without glass.
+    pub fn slab(&mut self, rect: Rect, round: f32, fill: Color32, alpha: f32) { self.panes.push(Pane { rect, round, fill, alpha, thick: false, bend: [0.0; 2], rim: 0.0, lit: [0.0; 2] }); }
+    pub fn sheet(&mut self, k: &Kit, rect: Rect, round: f32, alpha: f32) { if !k.l.glass { return self.slab(rect, if k.l.expressive() { 32.0 } else { k.l.bar }, k.l.menu_fill, alpha * self.dim); } self.panes.push(Pane { rect, round, fill: see(k.p.surface, if k.p.dark { 0.40 } else { 0.60 }), alpha: alpha * self.dim, thick: true, bend: [24.0, 48.0], rim: 1.0, lit: [0.0; 2] }); }
 }
 
 /// what moved: the value now, and whether it was let go
@@ -459,6 +503,19 @@ pub fn slider(ui: &Ui, k: &Kit, glass: &mut Glass, r: Rect, id: Id, value: f32, 
     let (sx, sy) = (sx / (1.0 - (speed * 0.75).clamp(-0.2, 0.2)), sy * (1.0 - (speed * 0.25).clamp(-0.2, 0.2)));
     let p = ui.painter();
     let x = at.x.clamp(0.0, 1.0);
+    if !k.l.glass {
+        // a track in two pieces and an upright handle between them
+        let high = 24.0;
+        let along = (x * long).clamp(2.0, (long - 2.0).max(2.0));
+        let part = |a: f32, b: f32, c: Color32| if b > a { let r = if upright { Rect::from_min_max(pos2(r.center().x - 4.0, r.bottom() - b), pos2(r.center().x + 4.0, r.bottom() - a)) } else { Rect::from_min_max(pos2(r.left() + a, r.center().y - 4.0), pos2(r.left() + b, r.center().y + 4.0)) }; fill(p, r, k.l.control.min(4.0), c); };
+        part(0.0, along - 6.0, k.p.accent);
+        part(along + 6.0, long, see(k.p.accent, 0.28));
+        let thick = if held { 2.0 } else { 4.0 };
+        let t = if upright { Rect::from_center_size(pos2(r.center().x, r.bottom() - along), vec2(high, thick)) } else { Rect::from_center_size(pos2(r.left() + along, r.center().y), vec2(thick, high)) };
+        fill(p, t, k.l.control.min(2.0), k.p.accent);
+        ring(ui, k, &q, t, 2.0);
+        return out;
+    }
     let track = |a: f32, b: f32| if upright { Rect::from_min_max(pos2(r.center().x - 3.0, r.bottom() - b * long), pos2(r.center().x + 3.0, r.bottom() - a * long)) } else { Rect::from_min_max(pos2(r.left() + a * long, r.center().y - 3.0), pos2(r.left() + b * long, r.center().y + 3.0)) };
     fill(p, track(0.0, 1.0), 3.0, see(Color32::from_rgb(0x78, 0x78, 0x80), 0.36));
     fill(p, track(0.0, x), 3.0, k.p.accent);
@@ -479,8 +536,9 @@ pub fn slider(ui: &Ui, k: &Kit, glass: &mut Glass, r: Rect, id: Id, value: f32, 
 pub fn field(ui: &mut Ui, k: &Kit, r: Rect, id: Id, value: &mut String, hint: &str, bare: bool) -> Response {
     let focus = ui.memory(|m| m.has_focus(id));
     if !bare {
-        fill(ui.painter(), r, k.l.field, see(k.p.raised, 0.5));
-        rim(ui.painter(), r, k.l.field, if focus { 2.0 } else { 1.0 }, |_| if focus { k.p.accent } else { k.edge(0.16) });
+        fill(ui.painter(), r, k.l.field, k.l.inset);
+        let edge = if k.l.glass || k.l.expressive() { Some(k.edge(0.16)) } else { k.l.tonal_line };
+        if let Some(edge) = if focus { Some(k.p.accent) } else { edge } { rim(ui.painter(), r, k.l.field, if focus { 2.0 } else { 1.0 }, |_| edge); }
     }
     let inner = if bare { r } else { r.shrink2(vec2(14.0, 0.0)) };
     let q = ui.put(inner, egui::TextEdit::singleline(value).id(id).hint_text(egui::RichText::new(hint).color(k.p.muted)).font(FontId::proportional(15.0)).frame(egui::Frame::NONE).align(egui::Align2::LEFT_CENTER).desired_width(inner.width()).margin(egui::Margin::ZERO));
