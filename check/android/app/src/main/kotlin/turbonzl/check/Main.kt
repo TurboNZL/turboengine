@@ -49,7 +49,7 @@ class Main : ComponentActivity() {
             { _, m -> Box(m.background(Brush.linearGradient(listOf(Color(0xFF3B6E8F), Color(0xFFD98E5F))))) })
         val host = Host(kitchen, { act, _, _ -> act.opt("act"); act.opt("of") }, {}, {}, { said = null }, { null }) { Box(Modifier.size(it).background(Color(0xFF8F7BFF), CircleShape)) }
         setContent {
-            key(style, turn) { Box { Frame(shown, said, host); toolbar?.let { fb -> KitTheme(style, "purple-dark", false, palettes) { FeedbackToolbar(fb, "Home", "", "") } } } }
+            key(style, turn) { Box { Frame(shown, said, host); toolbar?.let { fb -> KitTheme(style, palette, false, palettes) { FeedbackToolbar(fb, "Home", "", "") } } } }
             LaunchedEffect(Unit) {
                 suspend fun frames(n: Int) = repeat(n) { withFrameNanos { } }
                 if (pictures) for (look in LOOKS) {
