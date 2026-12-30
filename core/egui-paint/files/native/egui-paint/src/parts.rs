@@ -17,7 +17,7 @@ fn kind(p: &Part) -> String { serde_json::to_value(p).ok().and_then(|v| v["part"
 fn steady(all: &[Part]) -> Vec<String> {
     let mut seen = HashMap::new();
     all.iter().map(|p| {
-        let own = match p { Part::Line(l) => l.id.clone(), Part::Tile(t) => t.id.clone(), Part::Field { field, .. } => field.id.clone(), _ => String::new() };
+        let own = match p { Part::Line(l) => l.id.clone(), Part::Tile(t) => t.id.clone(), Part::Remark(m) => m.id.clone(), Part::Field { field, .. } => field.id.clone(), _ => String::new() };
         let what = match p { Part::Switch { act, .. } | Part::Choices { act, .. } | Part::Pick { act, .. } | Part::Swatches { act, .. } | Part::Slider { act, .. } => format!("{} {}", act.act, act.of), _ => String::new() };
         let name = format!("{} {}", kind(p), if own.is_empty() { what } else { own });
         let n = seen.entry(name.clone()).or_insert(0);

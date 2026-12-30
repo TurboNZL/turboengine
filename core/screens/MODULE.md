@@ -7,14 +7,14 @@ Pages described once, in Rust, for every platform to paint. Merged from TurboPan
 | Check | |
 |---|---|
 | 1. a kind is missing | yes: enums without an else |
-| 2. a field is ignored | in Compose: yes, by what the painter reads (`check/`). Whether what it reads is drawn: by eye, `without` is there for a comparison of pictures |
-| 3. a painter has words of its own | yes, `screens-gate.mjs` |
+| 2. a field is ignored | yes, in Compose and egui, by what each painter reads (`check/android`, `check/painters.mjs`). Whether what it reads is drawn: by eye, `without` is there for a comparison of pictures |
+| 3. a painter has words of its own | yes: an app's painters by `screens-gate.mjs`, the engine's two by `check/painters.mjs` |
 | 4. an app draws by itself | not yet |
 | 5. a copy was edited | yes, `screens-gate.mjs` |
 | 6. to 9. the painters say the same, every style, movement, speed | not yet, with the shared painters |
 | 10. a feature is forgotten | yes: `Layout::faults`, `unnamed`, `unseen`, `feature_faults`, in the app's tests |
 
-The shared painter for Compose is in `compose-kit` (`turbonzl.kit.paint`). egui comes next, then the browser.
+The two shared painters: Compose for the Android phone (`compose-kit`, `turbonzl.kit.paint`), egui for desktop and browser (`egui-paint`).
 
 The module tests itself on every push that touches it (`.github/workflows/screens.yml`). **In an app, `cargo test --workspace` and the gate go into the build that makes the releases, before anything is published,** so that a fault stops the release. An app that takes engine updates by itself (`engine-sync`) also needs `cargo test --locked --workspace` in its `syncCheck` (`.turboengine.json`), or a new version of this crate reaches its main branch without its core ever being built.
 

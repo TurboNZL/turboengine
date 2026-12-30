@@ -211,3 +211,18 @@ fn page(parts: Vec<Part>) -> Window {
     d.run(10);
     assert_eq!(d.took(), [("pair".into(), json!("1234"))]);
 }
+
+/// What a layout puts at the side stands beside the rest on a wide window, and in its turn on a narrow one.
+#[test] fn the_side_column_is_a_wide_windows() {
+    let mut window = page(vec![]);
+    let mut side = section("side", "", Set::Card, vec![button("Aside", act("a")).part()]);
+    side.area = Area::Side;
+    window.screen.sections = vec![side, section("main", "", Set::Card, vec![button("Chief", act("b")).part()])];
+    for (wide, beside) in [(1200.0, true), (500.0, false)] {
+        let mut d = Desk::new(window.clone(), vec2(wide, 700.0));
+        d.run(10);
+        let at = |name: &str| d.nodes.iter().find(|n| n.0 == name).map(|n| n.1).expect("a button");
+        let (a, c) = (at("Aside"), at("Chief"));
+        if beside { assert!(a.left() > c.right() && (a.top() - c.top()).abs() < 2.0, "{a:?} {c:?}"); } else { assert!(a.bottom() < c.top(), "{a:?} {c:?}"); }
+    }
+}

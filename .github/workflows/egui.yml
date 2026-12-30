@@ -2,7 +2,7 @@
 name: egui kit and painter
 on:
   push:
-    paths: ['core/egui-kit/**', 'core/egui-paint/**', 'core/screens/**', 'core/compose-kit/**', '.github/workflows/egui.yml']
+    paths: ['core/egui-kit/**', 'core/egui-paint/**', 'core/screens/**', 'core/compose-kit/**', 'check/painters.mjs', '.github/workflows/egui.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -43,5 +43,8 @@ jobs:
         run: diff <(node -p "require('./module.json').files.sort().join('\n')") <(cd files && git ls-files -s | grep -v '^120000' | cut -f2 | LC_ALL=C sort)
       - name: Every example drawn, and what is pressed sends what it should
         run: cargo test --locked --release
+      - name: Parity (no painter has words of its own, and egui ignores no field of a screen)
+        working-directory: .
+        run: node check/painters.mjs
       - name: The try page for a browser
         run: rustup target add wasm32-unknown-unknown && cargo build --locked --release --target wasm32-unknown-unknown --example try

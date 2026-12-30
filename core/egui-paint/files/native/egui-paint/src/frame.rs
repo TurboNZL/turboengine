@@ -4,7 +4,7 @@ use crate::{Painter, icons};
 use egui::{Align2, Id, Order, Rect, Sense, Ui, UiBuilder, Vec2, pos2, vec2};
 use serde_json::{Value, json};
 use turbo_egui::{dock, icons as ic, kit::{self, Glass, see, white}};
-use turbo_screens::{Ask, Part, Screen, Window};
+use turbo_screens::{Area, Ask, Part, Screen, Section, Window};
 
 const EDGE: f32 = 12.0;
 /// a page is no wider than this, two cards beside each other from the second
@@ -164,19 +164,37 @@ impl Painter {
             y += 48.0;
         }
         if !s.top.is_empty() { y += 4.0; y += self.parts(ui, glass, Id::unique("painter top"), &s.top, Rect::from_min_size(pos2(r.left(), y), vec2(r.width(), 0.0)), 10.0) + 6.0; }
-        // cards stand two beside each other where there is room
+        // on a wide window, what the layout put at the side stands in a column of its own
+        let at_side = |x: &&Section| x.area == Area::Side;
+        if two && s.sections.iter().any(|x| at_side(&x)) && !s.sections.iter().all(|x| at_side(&x)) {
+            let side = (r.width() * 0.34).min(360.0);
+            let main = r.width() - side - 10.0;
+            let (mut left, mut right) = (y, y);
+            for (i, x) in s.sections.iter().enumerate() {
+                let (from, w, y) = if at_side(&x) { (r.left() + main + 10.0, side, &mut right) } else { (r.left(), main, &mut left) };
+                *y += self.stand(ui, glass, s, i, x, Rect::from_min_size(pos2(from, *y), vec2(w, 0.0)), look);
+            }
+            return left.max(right);
+        }
+        // else cards stand two beside each other where there is room
         let (mut beside, mut tallest) = (false, 0.0f32);
         for (i, x) in s.sections.iter().enumerate() {
-            let id = Id::unique(("section", if x.id.is_empty() { i.to_string() } else { x.id.clone() }, s.places.as_ref().map(|p| p.at.clone())));
             let half = two && !x.wide && x.set == turbo_screens::Set::Card;
             if !half && beside { y += tallest; (beside, tallest) = (false, 0.0); }
             let w = if half { (r.width() - 10.0) / 2.0 } else { r.width() };
             let at = Rect::from_min_size(pos2(r.left() + if half && beside { w + 10.0 } else { 0.0 }, y), vec2(w, 0.0));
-            let high = self.section(ui, glass, id, x, at);
-            if look == Some(x.id.as_str()) && !x.id.is_empty() { ui.scroll_to_rect(Rect::from_min_size(at.min, vec2(w, high)), Some(egui::Align::Center)); }
+            let high = self.stand(ui, glass, s, i, x, at, look);
             if half { tallest = tallest.max(high); if beside { y += tallest; tallest = 0.0; } beside = !beside; } else { y += high; }
         }
         y + tallest
+    }
+
+    /// The page's section number `i` at its place, in sight if the description asks to look at it. Answers how high it is.
+    fn stand(&mut self, ui: &mut Ui, glass: &mut Glass, s: &Screen, i: usize, x: &Section, at: Rect, look: Option<&str>) -> f32 {
+        let id = Id::unique(("section", if x.id.is_empty() { i.to_string() } else { x.id.clone() }, s.places.as_ref().map(|p| p.at.clone())));
+        let high = self.section(ui, glass, id, x, at);
+        if look == Some(x.id.as_str()) && !x.id.is_empty() { ui.scroll_to_rect(Rect::from_min_size(at.min, vec2(at.width(), high)), Some(egui::Align::Center)); }
+        high
     }
 
     fn foot(&mut self, ui: &mut Ui, parts: &[Part], r: Rect) {
