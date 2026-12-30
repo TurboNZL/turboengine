@@ -44,3 +44,4 @@ The module tests itself on every push that touches it (`.github/workflows/screen
 - 2026-12-30: a picture has a shape (`Picture::shape`: usual, square, wide, tall), and a grid of the narrow ones fits more across; a row can be the one playing or paused (`Line::playing`) and carry a rating (`Line::rating`). Both painters draw them. A full `Picture {..}` written out by hand needs `shape`; `..Picture::default()` does not.
 - 2026-12-30: `Part::Header` tops a page about one thing. `Line::menu_act` and `Tile::menu_act` ask for a menu instead of carrying it: keep the menu on that row in the descriptions that follow, until another is asked for.
 - 2026-12-30: `Tile::rating`, as a row's, under the tile's words.
+- 2026-12-30: **breaking:** `Window::tabs` is `Tabs`, built only by `Tabs::new(places, settings_icon, &words)` (or `Tabs::none()`): Settings is in every app's dock (owner). An app's core answers the `tab` action with the value `settings`.

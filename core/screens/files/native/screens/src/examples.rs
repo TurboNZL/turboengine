@@ -91,7 +91,7 @@ fn others() -> Vec<Section> {
 }
 
 fn window(screen: Screen) -> Window {
-    Window { key: "example".into(), depth: 1, tab: "one".into(), tabs: vec![Tab { id: "one".into(), label: "One".into(), icon: Icon::Check, count: "3".into() }, Tab { id: "two".into(), label: "Two".into(), icon: Icon::Plus, count: String::new() }], screen, running: vec![Line { id: "timer".into(), title: "Pasta".into(), value: "4:10".into(), keys: vec![key(Icon::Trash2, "Stop", act_())], ..Line::default() }], again: Some(1000.0) }
+    Window { key: "example".into(), depth: 1, tab: "one".into(), tabs: Tabs::new(vec![Tab { id: "one".into(), label: "One".into(), icon: Icon::Check, count: "3".into() }, Tab { id: "two".into(), label: "Two".into(), icon: Icon::Plus, count: String::new() }], Icon::Check, &Words::of("Example")), screen, running: vec![Line { id: "timer".into(), title: "Pasta".into(), value: "4:10".into(), keys: vec![key(Icon::Trash2, "Stop", act_())], ..Line::default() }], again: Some(1000.0) }
 }
 /// Everything a page can have at once, but the first screen, which stands instead of the rest.
 fn page(sections: Vec<Section>) -> Screen {

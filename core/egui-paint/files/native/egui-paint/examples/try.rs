@@ -107,7 +107,7 @@ impl Demo {
             None => screen,
         };
         let tab = |id: &str, label: &str, icon| Tab { id: id.into(), label: label.into(), icon, count: String::new() };
-        Window { key: if self.pairing.is_some() { "pairing".into() } else { self.tab.clone() }, depth: 0, tab: self.tab.clone(), tabs: vec![tab("home", "Home", Icon::House), tab("lists", "Library", Icon::Library), tab("more", "More", Icon::Info), tab("settings", "Settings", Icon::Settings)], screen, running: Vec::new(), again: None }
+        Window { key: if self.pairing.is_some() { "pairing".into() } else { self.tab.clone() }, depth: 0, tab: self.tab.clone(), tabs: Tabs::new(vec![tab("home", "Home", Icon::House), tab("lists", "Library", Icon::Library), tab("more", "More", Icon::Info)], Icon::Settings, &Words::of("Music")), screen, running: Vec::new(), again: None }
     }
 
     fn albums(&self, n: usize) -> Vec<Tile> {

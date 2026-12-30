@@ -17,6 +17,7 @@ const FINE = {
   'Key.name': 'never sent to a painter: a layout knows the key by it',
   'Section.name': 'never sent to a painter: a layout knows the section by it',
   'Join.app': 'the core sends the sentences whole (Words, line, how)',
+  'Tabs.all': 'read through the list it dereferences to',
   'Window.depth': 'the direction a page slides in from; egui does not slide pages yet (egui-paint/MODULE.md)',
 };
 const PAINTERS = ['core/egui-kit/files/native/egui-kit/src', 'core/egui-paint/files/native/egui-paint/src', 'core/compose-kit/files/apps/android/kit/src/main/kotlin/turbonzl/kit/paint'];

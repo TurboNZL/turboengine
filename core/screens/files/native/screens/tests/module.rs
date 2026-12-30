@@ -75,3 +75,12 @@ fn names_for_other_languages() {
     let w = serde_json::to_value(Words::of("TurboKeep")).unwrap(); assert_eq!(w["welcome"], "Welcome to TurboKeep"); assert!(!w.to_string().contains("{app}"));
     for n in Words::NAMES { assert!(w[n].as_str().is_some_and(|s| !s.is_empty()), "{n}"); }
 }
+
+#[test] fn the_settings_are_in_every_dock() {
+    let w = Words::of("App");
+    let tab = |id: &str| Tab { id: id.into(), label: id.into(), icon: Icon::Check, count: String::new() };
+    let ids = |t: Tabs| t.iter().map(|t| t.id.clone()).collect::<Vec<_>>();
+    assert_eq!(ids(Tabs::new(vec![tab("home")], Icon::Plus, &w)), ["home", "settings"]);
+    assert_eq!(ids(Tabs::new(vec![tab("settings"), tab("home")], Icon::Plus, &w)), ["settings", "home"]);
+    assert!(Tabs::none().is_empty());
+}

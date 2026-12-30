@@ -38,7 +38,7 @@ impl Desk {
 }
 
 fn page(parts: Vec<Part>) -> Window {
-    Window { key: "t".into(), depth: 0, tab: "one".into(), tabs: vec![Tab { id: "one".into(), label: "One".into(), icon: Icon::Check, count: String::new() }, Tab { id: "two".into(), label: "Two".into(), icon: Icon::Plus, count: String::new() }],
+    Window { key: "t".into(), depth: 0, tab: "one".into(), tabs: Tabs::new(vec![Tab { id: "one".into(), label: "One".into(), icon: Icon::Check, count: String::new() }, Tab { id: "two".into(), label: "Two".into(), icon: Icon::Plus, count: String::new() }], Icon::Settings, &Words::of("Test")),
         screen: Screen { title: "Page".into(), sections: vec![card("c", "Card", parts)], ..Screen::default() }, running: Vec::new(), again: None }
 }
 

@@ -25,7 +25,7 @@ pub struct Window {
     pub key: String,
     pub depth: usize,
     pub tab: String,
-    pub tabs: Vec<Tab>,
+    pub tabs: Tabs,
     pub screen: Screen,
     /// What runs on every page: floats over the dock.
     pub running: Vec<Line>,
@@ -35,6 +35,22 @@ pub struct Window {
 /// A place in the dock. `count`: nothing when there is none.
 #[derive(Clone, Debug, Serialize)]
 pub struct Tab { pub id: String, pub label: String, pub icon: Icon, #[serde(skip_serializing_if = "String::is_empty")] pub count: String }
+
+/// What the dock holds. Every app's dock has the settings in it (owner, 2026-12-30): there is no other way to fill one, so no app can differ. The first screen and
+/// whatever stands without a dock use `Tabs::none()`.
+#[derive(Clone, Debug, Default, Serialize)]
+#[serde(transparent)]
+pub struct Tabs { all: Vec<Tab> }
+impl Tabs {
+    /// `places`, and the settings after them (`id` "settings", the kit's word) with the app's icon for them. Where the places already have "settings", because a
+    /// person may set their order, it stays where it is.
+    pub fn new(mut places: Vec<Tab>, settings: Icon, words: &Words) -> Tabs {
+        if !places.iter().any(|t| t.id == "settings") { places.push(Tab { id: "settings".into(), label: words.settings.clone(), icon: settings, count: String::new() }); }
+        Tabs { all: places }
+    }
+    pub fn none() -> Tabs { Tabs::default() }
+}
+impl std::ops::Deref for Tabs { type Target = [Tab]; fn deref(&self) -> &[Tab] { &self.all } }
 
 /// A short message that goes away by itself after `seconds`. It is a deed, not a part of the page: it is said once. `undo` is offered beside it. Made with `say`.
 #[derive(Clone, Debug, Serialize)]

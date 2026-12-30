@@ -29,6 +29,7 @@ class Words(private val j: org.json.JSONObject) {
     val ticked: String = j.getString("ticked")
     val notTicked: String = j.getString("not_ticked")
     val chosen: String = j.getString("chosen")
+    val settings: String = j.getString("settings")
     val playing: String = j.getString("playing")
     val paused: String = j.getString("paused")
     val on: String = j.getString("on")
