@@ -226,3 +226,20 @@ fn page(parts: Vec<Part>) -> Window {
         if beside { assert!(a.left() > c.right() && (a.top() - c.top()).abs() < 2.0, "{a:?} {c:?}"); } else { assert!(a.bottom() < c.top(), "{a:?} {c:?}"); }
     }
 }
+
+/// Every example in light colours too, and the appearance panel asks for the same colour's other half.
+#[test] fn light_colours() {
+    for (_, window) in examples::examples(|_| unreachable!("the engine has no parts of an app's own")) {
+        let mut d = Desk::new(window, vec2(500.0, 700.0));
+        d.painter.wear(&d.ctx.clone(), "purple-light");
+        d.run(5);
+    }
+    let look = Part::Appearance { act: "look".into(), search: "s".into(), add: "a".into(), title: "t".into(), lines: vec![], menu: vec![] };
+    let mut d = Desk::new(page(vec![look]), vec2(500.0, 900.0));
+    d.press("Light");
+    assert_eq!(d.took(), [("look".into(), json!("purple-light"))]);
+    d.painter.wear(&d.ctx.clone(), "purple-light");
+    d.run(10);
+    d.press("Dark");
+    assert_eq!(d.took(), [("look".into(), json!("purple"))]);
+}

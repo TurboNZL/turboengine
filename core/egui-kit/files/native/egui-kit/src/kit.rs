@@ -52,6 +52,10 @@ impl Kit {
         let l = Look { card: n("card"), bar: n("bar"), menu: n("menu"), field: n("field"), title: n("titleSize"), title_weight: n("titleWeight"), card_fill: c("cardFill") };
         Kit { p, l }
     }
+    /// A thin light line round glass and boxes; on light colours the same line is a shade. `a`: how strong on dark.
+    pub fn edge(&self, a: f32) -> Color32 { if self.p.dark { white(a) } else { Color32::from_black_alpha((a * 0.625 * 255.0).round() as u8) } }
+    /// What lies over something under the pointer.
+    pub fn over(&self, a: f32) -> Color32 { if self.p.dark { white(a) } else { Color32::from_black_alpha((a * 255.0).round() as u8) } }
     pub fn dress(&self, ctx: &Context) {
         let mut v = if self.p.dark { egui::Visuals::dark() } else { egui::Visuals::light() };
         v.override_text_color = Some(self.p.fg);
@@ -202,13 +206,15 @@ pub fn shade(p: &Painter, r: Rect, round: f32, colour: impl Fn(Pos2) -> Color32)
     p.add(Shape::mesh(m));
 }
 /// the kit's `sheen`: a slanting shine over a card or button
-fn sheen(p: &Painter, r: Rect, round: f32) {
-    shade(p, r, round, |q| { let t = ((q.x - r.left()) / r.width() + (q.y - r.top()) / r.height()) / 2.0; white(if t < 0.44 { 0.06 + (0.005 - 0.06) * t / 0.44 } else { 0.005 + (0.03 - 0.005) * (t - 0.44) / 0.56 }) });
+fn sheen(p: &Painter, r: Rect, round: f32, dark: bool) {
+    let (from, mid, to, at) = if dark { (0.06, 0.005, 0.03, 0.44) } else { (0.6, 0.1, 0.32, 0.46) };
+    shade(p, r, round, |q| { let t = ((q.x - r.left()) / r.width() + (q.y - r.top()) / r.height()) / 2.0; white(if t < at { from + (mid - from) * t / at } else { mid + (to - mid) * (t - at) / (1.0 - at) }) });
 }
 pub fn card(p: &Painter, k: &Kit, r: Rect, round: f32) {
     fill(p, r, round, k.l.card_fill);
-    sheen(p, r, round);
-    rim(p, r, round, 1.0, |t| white(0.22 + (0.04 - 0.22) * t));
+    sheen(p, r, round, k.p.dark);
+    let (top, low) = if k.p.dark { (0.22, 0.04) } else { (0.9, 0.3) };
+    rim(p, r, round, 1.0, |t| white(top + (low - top) * t));
 }
 
 // ---- controls
@@ -243,7 +249,7 @@ fn lit(ui: &Ui, q: &Response) -> (Pos2, f32) {
 pub fn glow(ui: &Ui, k: &Kit, q: &Response, r: Rect, round: f32) {
     let (at, g) = lit(ui, q);
     let h = ease(ui.ctx(), q.id.with("hover"), q.hovered(), 0.10, 0.18);
-    if h > 0.0 { fill(ui.painter(), r, round, white(0.055 * h)); }
+    if h > 0.0 { fill(ui.painter(), r, round, k.over(0.055 * h)); }
     if g > 0.0 { let c = blend(k.p.accent, Color32::WHITE, 0.25); let wide = r.size().max_elem() * (0.35 + 0.65 * g); shade(ui.painter(), r, round, |q| see(c, 0.34 * g * (1.0 - (q - at).length() / wide).max(0.0))); }
 }
 /// Gives a little under the press and springs back.
@@ -273,7 +279,7 @@ fn glassy(ui: &Ui, k: &Kit, q: &Response, r: Rect, round: f32, strong: bool) -> 
     let (g, r) = lean(ui, q, r);
     crate::glass::control(p, r, round, strong.then_some(k.p.accent), g);
     let h = ease(ui.ctx(), q.id.with("hover"), q.hovered(), 0.10, 0.18);
-    if h > 0.0 { fill(p, r, round, white(0.07 * h)); }
+    if h > 0.0 { fill(p, r, round, k.over(0.07 * h)); }
     let (at, g) = lit(ui, q);
     if g > 0.0 {
         let (c, all, spot) = if strong { (Color32::WHITE, 0.08, 0.15) } else { (blend(k.p.accent, Color32::WHITE, 0.35), 0.03, 0.26) };
@@ -359,7 +365,8 @@ pub fn toggle(ui: &Ui, k: &Kit, glass: &mut Glass, at: Pos2, id: Id, on: bool, l
     let big = if held { 1.5 } else { 1.0 };
     let (sx, sy) = (spring(ctx, id.with("sx"), big, (0.6, 250.0)).x, spring(ctx, id.with("sy"), big, (0.7, 250.0)).x);
     let p = ui.painter();
-    fill(p, r, 14.0, blend(see(Color32::from_rgb(0x78, 0x78, 0x80), 0.36), k.p.accent, at));
+    let off = if k.p.dark { see(Color32::from_rgb(0x78, 0x78, 0x80), 0.36) } else { Color32::from_rgb(0xd6, 0xd6, 0xdc) };
+    fill(p, r, 14.0, blend(off, k.p.accent, at));
     let knob = Rect::from_center_size(pos2(r.left() + 22.0 + 20.0 * at, r.center().y), vec2(40.0 * sx, 24.0 * sy));
     if press > 0.01 { glass.drop = Some(Drop { rect: knob, press }); } else { fill(p, knob, knob.height() / 2.0, Color32::WHITE); }
     ring(ui, k, &q, r, 14.0);
@@ -472,7 +479,7 @@ pub fn field(ui: &mut Ui, k: &Kit, r: Rect, id: Id, value: &mut String, hint: &s
     let focus = ui.memory(|m| m.has_focus(id));
     if !bare {
         fill(ui.painter(), r, k.l.field, see(k.p.raised, 0.5));
-        rim(ui.painter(), r, k.l.field, if focus { 2.0 } else { 1.0 }, |_| if focus { k.p.accent } else { white(0.16) });
+        rim(ui.painter(), r, k.l.field, if focus { 2.0 } else { 1.0 }, |_| if focus { k.p.accent } else { k.edge(0.16) });
     }
     let inner = if bare { r } else { r.shrink2(vec2(14.0, 0.0)) };
     let q = ui.put(inner, egui::TextEdit::singleline(value).id(id).hint_text(egui::RichText::new(hint).color(k.p.muted)).font(FontId::proportional(15.0)).frame(egui::Frame::NONE).align(egui::Align2::LEFT_CENTER).desired_width(inner.width()).margin(egui::Margin::ZERO));
@@ -522,6 +529,12 @@ mod tests {
 #[cfg(test)]
 mod theme {
     use super::*;
+    #[test] fn light_colours_draw_their_lines_dark() {
+        let (dark, light) = (Kit::new("purple"), Kit::new("purple-light"));
+        assert!(dark.p.dark && !light.p.dark);
+        assert_eq!(dark.edge(0.16), white(0.16));
+        assert_eq!(light.edge(0.16), Color32::from_black_alpha(25));
+    }
     #[test] fn the_colours_stay_when_the_system_changes_its_mind() {
         let ctx = Context::default();
         let k = Kit::new("purple");

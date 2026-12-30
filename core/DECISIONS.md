@@ -11,7 +11,7 @@ The session that keeps the core decides by this list and writes a line below; th
 
 ## Not yet as planned
 - The styles (`looks.json`, palettes, fonts) still live inside `compose-kit`; a folder of data alone is still to come.
-- The egui painter draws Liquid Glass in dark colours only (`egui-paint/MODULE.md`). The web painter is on a branch, waiting to be accepted.
+- The egui painter draws Liquid Glass only (`egui-paint/MODULE.md`). The web painter is on a branch, waiting to be accepted.
 - `check/borders.mjs` does not yet look for colours, sizes or timings written into a painter.
 
 ## Decided

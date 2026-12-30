@@ -4,7 +4,7 @@ use crate::{Painter, icons};
 use egui::{Align2, Color32, CornerRadius, Id, Rect, Sense, Stroke, StrokeKind, Ui, UiBuilder, Vec2, pos2, vec2, text::LayoutJob, text_selection::LabelSelectionState};
 use serde_json::{Value, json};
 use std::collections::HashMap;
-use turbo_egui::{icons as ic, kit::{self, Glass, see, white}};
+use turbo_egui::{icons as ic, kit::{self, Glass, see}};
 use turbo_screens::*;
 
 const ROWS_APART: f32 = 2.0;
@@ -407,7 +407,7 @@ impl Painter {
         let edit = id.with("edit");
         let focus = ui.memory(|m| m.has_focus(edit));
         kit::fill(ui.painter(), t, k.l.field, see(k.p.raised, 0.5));
-        kit::rim(ui.painter(), t, k.l.field, if focus { 2.0 } else { 1.0 }, |_| if focus { k.p.accent } else { white(0.16) });
+        kit::rim(ui.painter(), t, k.l.field, if focus { 2.0 } else { 1.0 }, |_| if focus { k.p.accent } else { k.edge(0.16) });
         kit::text(ui.painter(), pos2(t.left() + 14.0, t.top() + 14.0), Align2::LEFT_CENTER, &f.label, 12.0, 450.0, if focus { k.p.accent } else { k.p.muted }, t.width() - 28.0);
         let inside = Rect::from_min_max(pos2(t.left() + 14.0, t.top() + 26.0), pos2(t.right() - 14.0, t.bottom() - 6.0));
         let secret = f.kind == Typing::Secret && !focus;
@@ -528,7 +528,7 @@ impl Painter {
         if let Some((first, last)) = edge {
             let (a, b) = (if first { k.l.card } else { 5.0 }, if last { k.l.card } else { 5.0 });
             let round = CornerRadius { nw: a as u8, ne: a as u8, sw: b as u8, se: b as u8 };
-            ui.painter().rect(row, round, k.l.card_fill, Stroke::new(1.0, white(0.09)), StrokeKind::Inside);
+            ui.painter().rect(row, round, k.l.card_fill, Stroke::new(1.0, k.edge(0.09)), StrokeKind::Inside);
         }
         if let Some(q) = &q { kit::glow(ui, &k, q, row, if edge.is_some() { k.l.card.min(12.0) } else { 12.0 }); kit::ring(ui, &k, q, row, 12.0); }
 

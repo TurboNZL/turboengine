@@ -3,7 +3,7 @@
 use crate::{Painter, icons};
 use egui::{Align2, Id, Order, Rect, Sense, Ui, UiBuilder, Vec2, pos2, vec2};
 use serde_json::{Value, json};
-use turbo_egui::{dock, icons as ic, kit::{self, Glass, see, white}};
+use turbo_egui::{dock, icons as ic, kit::{self, Glass, see}};
 use turbo_screens::{Area, Ask, Part, Screen, Section, Window};
 
 const EDGE: f32 = 12.0;
@@ -68,7 +68,7 @@ pub(crate) fn draw(me: &mut Painter, ui: &mut Ui, w: &Window, place: Place, glas
         if let Some(more) = &s.more && end - ui.clip_rect().bottom() < 200.0 { let id = Id::unique(("more", &w.key)); let n = s.sections.iter().map(|x| x.parts.len()).sum::<usize>(); if ui.data_mut(|d| { let was = d.get_temp::<usize>(id); d.insert_temp(id, n); was != Some(n) }) { me.desk.use_(more, Value::Null); } }
     });
     // under a sheet or a question the page is dimmed and hears nothing
-    if over { ui.painter().rect_filled(all, 0.0, egui::Color32::from_black_alpha(130)); }
+    if over { ui.painter().rect_filled(all, 0.0, egui::Color32::from_black_alpha(if me.k.p.dark { 130 } else { 70 })); }
 
     // ---- what lies on glass
     if !over {
@@ -124,7 +124,7 @@ impl Painter {
             let mut text = held.1.clone();
             let id = Id::unique("painter find");
             kit::fill(ui.painter(), room, 100.0, see(k.p.raised, 0.5));
-            kit::rim(ui.painter(), room, 100.0, 1.0, |_| white(0.16));
+            kit::rim(ui.painter(), room, 100.0, 1.0, |_| k.edge(0.16));
             ic::draw(ui.painter(), ic::SEARCH, Rect::from_center_size(pos2(room.left() + 22.0, room.center().y), Vec2::splat(17.0)), k.p.muted);
             let q = kit::field(ui, &k, Rect::from_min_max(pos2(room.left() + 40.0, room.top()), pos2(room.right() - 40.0, room.bottom())), id, &mut text, &f.hint, true);
             if !text.is_empty() && kit::key(ui, &k, pos2(room.right() - 22.0, room.center().y), 32.0, ic::CLOSE, &f.clear, false, true).clicked() { text.clear(); }

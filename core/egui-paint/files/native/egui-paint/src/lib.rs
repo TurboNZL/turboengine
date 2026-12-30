@@ -86,6 +86,8 @@ impl Painter {
     }
     /// A short message, said once; it goes by itself.
     pub fn say(&mut self, s: Say) { self.message = Some((s, -1.0)); }
+    /// Puts other colours on, dark or light, by their id in the kit's list: the app does this when its core says they changed.
+    pub fn wear(&mut self, ctx: &egui::Context, palette: &str) { self.k = Kit::new(palette); self.k.dress(ctx); }
     /// One picture of this window, which is all the painter's. The glass goes to whoever draws (`turbo_egui::Page`); the rest to the core.
     pub fn draw(&mut self, ui: &mut egui::Ui, w: &Window) -> (Glass, Vec<Sent>) {
         let mut glass = Glass::default();

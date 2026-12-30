@@ -3,7 +3,7 @@
 use crate::{Painter, icons};
 use egui::{Align2, Color32, Id, Mesh, Rect, Sense, Shape, Stroke, Ui, UiBuilder, Vec2, pos2, vec2, text::{LayoutJob, TextFormat}, text_selection::LabelSelectionState};
 use serde_json::{Value, json};
-use turbo_egui::{icons as ic, kit::{self, Glass, Palette, blend, see, white}};
+use turbo_egui::{icons as ic, kit::{self, Glass, Palette, blend, see}};
 use turbo_screens::*;
 
 const BEHIND_BADGE: Color32 = Color32::from_black_alpha(200);
@@ -405,7 +405,7 @@ impl Painter {
         let high = high.max(52.0 + menu.len() as f32 * 26.0 + 20.0);
         let at = Rect::from_min_size(r.min, vec2(r.width(), high));
         kit::fill(ui.painter(), at, k.l.card.min(18.0), k.p.bg);
-        kit::rim(ui.painter(), at, k.l.card.min(18.0), 1.0, |_| white(0.14));
+        kit::rim(ui.painter(), at, k.l.card.min(18.0), 1.0, |_| k.edge(0.14));
         let w = r.width();
         let field = Rect::from_min_size(at.min + vec2(10.0, 10.0), vec2(w - 98.0, 32.0));
         kit::fill(ui.painter(), field, 16.0, see(k.p.raised, 0.7));
@@ -423,13 +423,13 @@ impl Painter {
         if !menu.is_empty() {
             let m = Rect::from_min_size(pos2(at.left() + w * 0.62, at.top() + 52.0), vec2(w * 0.38 - 10.0, menu.len() as f32 * 26.0 + 10.0));
             kit::fill(ui.painter(), m, k.l.menu.min(14.0), k.p.surface);
-            kit::rim(ui.painter(), m, k.l.menu.min(14.0), 1.0, |_| white(0.2));
+            kit::rim(ui.painter(), m, k.l.menu.min(14.0), 1.0, |_| k.edge(0.2));
             for (i, t) in menu.iter().enumerate() { kit::text(ui.painter(), pos2(m.left() + 12.0, m.top() + 18.0 + i as f32 * 26.0), Align2::LEFT_CENTER, t, 12.0, 500.0, k.p.fg, m.width() - 20.0); }
         }
         high
     }
 
-    /// Colours and a sample of the look. Only Liquid Glass in dark colours exists for egui, so only those are offered.
+    /// Colours, dark or light, and a sample of the look. Only Liquid Glass exists for egui, so no other look is offered.
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn appearance(&mut self, ui: &mut Ui, glass: &mut Glass, id: Id, act_: &str, search: &str, add: &str, title: &str, lines: &[(String, String)], menu: &[String], r: Rect) -> f32 {
         let _ = glass;
@@ -438,8 +438,20 @@ impl Painter {
         let words = (self.kitchen.words.colours.clone(), self.kitchen.words.colours_note.clone(), self.kitchen.words.preview.clone());
         y += self.paragraph(ui, id.with("colours"), pos2(x, y), &words.0, 14.0, 650.0, k.p.fg, w) + 2.0;
         y += self.paragraph(ui, id.with("note"), pos2(x, y), &words.1, 12.0, 450.0, k.p.muted, w) + 10.0;
+        // dark or light: the same colour's other half
+        let all = Palette::all();
+        let worn = all.iter().find(|p| p.1.dark == k.p.dark && p.1.accent == k.p.accent && p.1.bg == k.p.bg).map(|p| p.0.clone()).unwrap_or_default();
         let mut cx = x;
-        for (name, p) in Palette::all().into_iter().filter(|p| p.1.dark) {
+        for (label, dark) in [(self.kitchen.words.dark.clone(), true), (self.kitchen.words.light.clone(), false)] {
+            let wide = kit::chip_wide(ui.painter(), &k, &label, false);
+            if kit::chip(ui, &k, Rect::from_min_size(pos2(cx, y), vec2(wide, 38.0)), id.with(("mode", dark)), &label, None, dark == k.p.dark).clicked() && dark != k.p.dark {
+                let other = if dark { worn.strip_suffix("-light").unwrap_or(&worn).to_owned() } else { format!("{worn}-light") };
+                self.desk.use_(&Act { act: act_.into(), of: json!("palette"), ask: None }, json!(other));
+            }
+            cx += wide + 6.0;
+        }
+        (cx, y) = (x, y + 50.0);
+        for (name, p) in all.into_iter().filter(|p| p.1.dark == k.p.dark) {
             if cx + 42.0 > x + w && cx > x { (cx, y) = (x, y + 54.0); }
             let t = Rect::from_min_size(pos2(cx, y), Vec2::splat(42.0));
             let yes = p.accent == k.p.accent && p.bg == k.p.bg;

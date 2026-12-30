@@ -5,7 +5,7 @@ An app keeps one `Painter`, hands it each description of its window from inside 
 
 Try it: `cargo run --release --example try` in `files/native/egui-paint`; `-- --shot out.png --tab settings` without a window; `-- --shot out.png --example "part slider"` for one of the screens module's examples (`--list`).
 
-**Painted:** every kind of part, and the frame (title, back, tools, find, places, sections and grids, foot, running), dock, menus, sheets, questions, messages and the first screen. **Liquid Glass in dark colours only.**
+**Painted:** every kind of part, and the frame (title, back, tools, find, places, sections and grids, foot, running), dock, menus, sheets, questions, messages and the first screen. **Liquid Glass only, in dark and light colours.** `Painter::wear(ctx, palette)` changes them.
 
 ## Held to the description
 `node check/painters.mjs` in the engine (part of its egui checks): a field of a screen that this painter never reads fails it, and so do words of its own.
@@ -18,7 +18,7 @@ An app with a window of its own (its own dock or player bar) uses `Painter::insi
 4. `turbo_egui::window::run` opens a window, or a canvas in a browser. `examples/try.rs` is a whole small app done this way.
 
 ## Not yet
-- Light colours and the other five looks. The panel that changes the look offers colours only.
+- The other five looks. The panel that changes the look offers colours and dark or light, not "follow the system".
 - In a browser: pasting from another program into a box, a right-click Copy, selecting by finger, find in page, screen readers.
 - A side rail on a wide window; sheets and pages that slide; pictures fading in.
 - Rows of a list out of sight are skipped; tiles, comments and cards are all laid out in every picture, so very long grids or threads are not yet cheap.

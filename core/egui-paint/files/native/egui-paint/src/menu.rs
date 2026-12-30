@@ -76,7 +76,7 @@ impl Painter {
                 n += 1;
                 let ink = if it.bad { k.p.bad } else { k.p.fg };
                 if it.group { paint.hline(r.x_range().shrink(8.0), r.top(), egui::Stroke::new(1.0, see(k.p.fg, 0.14))); }
-                if q.hovered() { kit::fill(&paint, r, (k.l.menu - 7.0).max(0.0), kit::white(0.055)); }
+                if q.hovered() { kit::fill(&paint, r, (k.l.menu - 7.0).max(0.0), k.over(0.055)); }
                 if let Some(icon) = it.icon.and_then(|i| icons::of(&self.kitchen, i)) { ic::draw(&paint, icon, Rect::from_center_size(pos2(r.left() + 21.0, r.center().y), egui::Vec2::splat(18.0)), ink); }
                 let left = r.left() + if it.icon.is_some() { 40.0 } else { 14.0 };
                 let mut end = r.right() - 12.0;

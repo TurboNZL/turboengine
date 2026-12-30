@@ -1,10 +1,10 @@
 //! A small app described with `turbo-screens` and drawn by the painter, so that its parts can be tried by hand. `cargo run --release --example try`, in a browser
-//! built for wasm32, or without a window: `-- --shot out.png [--tab lists] [--size 900x640] [--scale 1.5] [--steps "click 10,10; wait 1"]`, and
+//! built for wasm32, or without a window: `-- --shot out.png [--tab lists] [--size 900x640] [--scale 1.5] [--palette purple-light] [--steps "click 10,10; wait 1"]`, and
 //! `-- --shot out.png --example "part slider"` for one of the screens module's examples (`--list` names them).
 
 use egui::Context;
 use serde_json::Value;
-use turbo_egui::{Page, kit::{Glass, Kit, Palette}};
+use turbo_egui::{Page, kit::{Glass, Palette}};
 use turbo_egui_paint::{Kitchen, Painter, Sent};
 use turbo_screens::*;
 
@@ -74,7 +74,7 @@ impl Demo {
                         pick("Sort by", options([("title", "Title"), ("artist", "Artist"), ("added", "Date added")]), self.sort.clone(), act("sort")),
                     ]),
                     card("look", "Colours", vec![
-                        Part::Swatches { options: Palette::all().iter().filter(|p| p.1.dark).map(|(id, p)| Swatch { id: id.clone(), label: id.clone(), colour: format!("#{:02x}{:02x}{:02x}", p.accent.r(), p.accent.g(), p.accent.b()), inner: String::new() }).collect(), on: self.palette.clone(), act: act("palette") },
+                        Part::Swatches { options: Palette::all().iter().filter(|p| p.1.dark == self.painter.k.p.dark).map(|(id, p)| Swatch { id: id.clone(), label: id.clone(), colour: format!("#{:02x}{:02x}{:02x}", p.accent.r(), p.accent.g(), p.accent.b()), inner: String::new() }).collect(), on: self.palette.clone(), act: act("palette") },
                         Part::Choices { options: options([("fav", "Favourites"), ("new", "New"), ("live", "Live"), ("local", "On this device")]), on: self.filter.clone(), many: true, act: act("filter"), set: Spread::Chips, beside: None },
                     ]),
                     card("device", "This device", vec![
@@ -127,7 +127,7 @@ impl Demo {
             "sort" => self.sort = word,
             "filter" => if let Some(i) = self.filter.iter().position(|x| *x == word) { self.filter.remove(i); } else { self.filter.push(word) },
             "loud" => self.loud = s.value.as_f64().unwrap_or(self.loud),
-            "palette" => { self.palette = word; self.painter.k = Kit::new(&self.palette); self.painter.k.dress(ctx); }
+            "palette" => { self.palette = word; self.painter.wear(ctx, &self.palette); }
             "less" => self.rows -= 1,
             "more" => self.rows += 1,
             "rows" => self.rows = word.trim().parse().unwrap_or(self.rows),
@@ -187,9 +187,11 @@ fn main() {
             let size = word("--size").and_then(|s| s.split_once('x').and_then(|(w, h)| Some([w.parse().ok()?, h.parse().ok()?]))).unwrap_or([900.0, 700.0]);
             let scale = word("--scale").and_then(|s| s.parse().ok()).unwrap_or(1.0);
             let (tab, example) = (word("--tab"), word("--example"));
+            let palette = word("--palette");
             let mut s = turbo_egui::shot::Shot::new(size, scale, move |ctx| {
                 let mut d = demo(ctx);
                 if let Some(t) = tab { d.tab = t; }
+                if let Some(p) = &palette { d.palette = p.clone(); d.painter.wear(ctx, p); }
                 if let Some(name) = example { d.shown = Some(examples().into_iter().find(|x| x.0 == name).unwrap_or_else(|| panic!("no example {name}")).1); }
                 d
             });

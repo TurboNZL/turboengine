@@ -83,7 +83,7 @@ impl Dock {
         let mid = r.left() + 4.0 + (self.value.x + 0.5) * each + lean;
         let pane = Pane { rect: grown, round: 100.0, fill: see(k.p.surface, 0.40), alpha: seen, thick: false, bend: [24.0, 24.0], rim: 1.0, lit: [mid, self.lit.x.max(0.0)] };
         glass.panes.push(pane);
-        row(ui.painter(), r.translate(vec2(lean, 0.0)), each, tabs, 1.0, k.p.fg);
+        row(ui.painter(), r.translate(vec2(lean, 0.0)), each, tabs, 1.0, k.p.fg, k);
         if let Some(b) = focus { kit::rim(ui.painter(), b.expand(1.0), 100.0, 2.0, |_| k.p.accent); }
 
         let v = self.speed.x / 10.0;
@@ -91,12 +91,12 @@ impl Dock {
         let inner = Rect::from_center_size(r.center() + vec2(lean, 0.0), vec2(r.width(), 56.0));
         glass.lens = Some(Lens { rect: Rect::from_center_size(pos2(mid, r.center().y), size), press, alpha: seen, row: Pane { rect: inner, bend: [24.0 * press, 24.0 * press], rim: press, alpha: 1.0, ..pane } });
         // see glass.rs: this layer is only drawn into what the lens shows
-        row(&accent(ctx), r.translate(vec2(lean, 0.0)), each, tabs, 1.0 + 0.2 * press, k.p.accent);
+        row(&accent(ctx), r.translate(vec2(lean, 0.0)), each, tabs, 1.0 + 0.2 * press, k.p.accent, k);
         out
     }
 }
 fn accent(ctx: &Context) -> Painter { ctx.layer_painter(LayerId::new(Order::Tooltip, Id::unique("dock accent"))) }
-fn row(p: &Painter, r: Rect, each: f32, tabs: &[Tab<'_>], big: f32, ink: Color32) {
+fn row(p: &Painter, r: Rect, each: f32, tabs: &[Tab<'_>], big: f32, ink: Color32, k: &Kit) {
     // letters in small steps of size, not a new set for every picture
     let size = (11.0 * big * 5.0).round() / 5.0;
     for (i, t) in tabs.iter().enumerate() {
@@ -104,10 +104,10 @@ fn row(p: &Painter, r: Rect, each: f32, tabs: &[Tab<'_>], big: f32, ink: Color32
         icons::draw(p, t.icon, Rect::from_center_size(c - vec2(0.0, 9.0 * big), Vec2::splat(23.0 * big)), ink);
         kit::text(p, c + vec2(0.0, 12.5 * big), Align2::CENTER_CENTER, t.label, size, 500.0, ink, each);
         if !t.count.is_empty() {
-            let g = p.layout_job(kit::job(t.count, 9.0 * big, 700.0, Color32::BLACK, 40.0));
+            let g = p.layout_job(kit::job(t.count, 9.0 * big, 700.0, k.p.bg, 40.0));
             let pill = Rect::from_center_size(c + vec2(13.0 * big, -18.0 * big), vec2((g.size().x + 8.0).max(14.0 * big), 14.0 * big));
-            kit::fill(p, pill, 100.0, Color32::WHITE);
-            p.galley(pill.center() - g.size() / 2.0, g, Color32::BLACK);
+            kit::fill(p, pill, 100.0, k.p.fg);
+            p.galley(pill.center() - g.size() / 2.0, g, k.p.bg);
         }
     }
 }
