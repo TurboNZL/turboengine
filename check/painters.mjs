@@ -53,7 +53,7 @@ try {
   let out = src;
   for (const [name, t] of Object.entries(types).filter(([n]) => reached.has(n)).sort((a, b) => b[1].from - a[1].from)) {
     // comments keep their place and lose their text, so that nothing in them passes for a field
-    const body = src.slice(t.from, t.to), blank = body.replace(/\/\/[^\n]*/g, (c) => ' '.repeat(c.length));
+    const body = src.slice(t.from, t.to), blank = body.replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '));
     const found = [...blank.matchAll(/(?<=[{,]\s*(?:#\[[^\]]*\]\s*)*)(?:pub )?([a-z_]\w*)\s*:(?!:)/g)];
     let marked = body;
     for (const f of found.reverse()) {
