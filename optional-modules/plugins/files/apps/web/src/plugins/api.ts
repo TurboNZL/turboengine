@@ -30,6 +30,11 @@ export interface PluginContext {
   navigate(to: string): void;
 }
 
+/** A song, as much of it as a plugin is told. `artists`: the lead artists, each by every name they go under, the usual one first. */
+export interface SongRef { title: string; artists: string[][] }
+/** A link a plugin adds to a song's menu; only `https:` addresses are shown. */
+export interface PluginLink { label: string; url: string }
+
 /** A plugin's settings page gets this. */
 export interface PluginPageProps { ctx: PluginContext }
 
@@ -48,6 +53,8 @@ export interface TurboPlugin {
   defaultOn?: boolean;
   /** Runs while the plugin is on; return a function that undoes everything it started. */
   activate?(ctx: PluginContext): void | (() => void);
+  /** Links the plugin adds to a song's menu while it is on. */
+  songLinks?(song: SongRef): PluginLink[];
   /** The plugin's own page in Settings > Plugins. */
   Page?: ComponentType<PluginPageProps>;
 }

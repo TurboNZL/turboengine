@@ -5,9 +5,9 @@
 import * as React from 'react';
 import * as ReactDOM from 'react-dom';
 import { create } from 'zustand';
-import { PLUGIN_API, type PluginContext, type PluginHost, type PluginManifest, type TurboPlugin } from './api.ts';
+import { PLUGIN_API, type PluginContext, type PluginHost, type PluginLink, type PluginManifest, type SongRef, type TurboPlugin } from './api.ts';
 import { getText } from './github.ts';
-import { incompatibility, isOn, manifestProblems, parseSource, sourceLabel, type PluginSource } from './pluginsPure.ts';
+import { incompatibility, isOn, linksFrom, manifestProblems, parseSource, sourceLabel, type PluginSource } from './pluginsPure.ts';
 import { listenDebug } from './debug.ts';
 // the app's own facts (built-in plugins, its name and look, the shared UI): plugins/host.ts is not part of the engine module
 import { APP, BUILT_IN, SOURCE_EXAMPLE, UI } from './host.ts';
@@ -221,3 +221,10 @@ export function removePlugin(id: string) {
 }
 
 export const isRunning = (id: string) => running.has(id);
+
+/** What the plugins that are on add to a song's menu. */
+export function songLinks(song: SongRef): PluginLink[] {
+  const st = usePlugins.getState();
+  const all = [...BUILT_IN, ...Object.values(st.loaded)];
+  return linksFrom(all.filter((p) => !incompatibility(p.api) && isOn(st.saved, p.id, p.builtIn && p.defaultOn)), song);
+}

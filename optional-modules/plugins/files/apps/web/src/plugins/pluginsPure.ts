@@ -1,5 +1,5 @@
 /** Pure parts of the plugin system: where a plugin comes from, whether its manifest is usable, which store entries to show. No DOM. */
-import { PLUGIN_API, type PluginManifest } from './api.ts';
+import { type PluginLink, type SongRef, type TurboPlugin, PLUGIN_API, type PluginManifest } from './api.ts';
 
 export interface PluginSource { owner: string; repo: string; dir: string; ref: string }
 
@@ -61,4 +61,11 @@ export function parseStore(json: unknown): StoreEntry[] {
 /** Which plugins are switched on: saved choices win, otherwise the plugin's own default (downloaded ones start off). */
 export function isOn(saved: Record<string, boolean>, id: string, defaultOn: boolean | undefined): boolean {
   return id in saved ? saved[id] : !!defaultOn;
+}
+
+/** The song-menu links of these plugins (the ones that are on). A plugin that fails, or gives an address that is not `https:`, adds nothing. */
+export function linksFrom(plugins: TurboPlugin[], song: SongRef): PluginLink[] {
+  return plugins.flatMap((p) => {
+    try { return (p.songLinks?.(song) ?? []).filter((l) => typeof l.label === 'string' && /^https:\/\//.test(l.url)); } catch { return []; }
+  });
 }

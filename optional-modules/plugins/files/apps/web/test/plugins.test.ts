@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PLUGIN_API } from '../src/plugins/api.ts';
-import { incompatibility, isOn, manifestProblems, parseSource, parseStore, sourceLabel, trustedSource } from '../src/plugins/pluginsPure.ts';
+import { incompatibility, isOn, linksFrom, manifestProblems, parseSource, parseStore, sourceLabel, trustedSource } from '../src/plugins/pluginsPure.ts';
 import { dbg, listenDebug } from '../src/plugins/debug.ts';
 
 describe('plugin sources', () => {
@@ -52,5 +52,13 @@ describe('debug breadcrumbs', () => {
     const b = listenDebug((k) => got.push(k));
     dbg('x'); a(); b();
     expect(got).toEqual(['x']);
+  });
+});
+
+describe('song links', () => {
+  const plugin = (songLinks: () => { label: string; url: string }[]) => ({ id: 'x', name: 'X', description: '', version: '1', api: PLUGIN_API, songLinks });
+  it('keeps only https links and survives a plugin that fails', () => {
+    const out = linksFrom([plugin(() => [{ label: 'a', url: 'https://a.test/' }, { label: 'b', url: 'javascript:alert(1)' }]), plugin(() => { throw new Error('no'); })], { title: 't', artists: [] });
+    expect(out).toEqual([{ label: 'a', url: 'https://a.test/' }]);
   });
 });
