@@ -462,7 +462,8 @@ pub fn slider(ui: &Ui, k: &Kit, glass: &mut Glass, r: Rect, id: Id, value: f32, 
     let track = |a: f32, b: f32| if upright { Rect::from_min_max(pos2(r.center().x - 3.0, r.bottom() - b * long), pos2(r.center().x + 3.0, r.bottom() - a * long)) } else { Rect::from_min_max(pos2(r.left() + a * long, r.center().y - 3.0), pos2(r.left() + b * long, r.center().y + 3.0)) };
     fill(p, track(0.0, 1.0), 3.0, see(Color32::from_rgb(0x78, 0x78, 0x80), 0.36));
     fill(p, track(0.0, x), 3.0, k.p.accent);
-    let (w, h) = (40.0, 24.0);
+    // smaller than the switch's knob: on a bar of 6, one of 40 by 24 looked heavy (owner, 2026-12-30)
+    let (w, h) = (32.0, 20.0);
     let along = (x * long).clamp(w / 4.0, (long - w / 4.0).max(w / 4.0));
     let (middle, size) = if upright { (pos2(r.center().x, r.bottom() - along), vec2(h * sy, w * sx)) } else { (pos2(r.left() + along, r.center().y), vec2(w * sx, h * sy)) };
     let t = Rect::from_center_size(middle, size);
