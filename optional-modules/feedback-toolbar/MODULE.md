@@ -35,3 +35,12 @@ fn shot(&mut self, rgba: Vec<u8>, size: [u32; 2]) { self.fb.shot(rgba, size) }
 ```
 
 `fb.log(line)` adds to the log.txt sent with the session: give it what went wrong, never tokens, addresses or anything personal. The files are those of the web toolbar (`notes.md`, `annotations.json`, a picture per page), in `<app>/<date-time>/`. Desktop only. Not yet here: element select, and a browser build.
+
+## Native apps (Android, Compose): `apps/android/feedback`
+
+Add `feedback/src/main/kotlin` to the app's sources (needs the compose kit and INTERNET). The same rules as above: only while a setting of the app's is on.
+
+```kotlin
+val fb = remember { Feedback(context, "TurboKeep") }
+Box { App(); if (on) FeedbackToolbar(fb, page = "Notes", repo, token) }   // inside the kit's theme
+```

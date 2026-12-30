@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.getOrNull
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import org.json.JSONObject
+import turbonzl.feedback.*
 import turbonzl.kit.*
 import turbonzl.kit.paint.*
 import turbonzl.kit.paint.Words
@@ -38,6 +39,7 @@ import java.io.File
  */
 class Main : ComponentActivity() {
     private var style by mutableStateOf(LOOKS.first().id); private var shown by mutableStateOf<JSONObject?>(null); private var said by mutableStateOf<JSONObject?>(null); private var turn by mutableIntStateOf(0)
+    private var toolbar by mutableStateOf<Feedback?>(null)
     override fun onCreate(saved: Bundle?) {
         super.onCreate(saved); enableEdgeToEdge()
         val all = JSONObject(assets.open("examples.json").bufferedReader().use { it.readText() }); val palettes = readPalettes(assets.open("palettes.json").bufferedReader().use { it.readText() })
@@ -47,7 +49,7 @@ class Main : ComponentActivity() {
             { _, m -> Box(m.background(Brush.linearGradient(listOf(Color(0xFF3B6E8F), Color(0xFFD98E5F))))) })
         val host = Host(kitchen, { act, _, _ -> act.opt("act"); act.opt("of") }, {}, {}, { said = null }, { null }) { Box(Modifier.size(it).background(Color(0xFF8F7BFF), CircleShape)) }
         setContent {
-            key(style, turn) { Frame(shown, said, host) }
+            key(style, turn) { Box { Frame(shown, said, host); toolbar?.let { fb -> KitTheme(style, "purple-dark", false, palettes) { FeedbackToolbar(fb, "Home", "", "") } } } }
             LaunchedEffect(Unit) {
                 suspend fun frames(n: Int) = repeat(n) { withFrameNanos { } }
                 if (pictures) for (look in LOOKS) {
@@ -58,6 +60,17 @@ class Main : ComponentActivity() {
                         if (name in SCROLLED) { for (n in nodes()) if ((n.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.maxValue?.invoke() ?: 0f) > 0f) n.config.getOrNull(SemanticsActions.ScrollBy)?.action?.invoke(0f, 520f); frames(4); delay(900); shoot(File(out, "${name.replace(' ', '-')}-scrolled.${look.id}.jpg")) }
                         if (look.id == "jam") File(out, "${name.replace(' ', '-')}.txt").writeText(heard(nodes()))
                     }
+                }
+                // the feedback toolbar over a screen: its marks, its boxes, and the picture it takes of the app without itself
+                if (pictures) for (look in listOf("liquid", "expressive")) {
+                    style = look; shown = list.first().getJSONObject("window").put("key", "feedback"); said = null
+                    val fb = Feedback(this@Main, "Kit check").apply { clear() }; toolbar = fb; frames(12); delay(700)
+                    fb.tool = Tool.Pin; fb.add(Mark("Home", listOf(40f to 220f, 150f to 232f, 190f to 290f), false)); fb.add(Mark("Home", listOf(120f to 360f), true)); fb.noting = 1; frames(8); delay(700)
+                    shoot(File(out, "feedback-note.$look.jpg"))
+                    fb.done(); delay(1500); shoot(File(out, "feedback-bar.$look.jpg"))
+                    fb.picture("Home").copyTo(File(out, "feedback-sent.$look.png"), overwrite = true)
+                    fb.reviewing = true; frames(8); delay(700); shoot(File(out, "feedback-review.$look.jpg"))
+                    fb.clear(); toolbar = null
                 }
                 style = "jam"; val seen = Seen.Log()
                 for (o in list) {

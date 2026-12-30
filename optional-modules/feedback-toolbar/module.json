@@ -17,6 +17,9 @@
     "native/turbo-feedback/src/session.rs",
     "native/turbo-feedback/src/send.rs",
     "native/turbo-feedback/examples/try.rs",
-    "native/turbo-feedback/Cargo.lock"
+    "native/turbo-feedback/Cargo.lock",
+    "apps/android/feedback/src/main/kotlin/turbonzl/feedback/Feedback.kt",
+    "apps/android/feedback/src/main/kotlin/turbonzl/feedback/Session.kt",
+    "apps/android/feedback/src/test/kotlin/turbonzl/feedback/SessionTest.kt"
   ]
 }
