@@ -26,8 +26,8 @@ impl Demo {
                         section("lately", "Lately", Set::Bare, vec![Part::Shelf { items: self.albums(5) }]),
                         section("all", "All of them", Set::Grid, self.albums(8).into_iter().map(Part::from).collect()),
                     ],
-                    _ => vec![section("songs", "", Set::Lines, SONGS.iter().enumerate().filter(|(_, (t, n))| format!("{t} {n}").to_lowercase().contains(&self.find.to_lowercase())).map(|(i, (t, n))| Line {
-                        id: format!("s{i}"), title: (*t).into(), note: (*n).into(), picture: Some(Picture { name: (*t).into(), ..Picture::default() }), badge: if i == 1 { "New".into() } else { String::new() }, share: (i == 2).then_some(0.6), act: Some(act("play").of(*t)),
+                    _ => vec![section("songs", "", Set::Lines, SONGS.iter().enumerate().filter(|(_, (t, n))| format!("{t} {n}").to_lowercase().contains(&self.find.to_lowercase())).map(|(i, (t, n))| Line { rank: (i + 1).to_string(), picture: Some(Picture { url: format!("cover:{i}"), shape: Cut::Square, ..Picture::default() }), playing: (i == 1).then_some(true), rating: (i < 3).then(|| Rating { label: format!("Rated {}", 9 - i), number: format!("{}.4", 9 - i), count: "12".into(), word: "AVG".into(), band: [Band::Top, Band::Good, Band::Warn][i] }),
+                        id: format!("s{i}"), title: (*t).into(), note: (*n).into(), badge: if i == 1 { "New".into() } else { String::new() }, share: (i == 2).then_some(0.6), act: Some(act("play").of(*t)),
                         menu: vec![item("Play next", act("next").of(*t)).icon(Icon::Play), item("Shuffle", act("shuffle")).icon(Icon::Shuffle).switch(self.shuffle), group("Add to", Icon::Library, vec![item("Morning", act("add").of("Morning")), item("Road", act("add").of("Road"))]), item("Remove", act("remove").of(*t).sure(format!("Remove {t}?"), "It stays on the server.", "Remove")).icon(Icon::Trash2).bad().apart()],
                         ..Line::default() }.into()).collect())],
                 },
@@ -111,7 +111,7 @@ impl Demo {
 
     fn albums(&self, n: usize) -> Vec<Tile> {
         const ALL: [(&str, &str); 8] = [("Boathouse", "The Lanterns"), ("Paper Boats", "Ada Mori"), ("Tides", "Fen"), ("Copper", "The Lanterns"), ("Wires", "Oto Vale"), ("Harbour", "Ada Mori"), ("Winters", "Fen"), ("Kites", "Oto Vale")];
-        ALL.iter().take(n).enumerate().map(|(i, (t, by))| Tile { id: format!("a{i}"), title: (*t).into(), note: (*by).into(), picture: Picture { url: format!("cover:{i}"), name: (*t).into(), ..Picture::default() }, badge: if i == 1 { "New".into() } else { format!("{} songs", 8 + i) }, share: (i == 2).then_some(0.5), act: Some(act("open").of(*t)), menu: vec![item("Play", act("play").of(*t)).icon(Icon::Play), item("Shuffle", act("play").of(*t)).icon(Icon::Shuffle)], ..Tile::default() }).collect()
+        ALL.iter().take(n).enumerate().map(|(i, (t, by))| Tile { id: format!("a{i}"), title: (*t).into(), note: (*by).into(), picture: Picture { url: format!("cover:{i}"), name: (*t).into(), shape: Cut::Square, ..Picture::default() }, badge: if i == 1 { "New".into() } else { format!("{} songs", 8 + i) }, share: (i == 2).then_some(0.5), act: Some(act("open").of(*t)), menu: vec![item("Play", act("play").of(*t)).icon(Icon::Play), item("Shuffle", act("play").of(*t)).icon(Icon::Shuffle)], ..Tile::default() }).collect()
     }
 
     fn hear(&mut self, ctx: &Context, s: Sent) {

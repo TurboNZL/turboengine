@@ -54,7 +54,8 @@ fun Page(s: JSONObject, desk: Desk, room: PaddingValues, state: LazyGridState = 
                     SetKind.bare -> { head(); steady(parts).forEachIndexed { k, key -> val p = parts[k]; val row = p.text("part") == PartKind.line.name
                         cell("$id $key", if (k == 0 && name.isNotEmpty()) 0.dp else 10.dp, if (row && p.has("picture")) half else Int.MAX_VALUE) { if (row) LineRow(p, desk, Edge(true, true)) else Column(Modifier.fillMaxWidth()) { PartOf(p, desk) } } } }
                     SetKind.lines -> { head(); steady(parts).forEachIndexed { k, key -> val p = parts[k]; cell("$id $key", if (k > 0) 2.dp else if (name.isEmpty()) 10.dp else 0.dp) { if (p.text("part") == PartKind.line.name) LineRow(p, desk, Edge(k == 0, k == parts.lastIndex)) else Column(Modifier.fillMaxWidth()) { PartOf(p, desk) } } } }
-                    SetKind.grid -> { head(); steady(parts).forEachIndexed { k, key -> cell("$id $key", 10.dp, 1) { Column { PartOf(parts[k], desk) } } } }
+                    // a wide picture takes a phone's whole width
+                    SetKind.grid -> { head(); steady(parts).forEachIndexed { k, key -> val whole = !wide && parts[k].optJSONObject("picture")?.text("shape") == PictureShape.wide.name; cell("$id $key", 10.dp, if (whole) Int.MAX_VALUE else 1) { Column { PartOf(parts[k], desk) } } } }
                 }
             }
         }

@@ -28,7 +28,7 @@ fn every_value_is_used_in_an_example() {
     let mut by: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for (_, w) in all() { each(&w, &mut |k, v| { if let Some(s) = v.as_str() { by.entry(k.into()).or_default().insert(s.into()); } }); }
     let has = |keys: &[&str], names: &[&str]| for n in names { assert!(keys.iter().any(|k| by.get(*k).is_some_and(|s| s.contains(*n))), "{keys:?}: {n} is in no example"); };
-    has(&["tone"], Tone::VARIANTS); has(&["mark"], Mark::VARIANTS); has(&["set"], Set::VARIANTS); has(&["set"], Spread::VARIANTS); has(&["kind"], Typing::VARIANTS); has(&["step"], Step::VARIANTS); has(&["font"], Lettering::VARIANTS); has(&["edge"], Edge::VARIANTS);
+    has(&["tone"], Tone::VARIANTS); has(&["mark"], Mark::VARIANTS); has(&["set"], Set::VARIANTS); has(&["set"], Spread::VARIANTS); has(&["kind"], Typing::VARIANTS); has(&["step"], Step::VARIANTS); has(&["font"], Lettering::VARIANTS); has(&["edge"], Edge::VARIANTS); has(&["shape"], &Cut::VARIANTS[1..]); has(&["band"], Band::VARIANTS);
 }
 #[test]
 fn a_picture_without_each_field() {
@@ -63,7 +63,7 @@ fn nothing_can_be_forgotten() {
 #[test]
 fn the_kits_names_are_up_to_date() {
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../compose-kit/files/apps/android/kit/src/main/kotlin/turbonzl/kit/paint"); if !dir.exists() { return; }
-    let all = [("PartKind", Part::VARIANTS), ("Tone", Tone::VARIANTS), ("MarkKind", Mark::VARIANTS), ("SetKind", Set::VARIANTS), ("Spread", Spread::VARIANTS), ("Typing", Typing::VARIANTS), ("Step", Step::VARIANTS), ("Lettering", Lettering::VARIANTS), ("Edges", Edge::VARIANTS), ("Area", Area::VARIANTS)];
+    let all = [("PartKind", Part::VARIANTS), ("Tone", Tone::VARIANTS), ("MarkKind", Mark::VARIANTS), ("SetKind", Set::VARIANTS), ("Spread", Spread::VARIANTS), ("Typing", Typing::VARIANTS), ("Step", Step::VARIANTS), ("Lettering", Lettering::VARIANTS), ("Edges", Edge::VARIANTS), ("Area", Area::VARIANTS), ("PictureShape", Cut::VARIANTS), ("Band", Band::VARIANTS)];
     let want = format!("// Written by the screens module (WRITE=1 cargo test, in core/screens/files/native/screens). Do not edit.\n@file:Suppress(\"EnumEntryName\")\n\npackage turbonzl.kit.paint\n\n{}\n{}", all.iter().map(|(n, v)| kotlin(n, v)).collect::<String>(), kotlin_words());
     let file = dir.join("Names.kt"); if std::env::var_os("WRITE").is_some() { std::fs::write(&file, &want).unwrap(); }
     assert!(std::fs::read_to_string(&file).unwrap_or_default() == want, "the kit's Names.kt is old: WRITE=1 cargo test");

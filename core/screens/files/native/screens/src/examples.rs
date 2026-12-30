@@ -17,8 +17,9 @@ fn button_() -> Button { Button { label: "Go on".into(), tone: Tone::Strong, wid
 fn key_() -> Key { Key { icon: Icon::Check, label: "Done".into(), word: "3".into(), on: true, enabled: true, bad: true, act: Some(act_()), menu: vec![], name: "Done" } }
 fn menu_key_() -> Key { Key { act: None, menu: menu(), word: String::new(), on: false, bad: false, name: "More", ..key_() } }
 fn amount() -> Amount { Amount { text: "2".into(), unit: "kg".into(), of: "Flour".into(), less: Some(act_()), more: Some(act_()), set: Some(act_()) } }
-fn picture() -> Picture { Picture { url: "https://example.org/a.jpg".into(), name: "Anna".into(), icon: Some(Icon::Plus), round: true } }
-fn line() -> Line { Line { id: "line".into(), rank: "1".into(), picture: Some(picture()), icon: Some(Icon::Check), lead: "2 kg".into(), title: "Flour".into(), note: "White".into(), share: Some(0.6), badge: "New".into(), value: "2 left".into(), mark: Mark::Good, guess: true, dim: true, ticked: Some(true), long: true, act: Some(act_()), amount: Some(amount()), buttons: vec![button_()], keys: vec![key_(), menu_key_()], menu: menu() } }
+fn picture() -> Picture { Picture { url: "https://example.org/a.jpg".into(), name: "Anna".into(), icon: Some(Icon::Plus), round: true, shape: Cut::Square } }
+fn rating() -> Rating { Rating { label: "Rated 8.4 by 120".into(), number: "8.4".into(), count: "120".into(), word: "AVG".into(), band: Band::Good } }
+fn line() -> Line { Line { id: "line".into(), rank: "1".into(), picture: Some(picture()), icon: Some(Icon::Check), lead: "2 kg".into(), title: "Flour".into(), note: "White".into(), share: Some(0.6), badge: "New".into(), value: "2 left".into(), mark: Mark::Good, guess: true, dim: true, ticked: Some(true), playing: Some(true), rating: Some(rating()), long: true, act: Some(act_()), amount: Some(amount()), buttons: vec![button_()], keys: vec![key_(), menu_key_()], menu: menu() } }
 fn tile() -> Tile { Tile { id: "tile".into(), title: "Pancakes".into(), note: "20 minutes".into(), picture: picture(), badge: "12:04".into(), mark: Mark::Bad, share: Some(0.4), by: Some(by()), act: Some(act_()), menu: menu() } }
 fn choices_() -> Vec<Choice> { ["Red", "Green", "Blue"].map(|c| Choice { id: c.to_lowercase(), label: c.into(), group: "Colours".into() }).into() }
 fn sample() -> (String, String, Vec<(String, String)>, Vec<String>) { ("Search".into(), "Add".into(), vec![("Milk".into(), "2".into())], vec!["Edit".into(), "Delete".into()]) }
@@ -80,6 +81,9 @@ fn others() -> Vec<Section> {
         section("prose", "", Set::Card, vec![Part::Prose { spans: vec![Span { text: "All of it".into(), ..Span::default() }], lines: 0 }]),
         section("map", "From a corner", Set::Card, vec![Part::Map { boxes: vec![Solid { w: 2.0, d: 1.0, h: 2.0, colour: "#5588cc".into(), label: "Fridge".into(), ..Solid::default() }], path: vec![], label: "My kitchen".into(), front: false }]),
         section("captions", "Captions", Set::Card, Lettering::ALL.iter().flat_map(|f| Edge::ALL.iter().map(move |e| Part::TextSample { text: format!("{f:?}, {e:?}"), size: 100.0, font: *f, edge: *e, colour: "#ffffff".into(), back: "#000000".into(), strength: 0.0 })).collect()),
+        section("shapes", "Shapes", Set::Lines, Cut::ALL.iter().map(|c| Line { id: format!("cut {c:?}"), title: format!("{c:?}"), rank: "2".into(), picture: Some(Picture { name: "Anna".into(), shape: *c, ..Picture::default() }), playing: Some(false), ..Line::default() }.into()).collect()),
+        section("bands", "Bands", Set::Lines, Band::ALL.iter().map(|b| Line { id: format!("band {b:?}"), title: format!("{b:?}"), rating: Some(Rating { band: *b, label: format!("{b:?}"), number: "5".into(), ..Rating::default() }), ..Line::default() }.into()).collect()),
+        section("tall", "Tall", Set::Grid, (0..3).map(|i| Tile { id: format!("tall {i}"), title: format!("Short {i}"), picture: Picture { name: "Anna".into(), shape: Cut::Tall, ..Picture::default() }, ..Tile::default() }.into()).collect()),
         section("tiles", "Tiles", Set::Grid, (0..5).map(|i| Tile { id: format!("tile {i}"), title: if i == 2 { long.into() } else { format!("Thing {i}") }, act: Some(act_()), ..Tile::default() }.into()).collect()),
         section("none", "", Set::Lines, vec![]),
     ]

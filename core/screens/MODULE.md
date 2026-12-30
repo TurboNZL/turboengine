@@ -39,3 +39,6 @@ The module tests itself on every push that touches it (`.github/workflows/screen
 - A painter that replaces a card when something in it changes cannot let a switch slide or a marker move (TurboViewer's desktop page, measured). Change what is there, found by id.
 - An app with vitest needs `--exclude 'scripts/**'`, or vitest takes the gate's own node test for an empty suite.
 - The first run of check 3 found 18 things in the two apps' painters that no core knew of, most of them only heard by somebody with a screen reader.
+
+## Changes
+- 2026-12-30: a picture has a shape (`Picture::shape`: usual, square, wide, tall), and a grid of the narrow ones fits more across; a row can be the one playing or paused (`Line::playing`) and carry a rating (`Line::rating`). Both painters draw them. A full `Picture {..}` written out by hand needs `shape`; `..Picture::default()` does not.

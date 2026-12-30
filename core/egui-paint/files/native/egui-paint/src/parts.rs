@@ -66,12 +66,15 @@ impl Painter {
                 if !x.title.is_empty() { y += 14.0; y += self.paragraph(ui, id.with("title"), pos2(r.left() + 6.0, y), &x.title, 14.0, 650.0, k.p.muted, r.width() - 12.0) + 5.0; } else { y += gap; }
                 let names = steady(&x.parts);
                 if set == Set::Grid {
-                    let across = if r.width() > 700.0 { 4 } else { 2 };
+                    // as many across as fit the narrowest a tile of this shape may be
+                    let cut = x.parts.iter().find_map(|p| if let Part::Tile(t) = p { Some(t.picture.shape) } else { None }).unwrap_or_default();
+                    let (least, fewest) = match cut { Cut::Wide => (240.0, 1), Cut::Tall => (150.0, 2), Cut::Usual | Cut::Square => (176.0, 2) };
+                    let across = (((r.width() + 10.0) / (least + 10.0)) as usize).max(fewest);
                     let each = (r.width() - 10.0 * (across - 1) as f32) / across as f32;
                     for (row, (parts, names)) in x.parts.chunks(across).zip(names.chunks(across)).enumerate() {
                         y += if row == 0 { 0.0 } else { 10.0 };
                         // tiles in a row are as high as the highest
-                        let high = parts.iter().map(|p| if let Part::Tile(t) = p { self.tile_high(ui, t, each, 4.0 / 3.0) } else { 0.0 }).fold(0.0, f32::max);
+                        let high = parts.iter().map(|p| if let Part::Tile(t) = p { self.tile_high(ui, t, each, ratio(t.picture.shape, 4.0 / 3.0)) } else { 0.0 }).fold(0.0, f32::max);
                         let mut tallest = high;
                         for (i, (p, name)) in parts.iter().zip(names).enumerate() {
                             let cell = at(r.left() + i as f32 * (each + 10.0), y, each);
@@ -359,20 +362,24 @@ impl Painter {
                 ui.painter().galley(pos2(x + w / 2.0, y + 66.0), g, k.p.muted);
                 80.0 + h
             }
-            Part::Tile(t) => { let h = self.tile_high(ui, t, w, 4.0 / 3.0); self.tile(ui, id, t, Rect::from_min_size(r.min, vec2(w, h)), 4.0 / 3.0); h }
+            Part::Tile(t) => { let cut = ratio(t.picture.shape, 4.0 / 3.0); let h = self.tile_high(ui, t, w, cut); self.tile(ui, id, t, Rect::from_min_size(r.min, vec2(w, h)), cut); h }
             Part::Picture(p) => {
-                let t = if p.round { Rect::from_min_size(pos2(r.center().x - 80.0, y), Vec2::splat(160.0)) } else { Rect::from_min_size(r.min, vec2(w, w * 10.0 / 16.0)) };
+                // a square or a tall one is not made as wide as a wide window
+                let wide = match p.shape { Cut::Square => w.min(320.0), Cut::Tall => w.min(260.0), Cut::Usual | Cut::Wide => w };
+                let t = if p.round { Rect::from_min_size(pos2(r.center().x - 80.0, y), Vec2::splat(160.0)) } else { Rect::from_min_size(pos2(r.center().x - wide / 2.0, y), vec2(wide, wide / ratio(p.shape, 16.0 / 10.0))) };
                 self.picture(ui, p, t, k.l.card);
                 t.height()
             }
             Part::Shelf { items } => {
-                let high = items.iter().map(|t| self.tile_high(ui, t, 190.0, 16.0 / 9.0)).fold(0.0, f32::max);
+                let wide = |t: &Tile| match t.picture.shape { Cut::Square => 150.0, Cut::Tall => 130.0, Cut::Usual | Cut::Wide => 190.0 };
+                let high = items.iter().map(|t| self.tile_high(ui, t, wide(t), ratio(t.picture.shape, 16.0 / 9.0))).fold(0.0, f32::max);
                 let mut row = ui.new_child(UiBuilder::new().max_rect(Rect::from_min_size(r.min, vec2(w, high + 4.0))));
                 row.set_clip_rect(row.max_rect().intersect(ui.clip_rect()));
                 egui::ScrollArea::horizontal().id_salt(id).scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).show(&mut row, |ui| {
                     let from = ui.cursor().min.x;
-                    for (i, t) in items.iter().enumerate() { self.tile(ui, id.with((i, &t.id)), t, Rect::from_min_size(pos2(from + i as f32 * 198.0, y), vec2(190.0, high)), 16.0 / 9.0); }
-                    ui.allocate_rect(Rect::from_min_size(pos2(from, y), vec2((items.len() as f32 * 198.0 - 8.0).max(0.0), high)), Sense::hover());
+                    let mut x = from;
+                    for (i, t) in items.iter().enumerate() { let each = wide(t); self.tile(ui, id.with((i, &t.id)), t, Rect::from_min_size(pos2(x, y), vec2(each, high)), ratio(t.picture.shape, 16.0 / 9.0)); x += each + 8.0; }
+                    ui.allocate_rect(Rect::from_min_size(pos2(from, y), vec2((x - from - 8.0).max(0.0), high)), Sense::hover());
                 });
                 high
             }
@@ -494,12 +501,14 @@ impl Painter {
         let value_wide = if l.value.is_empty() { 0.0 } else { value.size().x + 20.0 };
         let dots = !l.menu.is_empty() && l.value.is_empty() && l.amount.is_none() && l.buttons.is_empty() && l.keys.is_empty();
         let ends = l.amount.as_ref().map_or(0.0, |a| self.amount_wide(ui, a)) + l.buttons.iter().map(|b| self.button_wide(ui, b) + 8.0).sum::<f32>() + l.keys.iter().map(|x| if x.word.is_empty() { 40.0 } else { kit::chip_wide(ui.painter(), &k, &x.word, true) }).sum::<f32>();
-        let right = r.right() - 4.0 - value_wide - if below { 0.0 } else { ends } - if dots { 40.0 } else { 0.0 };
+        let rating = l.rating.as_ref().map(|x| (x, self.rating_wide(ui, x)));
+        let rating_wide = rating.map_or(0.0, |x| x.1 + 8.0);
+        let right = r.right() - 4.0 - rating_wide - value_wide - if below { 0.0 } else { ends } - if dots { 40.0 } else { 0.0 };
 
         let tick = l.ticked.map(|t| { let at = left; left += 34.0; (at, t) });
-        let rank = (!l.rank.is_empty()).then(|| { let at = left; left += 26.0; at });
+        let rank = (!l.rank.is_empty() || l.playing.is_some() && l.picture.is_none()).then(|| { let at = left; left += 26.0; at });
         let mark = colour(&k, l.mark).filter(|_| l.mark != Mark::Accent).map(|c| { let at = left; left += 22.0; (at, c) });
-        let picture = l.picture.as_ref().map(|p| { let size = if p.round { Vec2::splat(if edge.is_some() { 48.0 } else { 38.0 }) } else { let w = if edge.is_some() { 116.0 } else { 76.0 }; vec2(w, w * 9.0 / 16.0) }; let at = left; left += size.x + 12.0; (at, p, size) });
+        let picture = l.picture.as_ref().map(|p| { let small = if edge.is_some() { 48.0 } else { 38.0 }; let size = if p.round { Vec2::splat(small) } else { match p.shape { Cut::Square => Vec2::splat(small), Cut::Tall => vec2(small * 9.0 / 12.0, small * 4.0 / 3.0), cut => { let w: f32 = match (cut, edge.is_some()) { (Cut::Wide, true) => 160.0, (Cut::Wide, false) => 128.0, (_, true) => 116.0, _ => 76.0 }; vec2(w.min(r.width() * 0.42), w.min(r.width() * 0.42) * 9.0 / 16.0) } } }; let at = left; left += size.x + 12.0; (at, p, size) });
         let icon = l.icon.and_then(|i| icons::of(&self.kitchen, i)).map(|i| { let at = left; left += 28.0; (at, i) });
 
         let room = (right - left).max(24.0);
@@ -510,7 +519,7 @@ impl Painter {
         let mut job = LayoutJob::default();
         let part = |t: &str, weight: f32, ink: Color32| { let mut f = kit::job(t, 16.0, weight, ink, room).sections.remove(0).format; if l.ticked == Some(true) { f.strikethrough = Stroke::new(1.0, see(k.p.fg, 0.6)); } (t.to_owned(), f) };
         if !l.lead.is_empty() { let (t, f) = part(&format!("{} ", l.lead), 700.0, ink); job.append(&t, 0.0, f); }
-        let (t, f) = part(&l.title, if l.long { 450.0 } else { 550.0 }, ink); job.append(&t, 0.0, f);
+        let (t, f) = part(&l.title, if l.long { 450.0 } else { 550.0 }, if l.playing.is_some() { see(k.p.accent, fade) } else { ink }); job.append(&t, 0.0, f);
         if beside { let (t, f) = part(&format!(", {}", l.note), 450.0, see(k.p.muted, fade)); job.append(&t, 0.0, f); }
         job.wrap = egui::text::TextWrapping { max_width: (room - badge_wide).max(24.0), max_rows: if l.long { 6 } else if l.amount.is_some() || l.picture.is_some() { 2 } else { 1 }, break_anywhere: !l.long && l.picture.is_none(), overflow_character: Some('…') };
         let title = ui.painter().layout_job(job);
@@ -538,10 +547,22 @@ impl Painter {
             ui.painter().circle(c, 11.0, if on { k.p.accent } else { Color32::TRANSPARENT }, Stroke::new(1.5, if on { k.p.accent } else { see(k.p.muted, 0.8) }));
             if on { ic::draw(ui.painter(), ic::CHECK, Rect::from_center_size(c, Vec2::splat(14.0)), k.p.accent_ink); }
         }
-        if let Some(at) = rank { kit::text(ui.painter(), pos2(at, mid), Align2::LEFT_CENTER, &l.rank, 14.0, 550.0, k.p.muted, 24.0); }
+        if let Some(at) = rank {
+            match l.playing {
+                Some(on) => self.playing_sign(ui, id.with("playing"), on, pos2(at + 8.0, mid)),
+                None => { kit::text(ui.painter(), pos2(at, mid), Align2::LEFT_CENTER, &l.rank, 14.0, 550.0, k.p.muted, 24.0); }
+            }
+        }
         // a full dot is known, a ring is a guess
         if let Some((at, c)) = mark { let m = pos2(at + 5.0, mid); if l.guess { ui.painter().circle_stroke(m, 4.0, Stroke::new(2.0, c)); } else { ui.painter().circle_filled(m, 5.0, c); } }
-        if let Some((at, p, size)) = picture { self.picture(ui, p, Rect::from_min_size(pos2(at, mid - size.y / 2.0), size), (k.l.card - 6.0).clamp(4.0, 12.0)); }
+        if let Some((at, p, size)) = picture {
+            let spot = Rect::from_min_size(pos2(at, mid - size.y / 2.0), size);
+            self.picture(ui, p, spot, (k.l.card - 6.0).clamp(4.0, 12.0));
+            if let Some(on) = l.playing.filter(|_| rank.is_none()) {
+                ui.painter().rect_filled(spot, (k.l.card - 6.0).clamp(4.0, 12.0), Color32::from_black_alpha(130));
+                self.playing_sign(ui, id.with("playing"), on, spot.center());
+            }
+        }
         if let Some((at, i)) = icon { ic::draw(ui.painter(), i, Rect::from_center_size(pos2(at + 9.0, mid), Vec2::splat(18.0)), k.p.accent); }
 
         let mut y = mid - words / 2.0;
@@ -563,6 +584,7 @@ impl Painter {
         if let Some(share) = l.share { self.filled(ui, Rect::from_min_size(pos2(left, y + 4.0), vec2(room, 4.0)), share.clamp(0.0, 1.0) as f32, false); }
 
         if !l.value.is_empty() { ui.painter().galley(pos2(right + 10.0, mid - value.size().y / 2.0), value, k.p.muted); }
+        if let Some((x, w)) = rating { self.rating(ui, id.with("rating"), x, pos2(right + value_wide + 4.0 + w / 2.0, mid)); }
         let end_mid = if below { r.top() + top_row + 19.0 } else { mid };
         let mut end = r.right() - 4.0;
         for (i, key) in l.keys.iter().enumerate().rev() { end = self.key(ui, id.with(("key", i)), key, end, end_mid, 40.0, true); }
@@ -582,4 +604,52 @@ impl Painter {
         }
         high
     }
+}
+
+/// How wide a picture cut like this is for its height; `usual` where the place has its own.
+pub(crate) fn ratio(cut: Cut, usual: f32) -> f32 { match cut { Cut::Usual => usual, Cut::Square => 1.0, Cut::Wide => 16.0 / 9.0, Cut::Tall => 9.0 / 16.0 } }
+
+impl Painter {
+    /// Three bars for what is playing, two for what is paused.
+    fn playing_sign(&self, ui: &Ui, id: Id, on: bool, at: egui::Pos2) {
+        let ink = self.k.p.accent;
+        let bars: &[(f32, f32)] = if on { &[(-5.0, 9.0), (0.0, 15.0), (5.0, 11.0)] } else { &[(-3.5, 13.0), (3.5, 13.0)] };
+        for (x, high) in bars { kit::fill(ui.painter(), Rect::from_center_size(at + vec2(*x, 0.0), vec2(3.0, *high)), 1.5, ink); }
+        let words = &self.kitchen.words;
+        let name = if on { &words.playing } else { &words.paused };
+        ui.interact(Rect::from_center_size(at, Vec2::splat(18.0)), id, Sense::hover()).widget_info(|| egui::WidgetInfo::labeled(egui::Role::Image, true, name));
+    }
+    fn rating_words(&self, ui: &Ui, x: &Rating) -> [std::sync::Arc<egui::Galley>; 3] {
+        let k = &self.k;
+        let lay = |t: &str, size: f32, weight: f32, ink: Color32| ui.painter().layout_job(kit::job(t, size, weight, ink, 90.0));
+        [lay(&x.number, 13.0, 700.0, k.p.fg), lay(&x.count, 11.0, 500.0, k.p.muted), lay(&x.word, 10.0, 700.0, k.p.muted)]
+    }
+    pub(crate) fn rating_wide(&self, ui: &Ui, x: &Rating) -> f32 { 30.0 + self.rating_words(ui, x).iter().filter(|g| !g.text().is_empty()).map(|g| g.size().x + 4.0).sum::<f32>() }
+    /// A star in the colour of its band, then the number, the count and the word.
+    pub(crate) fn rating(&self, ui: &Ui, id: Id, x: &Rating, middle: egui::Pos2) {
+        let k = &self.k;
+        let wide = self.rating_wide(ui, x);
+        let r = Rect::from_center_size(middle, vec2(wide, 24.0));
+        kit::fill(ui.painter(), r, 12.0, see(k.p.fg, 0.07));
+        let ink = match x.band { Band::Top => k.p.top, Band::Good => k.p.good, Band::Warn => k.p.warn, Band::Bad => k.p.bad, Band::Muted => k.p.muted };
+        star(ui.painter(), pos2(r.left() + 14.0, middle.y), 6.0, ink);
+        let mut at = r.left() + 24.0;
+        for g in self.rating_words(ui, x) {
+            if g.text().is_empty() { continue; }
+            let size = g.size();
+            ui.painter().galley(pos2(at, middle.y - size.y / 2.0), g, k.p.fg);
+            at += size.x + 4.0;
+        }
+        ui.interact(r, id, Sense::hover()).widget_info(|| egui::WidgetInfo::labeled(egui::Role::Image, true, &x.label));
+    }
+}
+
+/// A full five-pointed star.
+fn star(p: &egui::Painter, c: egui::Pos2, size: f32, ink: Color32) {
+    let at = |i: usize| c + size * if i % 2 == 0 { 1.0 } else { 0.45 } * egui::Vec2::angled(std::f32::consts::TAU * (i as f32 / 10.0 - 0.25));
+    let mut m = egui::Mesh::default();
+    m.colored_vertex(c, ink);
+    for i in 0..10 { m.colored_vertex(at(i), ink); }
+    for i in 0..10u32 { m.add_triangle(0, 1 + i, 1 + (i + 1) % 10); }
+    p.add(egui::Shape::mesh(m));
 }

@@ -20,6 +20,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Path
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -109,6 +114,43 @@ private fun PictureOf(o: JSONObject, modifier: Modifier, shape: RoundedCornerSha
         if (url.isNotEmpty()) k.photo(url, Modifier.matchParentSize())
     }
 }
+/** How wide a picture is for its height; `usual` where the place has its own. */
+internal fun ratio(o: JSONObject, usual: Float): Float = when (PictureShape.valueOf(o.text("shape").ifEmpty { PictureShape.usual.name })) { PictureShape.usual -> usual; PictureShape.square -> 1f; PictureShape.wide -> 16 / 9f; PictureShape.tall -> 9 / 16f }
+/** A row's picture: round, or cut as it says, at the sizes the desktop painter has. */
+private fun thumb(o: JSONObject, edged: Boolean): Modifier {
+    val small = if (edged) 48.dp else 38.dp
+    if (o.optBoolean("round")) return Modifier.size(small)
+    return when (PictureShape.valueOf(o.text("shape").ifEmpty { PictureShape.usual.name })) {
+        PictureShape.square -> Modifier.size(small)
+        PictureShape.tall -> Modifier.width(small * 0.75f).aspectRatio(9 / 16f)
+        PictureShape.wide -> Modifier.width(if (edged) 144.dp else 112.dp).aspectRatio(16 / 9f)
+        PictureShape.usual -> Modifier.width(if (edged) 116.dp else 76.dp).aspectRatio(16 / 9f)
+    }
+}
+/** Three bars for what is playing, two for what is paused. */
+@Composable
+private fun PlayingSign(on: Boolean, ink: Color) {
+    val w = LocalKitchen.current.words; val name = if (on) w.playing else w.paused
+    Canvas(Modifier.size(18.dp).semantics { contentDescription = name }) {
+        val bars = if (on) listOf(-5f to 9f, 0f to 15f, 5f to 11f) else listOf(-3.5f to 13f, 3.5f to 13f)
+        for ((x, high) in bars) drawRoundRect(ink, Offset(center.x + (x - 1.5f).dp.toPx(), center.y - (high / 2).dp.toPx()), Size(3.dp.toPx(), high.dp.toPx()), CornerRadius(1.5.dp.toPx()))
+    }
+}
+/** A star in the colour of its band, then the number, the count and the word. A screen reader hears the label. */
+@Composable
+private fun RatingOf(o: JSONObject) {
+    val p = LocalPalette.current; val t = MaterialTheme.typography; val label = o.text("label")
+    val ink = when (Band.valueOf(o.text("band"))) { Band.top -> p.top; Band.good -> p.good; Band.warn -> p.warn; Band.bad -> p.bad; Band.muted -> p.muted }
+    Row(Modifier.padding(start = 8.dp).clip(CircleShape).background(p.fg.copy(alpha = 0.07f)).padding(horizontal = 8.dp, vertical = 4.dp).clearAndSetSemantics { contentDescription = label }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Canvas(Modifier.size(12.dp)) {
+            val star = Path()
+            for (i in 0 until 10) { val a = Math.PI * 2 * (i / 10.0 - 0.25); val far = size.minDimension / 2 * if (i % 2 == 0) 1f else 0.45f; val x = center.x + far * cos(a).toFloat(); val y = center.y + far * sin(a).toFloat(); if (i == 0) star.moveTo(x, y) else star.lineTo(x, y) }
+            star.close(); drawPath(star, ink)
+        }
+        Text(o.text("number"), style = t.labelMedium, fontWeight = FontWeight.Bold, maxLines = 1)
+        for (more in listOf(o.text("count"), o.text("word"))) if (more.isNotEmpty()) Text(more, style = t.labelSmall, color = p.muted, maxLines = 1)
+    }
+}
 /** A line as wide as its share. */
 @Composable
 private fun Filled(share: Double, high: Dp, faint: Boolean = true) { val p = LocalPalette.current; val shape = RoundedCornerShape(high / 2); val to by animateFloatAsState(share.toFloat().coerceIn(0f, 1f), label = "share"); Box(Modifier.fillMaxWidth().height(high).clip(shape).background(if (faint) p.fg.copy(alpha = 0.1f) else Color.Transparent)) { Box(Modifier.fillMaxWidth(to).fillMaxHeight().clip(shape).background(p.accent)) } }
@@ -133,7 +175,7 @@ private fun Dots(menu: JSONArray, title: String, desk: Desk) {
 fun LineRow(l: JSONObject, desk: Desk, edge: Edge?) {
     val p = LocalPalette.current; val look = LocalLook.current; val t = MaterialTheme.typography; val k = LocalKitchen.current; val haptic = LocalHapticFeedback.current; val source = remember { MutableInteractionSource() }
     val act = l.act(); val menu = l.optJSONArray("menu"); val mark = colour(l.text("mark")); val ticked = if (l.has("ticked")) l.optBoolean("ticked") else null; val long = l.optBoolean("long"); val title = l.text("title"); val note = l.text("note"); val lead = l.text("lead"); val value = l.text("value"); val pic = l.optJSONObject("picture")
-    val (where, hold) = held(menu, title, desk)
+    val (where, hold) = held(menu, title, desk); val playing = if (l.has("playing")) l.optBoolean("playing") else null
     val inner = if (look.grouped) 6.dp else minOf(look.card, 5.dp); val shape = if (edge == null) RoundedCornerShape(minOf(look.card, 12.dp)) else { val a = if (edge.first) look.card else inner; val b = if (edge.last) look.card else inner; RoundedCornerShape(a, a, b, b) }
     val faded by animateFloatAsState(if (l.optBoolean("dim")) 0.5f else 1f, label = "dim")
     val state = ticked?.let { if (it) k.words.ticked else k.words.notTicked }
@@ -145,21 +187,31 @@ fun LineRow(l: JSONObject, desk: Desk, edge: Edge?) {
         .heightIn(min = if (edge != null) 52.dp else 46.dp).padding(start = if (edge == null) 2.dp else if (pic != null) 8.dp else 14.dp, end = 4.dp, top = 3.dp, bottom = 3.dp), verticalArrangement = Arrangement.Center) {
       Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         if (ticked != null) { Mark(ticked); Spacer(Modifier.width(12.dp)) }
-        if (l.text("rank").isNotEmpty()) Text(l.text("rank"), Modifier.widthIn(min = 26.dp), color = p.muted, style = t.labelLarge)
+        // the sign of what is playing stands where the number did, or on the picture where there is none
+        val rank = l.text("rank"); val inColumn = rank.isNotEmpty() || playing != null && pic == null
+        if (inColumn) Box(Modifier.widthIn(min = 26.dp)) { if (playing != null) PlayingSign(playing, p.accent) else Text(rank, color = p.muted, style = t.labelLarge) }
         // a full dot is known, a ring is a guess
         if (mark != null && l.text("mark") != MarkKind.accent.name) { Box(Modifier.size(10.dp).then(if (l.optBoolean("guess")) Modifier.border(2.dp, mark, CircleShape) else Modifier.clip(CircleShape).background(mark))); Spacer(Modifier.width(12.dp)) }
-        if (pic != null) { val round = pic.optBoolean("round"); PictureOf(pic, Modifier.padding(vertical = 4.dp).then(if (round) Modifier.size(if (edge != null) 48.dp else 38.dp) else Modifier.width(if (edge != null) 116.dp else 76.dp).aspectRatio(16 / 9f)), RoundedCornerShape((look.card - 6.dp).coerceIn(4.dp, 12.dp))); Spacer(Modifier.width(12.dp)) }
+        if (pic != null) {
+            val cut = RoundedCornerShape((look.card - 6.dp).coerceIn(4.dp, 12.dp))
+            Box(Modifier.padding(vertical = 4.dp).then(thumb(pic, edge != null)), contentAlignment = Alignment.Center) {
+                PictureOf(pic, Modifier.fillMaxSize(), cut)
+                if (playing != null && !inColumn) { Box(Modifier.matchParentSize().clip(cut).background(Color.Black.copy(alpha = 0.5f))); PlayingSign(playing, p.accent) }
+            }
+            Spacer(Modifier.width(12.dp))
+        }
         k.icon(l.text("icon"))?.let { Glyph(it, null, Modifier.size(18.dp), p.accent); Spacer(Modifier.width(10.dp)) }
         Column(Modifier.weight(1f).graphicsLayer { alpha = faded }.padding(vertical = if (long) 8.dp else 2.dp)) {
             val beside = long && note.isNotEmpty() && ticked != null
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(buildAnnotatedString { if (lead.isNotEmpty()) { withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(lead) }; append(" ") }; append(title); if (beside) withStyle(SpanStyle(color = p.muted)) { append(", $note") } }, Modifier.weight(1f, fill = false), style = t.bodyLarge, fontWeight = if (long) null else FontWeight.Medium, textDecoration = if (ticked == true) TextDecoration.LineThrough else null, maxLines = if (long) 6 else if (l.has("amount") || pic != null) 2 else 1, overflow = TextOverflow.Ellipsis)
+                Text(buildAnnotatedString { if (lead.isNotEmpty()) { withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(lead) }; append(" ") }; if (playing != null) withStyle(SpanStyle(color = p.accent)) { append(title) } else append(title); if (beside) withStyle(SpanStyle(color = p.muted)) { append(", $note") } }, Modifier.weight(1f, fill = false), style = t.bodyLarge, fontWeight = if (long) null else FontWeight.Medium, textDecoration = if (ticked == true) TextDecoration.LineThrough else null, maxLines = if (long) 6 else if (l.has("amount") || pic != null) 2 else 1, overflow = TextOverflow.Ellipsis)
                 if (l.text("badge").isNotEmpty()) Text(l.text("badge"), Modifier.clip(RoundedCornerShape(minOf(look.control, 10.dp))).background(p.accent).padding(horizontal = 8.dp, vertical = 2.dp), color = p.accentInk, style = t.labelSmall, maxLines = 1)
             }
             if (note.isNotEmpty() && !beside) Text(note, style = t.bodySmall, color = p.muted, maxLines = if (long) 3 else if (pic != null) 2 else 1, overflow = TextOverflow.Ellipsis)
             if (l.has("share")) { Spacer(Modifier.height(4.dp)); Filled(l.optDouble("share"), 4.dp, false) }
         }
         if (value.isNotEmpty()) Text(value, Modifier.padding(horizontal = 10.dp), style = t.labelLarge, color = if (l.text("mark") == MarkKind.accent.name) p.accent else p.muted, maxLines = 1)
+        l.optJSONObject("rating")?.let { RatingOf(it) }
         if (!below) End()
         // the dots show that there is a menu, where nothing else stands at the end
         if (menu != null && value.isEmpty() && !l.has("amount") && !l.has("buttons") && !l.has("keys")) Dots(menu, title, desk)
@@ -171,7 +223,7 @@ fun LineRow(l: JSONObject, desk: Desk, edge: Edge?) {
 private fun TileOf(o: JSONObject, desk: Desk, wide: Float = 4 / 3f) {
     val shape = RoundedCornerShape(LocalLook.current.card); val source = remember { MutableInteractionSource() }; val act = o.act(); val (where, hold) = held(o.optJSONArray("menu"), o.text("title"), desk); val more = LocalKitchen.current.words.menu
     Column(Modifier.fillMaxWidth().then(where).squeeze(source, 0.97f).card(shape).clip(shape).then(if (act != null || hold != null) Modifier.combinedClickable(source, LocalIndication.current, onLongClickLabel = if (hold != null) more else null, onLongClick = hold) { act?.let { desk.use(it) } } else Modifier)) {
-        o.optJSONObject("picture")?.let { Box(if (it.optBoolean("round")) Modifier.padding(12.dp).widthIn(max = 200.dp).fillMaxWidth().aspectRatio(1f).align(Alignment.CenterHorizontally) else Modifier.fillMaxWidth().aspectRatio(wide)) {
+        o.optJSONObject("picture")?.let { Box(if (it.optBoolean("round")) Modifier.padding(12.dp).widthIn(max = 200.dp).fillMaxWidth().aspectRatio(1f).align(Alignment.CenterHorizontally) else Modifier.fillMaxWidth().aspectRatio(ratio(it, wide))) {
             PictureOf(it, Modifier.fillMaxSize(), RoundedCornerShape(0.dp)); val badge = o.text("badge")
             if (badge.isNotEmpty()) Text(badge, Modifier.align(Alignment.BottomEnd).padding(6.dp).clip(RoundedCornerShape(minOf(LocalLook.current.control, 6.dp))).background(if (o.text("mark") == MarkKind.none.name) Color.Black.copy(alpha = 0.78f) else colour(o.text("mark"))!!).padding(horizontal = 6.dp, vertical = 2.dp), color = if (o.text("mark") == MarkKind.none.name) Color.White else Color.Black, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
             if (o.has("share")) Box(Modifier.align(Alignment.BottomCenter)) { Filled(o.optDouble("share"), 4.dp) }
@@ -256,8 +308,8 @@ fun ColumnScope.PartOf(p: JSONObject, desk: Desk) {
         PartKind.field -> { val f = p.getJSONObject("field"); val now = desk.fields[f.text("id")]?.trim(); Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { Typed(f, desk, p.act("live"), p.act("left")); p.optJSONObject("save")?.let { b -> if (now != null && now != f.text("text")) Press(b, desk, value = now) } } }
         PartKind.line -> LineRow(p, desk, null)
         PartKind.tile -> TileOf(p, desk)
-        PartKind.picture -> PictureOf(p, if (p.optBoolean("round")) Modifier.align(Alignment.CenterHorizontally).size(160.dp) else Modifier.fillMaxWidth().aspectRatio(16 / 10f), RoundedCornerShape(LocalLook.current.card))
-        PartKind.shelf -> { val all = p.optJSONArray("items").objects(); LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { itemsIndexed(all, key = { i, o -> "${o.text("id")} $i" }) { _, o -> Box(Modifier.width(190.dp)) { TileOf(o, desk, 16 / 9f) } } } }
+        PartKind.picture -> PictureOf(p, if (p.optBoolean("round")) Modifier.align(Alignment.CenterHorizontally).size(160.dp) else Modifier.align(Alignment.CenterHorizontally).widthIn(max = when (p.text("shape")) { PictureShape.square.name -> 320.dp; PictureShape.tall.name -> 260.dp; else -> Dp.Infinity }).fillMaxWidth().aspectRatio(ratio(p, 16 / 10f)), RoundedCornerShape(LocalLook.current.card))
+        PartKind.shelf -> { val all = p.optJSONArray("items").objects(); LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { itemsIndexed(all, key = { i, o -> "${o.text("id")} $i" }) { _, o -> val wide = when (o.optJSONObject("picture")?.text("shape")) { PictureShape.square.name -> 150.dp; PictureShape.tall.name -> 130.dp; else -> 190.dp }; Box(Modifier.width(wide)) { TileOf(o, desk, 16 / 9f) } } } }
         PartKind.links -> BoxWithConstraints { val across = if (maxWidth > 700.dp) 3 else 2; val shape = RoundedCornerShape(LocalLook.current.card)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { for (row in p.optJSONArray("links").objects().chunked(across)) Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (o in row) Column(Modifier.weight(1f).fillMaxHeight().card(shape).clip(shape).clickable { o.act()?.let { desk.use(it) } }.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { k.icon(o.text("icon"))?.let { Glyph(it, null, Modifier.size(22.dp), LocalPalette.current.accent) }; Text(o.text("title"), style = MaterialTheme.typography.titleSmall); Small(o.text("note")) }

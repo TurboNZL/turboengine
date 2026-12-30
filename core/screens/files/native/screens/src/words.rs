@@ -14,7 +14,7 @@ macro_rules! words { ($($(#[$m:meta])* $f:ident = $d:expr;)*) => {
 } }
 words! {
     back = "Back"; cancel = "Cancel"; close = "Close"; undo = "Undo"; clear = "Clear"; menu = "More"; loading = "Loading";
-    less = "Less: {}"; more = "More: {}"; ticked = "ticked"; not_ticked = "not ticked"; chosen = "Chosen"; on = "On"; off = "Off";
+    less = "Less: {}"; more = "More: {}"; ticked = "ticked"; not_ticked = "not ticked"; chosen = "Chosen"; playing = "Playing"; paused = "Paused"; on = "On"; off = "Off";
     step_finished = "Step {}, finished"; change = "Change {}"; up_to = "up to {}"; most = "Most: {}"; show_more = "More"; show_less = "Less"; preview = "Preview of the look";
     /// The panel that changes the look.
     look = "Look"; look_note = "The shape, type and motion of everything."; colours = "Colours"; colours_note = "Any colour works with any look."; dark = "Dark"; light = "Light"; follow = "Follow my phone's light or dark";

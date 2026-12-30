@@ -13,6 +13,8 @@ enum class Step { welcome, working, done, failed }
 enum class Lettering { default, smallcaps, mono }
 enum class Edges { none, shadow, outline }
 enum class Area { main, side, bar, title }
+enum class PictureShape { usual, square, wide, tall }
+enum class Band { top, good, warn, bad, muted }
 
 class Words(private val j: org.json.JSONObject) {
     val back: String = j.getString("back")
@@ -27,6 +29,8 @@ class Words(private val j: org.json.JSONObject) {
     val ticked: String = j.getString("ticked")
     val notTicked: String = j.getString("not_ticked")
     val chosen: String = j.getString("chosen")
+    val playing: String = j.getString("playing")
+    val paused: String = j.getString("paused")
     val on: String = j.getString("on")
     val off: String = j.getString("off")
     fun stepFinished(of: String): String = j.getString("step_finished").replace("{}", of)

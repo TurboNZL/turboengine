@@ -243,3 +243,33 @@ fn page(parts: Vec<Part>) -> Window {
     d.press("Dark");
     assert_eq!(d.took(), [("look".into(), json!("purple"))]);
 }
+
+/// The shapes of pictures, and a row that is playing and rated.
+#[test] fn shapes_playing_and_ratings() {
+    let tile = |i: usize| -> Part { Tile { id: i.to_string(), title: format!("Tile {i}"), picture: Picture { name: "A".into(), shape: Cut::Square, ..Picture::default() }, act: Some(act("open")), ..Tile::default() }.into() };
+    let mut window = page(vec![]);
+    let song = Line { id: "s".into(), rank: "3".into(), title: "Night Drive".into(), playing: Some(true), rating: Some(Rating { label: "Rated 8.4".into(), number: "8.4".into(), count: "12".into(), word: "AVG".into(), band: Band::Good }), ..Line::default() };
+    window.screen.sections = vec![section("t", "", Set::Grid, (0..8).map(tile).collect()), section("s", "", Set::Lines, vec![song.into()])];
+    for (wide, across) in [(380.0, 2), (1200.0, 5)] {
+        let mut d = Desk::new(window.clone(), vec2(wide, 2000.0));
+        d.run(10);
+        let at = |name: &str| d.nodes.iter().find(|n| n.0 == name).map(|n| n.1).unwrap_or_else(|| panic!("no {name}: {:?}", d.nodes.iter().map(|n| &n.0).collect::<Vec<_>>()));
+        assert_eq!((0..8).filter(|i| (at(&format!("Tile {i}")).top() - at("Tile 0").top()).abs() < 1.0).count(), across);
+        at("Playing");
+        at("Rated 8.4");
+    }
+}
+
+/// What a list of very many rows costs, described and drawn.
+#[test] #[ignore] fn ten_thousand_songs() {
+    let rows = (0..10_000).map(|i| Line { id: i.to_string(), rank: i.to_string(), title: format!("Song {i}"), note: "Somebody, an album".into(), picture: Some(Picture { url: format!("c:{i}"), shape: Cut::Square, ..Picture::default() }), act: Some(act("play")), menu: vec![], ..Line::default() }.into()).collect();
+    let mut window = page(vec![]);
+    window.screen.sections = vec![section("s", "", Set::Lines, rows)];
+    let mut d = Desk::new(window.clone(), vec2(1200.0, 800.0));
+    let t = std::time::Instant::now();
+    d.run(60);
+    println!("one picture of 10000 rows: {:.2} ms", t.elapsed().as_secs_f64() * 1000.0 / 60.0);
+    let t = std::time::Instant::now();
+    for _ in 0..20 { std::hint::black_box(window.clone()); }
+    println!("copying the description: {:.2} ms", t.elapsed().as_secs_f64() * 1000.0 / 20.0);
+}

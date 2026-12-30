@@ -16,6 +16,7 @@ pub use words::*;
 
 include!(concat!(env!("OUT_DIR"), "/names.rs"));
 
+impl Cut { fn is_usual(&self) -> bool { *self == Cut::Usual } }
 fn is_false(b: &bool) -> bool { !*b }
 
 /// Everything there is to see. `key` says which page this is: a new one slides in, the same one is only drawn again. `depth`: how far in it is, which gives the direction.
@@ -176,6 +177,9 @@ pub struct Line {
     #[serde(skip_serializing_if = "is_false")] pub dim: bool,
     /// Can be ticked, and whether it is.
     #[serde(skip_serializing_if = "Option::is_none")] pub ticked: Option<bool>,
+    /// This is the one that is playing (or, `false`, paused): its title in the accent, and a sign where its number stood.
+    #[serde(skip_serializing_if = "Option::is_none")] pub playing: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")] pub rating: Option<Rating>,
     /// May take more than one line.
     #[serde(skip_serializing_if = "is_false")] pub long: bool,
     #[serde(skip_serializing_if = "Option::is_none")] pub act: Option<Act>,
@@ -185,9 +189,12 @@ pub struct Line {
     #[serde(skip_serializing_if = "Vec::is_empty")] pub keys: Vec<Key>,
     #[serde(skip_serializing_if = "Vec::is_empty")] pub menu: Vec<MenuItem>,
 }
+/// A score at the end of a row: a star in the colour of its band, the number, how many gave it, a word ("AVG"). `label`: the whole of it for a screen reader.
+#[derive(Clone, Debug, Default, Serialize)]
+pub struct Rating { pub label: String, pub number: String, #[serde(skip_serializing_if = "String::is_empty")] pub count: String, #[serde(skip_serializing_if = "String::is_empty")] pub word: String, pub band: Band }
 /// `name` stands in for a picture that is not there (its first letter), or else `icon`.
 #[derive(Clone, Debug, Default, Serialize)]
-pub struct Picture { pub url: String, #[serde(skip_serializing_if = "String::is_empty")] pub name: String, #[serde(skip_serializing_if = "Option::is_none")] pub icon: Option<Icon>, #[serde(skip_serializing_if = "is_false")] pub round: bool }
+pub struct Picture { pub url: String, #[serde(skip_serializing_if = "String::is_empty")] pub name: String, #[serde(skip_serializing_if = "Option::is_none")] pub icon: Option<Icon>, #[serde(skip_serializing_if = "is_false")] pub round: bool, #[serde(skip_serializing_if = "Cut::is_usual")] pub shape: Cut }
 /// Something with a picture, beside others like it. `badge`: on the picture (a length, LIVE), in the colour of `mark`. `share`: a line along the picture's lower edge,
 /// filled this far. `by`: whose it is, with a picture and an action of its own.
 #[derive(Clone, Debug, Default, Serialize)]
@@ -223,6 +230,10 @@ pub struct Span { pub text: String, #[serde(skip_serializing_if = "is_false")] p
 
 macro_rules! names { ($($(#[$m:meta])* $n:ident { $first:ident $(, $v:ident)* $(,)? })*) => { $($(#[$m])* #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, VariantNames)] #[serde(rename_all = "camelCase")] #[strum(serialize_all = "camelCase")] pub enum $n { #[default] $first $(, $v)* } impl $n { pub const ALL: &'static [$n] = &[$n::$first $(, $n::$v)*]; })* } }
 names! {
+    /// How a picture is cut. `usual`: as its place has it (a tile 4 by 3; on a shelf or in a row 16 by 9). `tall`: 9 by 16. A grid fits more of the narrow ones across.
+    Cut { Usual, Square, Wide, Tall }
+    /// The colour of a rating's star.
+    Band { Top, Good, Warn, Bad, Muted }
     Step { Welcome, Working, Done, Failed }
     /// How words or a button look: `Strong` is the one thing to do here, `Figure` the number a card is about, `Warn` something to know about, `Bad` an error or something
     /// that cannot be undone.
