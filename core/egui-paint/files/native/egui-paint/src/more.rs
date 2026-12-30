@@ -6,6 +6,8 @@ use serde_json::{Value, json};
 use turbo_egui::{icons as ic, kit::{self, Glass, Palette, blend, see}};
 use turbo_screens::*;
 
+/// what a rating adds under a tile's words
+const RATED: f32 = 30.0;
 const BEHIND_BADGE: Color32 = Color32::from_black_alpha(200);
 
 fn text_job(text: &str, size: f32, weight: f32, ink: Color32, wide: f32, rows: usize) -> LayoutJob {
@@ -42,7 +44,7 @@ impl Painter {
     fn tile_picture(t: &Tile, wide: f32, ratio: f32) -> f32 { if t.picture.round { (wide - 24.0).min(200.0) + 24.0 } else { wide / ratio } }
     pub(crate) fn tile_high(&self, ui: &Ui, t: &Tile, wide: f32, ratio: f32) -> f32 {
         let (title, note) = self.tile_words(ui, t, wide);
-        Self::tile_picture(t, wide, ratio) + (title.size().y.max(34.0) + note.size().y).max(if t.by.is_some() { 34.0 } else { 0.0 }) + 20.0
+        Self::tile_picture(t, wide, ratio) + (title.size().y.max(34.0) + note.size().y).max(if t.by.is_some() { 34.0 } else { 0.0 }) + if t.rating.is_some() { RATED } else { 0.0 } + 20.0
     }
 
     /// Something with a picture, beside others like it. `high`: as tall as its neighbours.
@@ -75,7 +77,9 @@ impl Painter {
         let (title, note) = self.tile_words(ui, t, r.width());
         let h = title.size().y.max(34.0);
         ui.painter().galley(pos2(left, y), title, k.p.fg);
+        let low = note.size().y;
         ui.painter().galley(pos2(left, y + h), note, k.p.muted);
+        if let Some(x) = &t.rating { let wide = self.rating_wide(ui, x); self.rating(ui, id.with("rating"), x, pos2(left + wide / 2.0, y + h + low + 16.0)); }
         if holds {
             let at = Rect::from_center_size(pos2(r.right() - 20.0, y + 14.0), Vec2::splat(34.0));
             let dotted = kit::key(ui, &k, at.center(), 34.0, ic::MORE, &self.kitchen.words.change.replace("{}", &t.title), false, true).clicked();

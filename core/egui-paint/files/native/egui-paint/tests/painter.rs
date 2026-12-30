@@ -345,3 +345,13 @@ fn page(parts: Vec<Part>) -> Window {
     assert!(at("Less: Memories").left() - at("Memories").left() >= 40.0 + 68.0, "{:?} {:?}", at("Memories"), at("Less: Memories"));
     assert!(at("More: Memories").right() <= at("Memories").right());
 }
+
+/// A tile's rating is heard, and the tile makes room for it.
+#[test] fn a_tile_can_be_rated() {
+    let tile = |rating: Option<Rating>| -> Part { Tile { id: "a".into(), title: "Album".into(), note: "Somebody".into(), rating, ..Tile::default() }.into() };
+    let mut window = page(vec![]);
+    window.screen.sections = vec![section("t", "", Set::Grid, vec![tile(Some(Rating { label: "Rated 8".into(), number: "8".into(), word: "AVG".into(), ..Rating::default() }))])];
+    let d = Desk::new(window, vec2(400.0, 600.0));
+    let at = |name: &str| d.nodes.iter().find(|n| n.0 == name).map(|n| n.1).unwrap_or_else(|| panic!("no {name}"));
+    assert!(at("Rated 8").top() > 100.0);
+}

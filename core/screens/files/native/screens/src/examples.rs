@@ -20,7 +20,7 @@ fn amount() -> Amount { Amount { text: "2".into(), unit: "kg".into(), of: "Flour
 fn picture() -> Picture { Picture { url: "https://example.org/a.jpg".into(), name: "Anna".into(), icon: Some(Icon::Plus), round: true, shape: Cut::Square } }
 fn rating() -> Rating { Rating { label: "Rated 8.4 by 120".into(), number: "8.4".into(), count: "120".into(), word: "AVG".into(), band: Band::Good } }
 fn line() -> Line { Line { id: "line".into(), rank: "1".into(), picture: Some(picture()), icon: Some(Icon::Check), lead: "2 kg".into(), title: "Flour".into(), note: "White".into(), share: Some(0.6), badge: "New".into(), value: "2 left".into(), mark: Mark::Good, guess: true, dim: true, ticked: Some(true), playing: Some(true), rating: Some(rating()), long: true, act: Some(act_()), amount: Some(amount()), buttons: vec![button_()], keys: vec![key_(), menu_key_()], menu: menu(), menu_act: Some(act_()) } }
-fn tile() -> Tile { Tile { id: "tile".into(), title: "Pancakes".into(), note: "20 minutes".into(), picture: picture(), badge: "12:04".into(), mark: Mark::Bad, share: Some(0.4), by: Some(by()), act: Some(act_()), menu: menu(), menu_act: Some(act_()) } }
+fn tile() -> Tile { Tile { id: "tile".into(), title: "Pancakes".into(), note: "20 minutes".into(), picture: picture(), badge: "12:04".into(), mark: Mark::Bad, share: Some(0.4), by: Some(by()), act: Some(act_()), menu: menu(), rating: Some(rating()), menu_act: Some(act_()) } }
 fn choices_() -> Vec<Choice> { ["Red", "Green", "Blue"].map(|c| Choice { id: c.to_lowercase(), label: c.into(), group: "Colours".into() }).into() }
 fn sample() -> (String, String, Vec<(String, String)>, Vec<String>) { ("Search".into(), "Add".into(), vec![("Milk".into(), "2".into())], vec!["Edit".into(), "Delete".into()]) }
 

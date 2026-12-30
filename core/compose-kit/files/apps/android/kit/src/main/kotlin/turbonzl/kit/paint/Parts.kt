@@ -240,7 +240,7 @@ private fun TileOf(o: JSONObject, desk: Desk, wide: Float = 4 / 3f) {
         } }
         Row(Modifier.padding(start = 12.dp, end = if (menu != null || ask != null) 2.dp else 12.dp, top = 10.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             o.optJSONObject("by")?.let { ByOf(it, desk, 34.dp) }
-            Column(Modifier.weight(1f)) { Text(o.text("title"), style = MaterialTheme.typography.titleSmall, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis); Text(o.text("note"), style = MaterialTheme.typography.bodySmall, color = LocalPalette.current.muted, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+            Column(Modifier.weight(1f)) { Text(o.text("title"), style = MaterialTheme.typography.titleSmall, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis); Text(o.text("note"), style = MaterialTheme.typography.bodySmall, color = LocalPalette.current.muted, maxLines = 2, overflow = TextOverflow.Ellipsis); o.optJSONObject("rating")?.let { RatingOf(it, Modifier.padding(top = 6.dp)) } }
             if (menu != null || ask != null) Dots(menu, ask, o.text("title"), desk)
         }
     }
