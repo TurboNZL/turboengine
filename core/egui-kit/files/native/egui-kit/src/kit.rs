@@ -364,10 +364,12 @@ pub fn chip(ui: &Ui, k: &Kit, r: Rect, id: Id, label: &str, icon: Option<&str>, 
     let mut round = 100.0;
     let r = if k.l.glass { glassy(ui, k, &q, r, round, on) } else {
         // Expressive's chips turn from a soft square into a rounder one as they come on
-        round = if k.l.expressive() { spring(ui.ctx(), id.with("round"), if q.is_pointer_button_down_on() { 6.0 } else if on { 20.0 } else { 12.0 }, (0.6, 800.0)).x } else { k.l.control.min(20.0) };
+        round = if k.l.expressive() { spring(ui.ctx(), id.with("round"), if q.is_pointer_button_down_on() { 6.0 } else if on { 20.0 } else { 12.0 }, (0.6, 800.0)).x } else if k.l.id == "play" { 8.0 } else { k.l.control.min(20.0) };
         let r = Rect::from_center_size(r.center(), r.size() * squeeze(ui, &q, 0.96));
-        fill(ui.painter(), r, round, if on { k.l.strong } else if k.l.expressive() { k.l.inset } else { k.l.tonal });
-        outlined(ui.painter(), r, round, if on { k.l.strong_line } else { k.l.tonal_line });
+        // jam's chips are filled at rest, where its buttons are only outlined
+        let filled = k.l.id == "jam" && !on;
+        fill(ui.painter(), r, round, if on { k.l.strong } else if k.l.expressive() { k.l.inset } else if filled { k.over(0.10) } else { k.l.tonal });
+        if !filled { outlined(ui.painter(), r, round, if on { k.l.strong_line } else { k.l.tonal_line }); }
         glow(ui, k, &q, r, round);
         r
     };
@@ -388,17 +390,51 @@ pub fn toggle(ui: &Ui, k: &Kit, glass: &mut Glass, at: Pos2, id: Id, on: bool, l
     if q.drag_stopped() && let Some(p) = q.interact_pointer_pos() { turned = (p.x > r.center().x) != on; }
     let ctx = ui.ctx();
     if !k.l.glass {
-        // Material's switch, as the other looks have it on the phone: a track with an edge, a thumb that grows as it comes on
-        let at = spring(ctx, id.with("at"), (on != turned) as u8 as f32, (0.8, 700.0)).x.clamp(0.0, 1.0);
-        let track = Rect::from_min_max(pos2(r.right() - 52.0, r.center().y - 15.0), pos2(r.right(), r.center().y + 15.0));
-        let p = ui.painter();
-        fill(p, track, 15.0, blend(k.p.raised, k.p.accent, at));
-        if at < 0.5 { rim(p, track, 15.0, 2.0, |_| see(k.p.muted, 0.6)); }
-        let size = if held { 26.0 } else { 16.0 + 8.0 * at };
-        let knob = pos2(track.left() + 15.0 + 22.0 * at, track.center().y);
-        p.circle_filled(knob, size / 2.0, blend(k.p.muted, k.p.accent_ink, at));
-        if k.l.expressive() && at > 0.5 { icons::draw(p, icons::CHECK, Rect::from_center_size(knob, Vec2::splat(14.0)), k.p.accent); }
-        ring(ui, k, &q, track, 15.0);
+        let at = spring(ctx, id.with("at"), (on != turned) as u8 as f32, (0.85, 800.0)).x.clamp(0.0, 1.0);
+        // every look's own switch, against the right edge: how wide and high its track is
+        let (wide, high) = match k.l.id.as_str() { "wired" => (72.0, 24.0), "groove" => (44.0, 20.0), "jam" => (42.0, 24.0), "play" => (36.0, 14.0), _ => (52.0, 32.0) };
+        let inset = if k.l.id == "play" { 2.0 } else { 0.0 };
+        let track = Rect::from_min_max(pos2(r.right() - inset - wide, r.center().y - high / 2.0), pos2(r.right() - inset, r.center().y + high / 2.0));
+        let (round, p) = (if k.l.id == "wired" { 2.0 } else { high / 2.0 }, ui.painter());
+        let spot = |from: f32, to: f32| pos2(egui::lerp(from..=to, at), track.center().y);
+        match k.l.id.as_str() {
+            // a long square track with a slanted block in it that says what it is: its inner edge leans
+            "wired" => {
+                fill(p, track, round, k.over(0.10));
+                let (long, lean) = (42.0, 8.0);
+                let block = Rect::from_min_size(pos2(track.left() + (wide - long) * at, track.top()), vec2(long, high));
+                let corners = vec![pos2(block.left() + lean * at, block.top()), block.right_top(), pos2(block.right() - lean * (1.0 - at), block.bottom()), block.left_bottom()];
+                p.add(Shape::convex_polygon(corners, blend(blend(k.p.surface, k.p.fg, 0.35), k.p.accent, at), Stroke::NONE));
+                text(p, block.center(), Align2::CENTER_CENTER, if at > 0.5 { "ON" } else { "OFF" }, 11.0, 700.0, if at > 0.5 { k.p.accent_ink } else { k.p.fg }, long);
+            }
+            // an outline with a small dot in it, filled once it is on
+            "groove" => {
+                fill(p, track, round, see(k.p.accent, at));
+                if at < 0.5 { rim(p, track, round, 2.0, |_| see(k.p.fg, 0.8)); }
+                p.circle_filled(spot(track.left() + 10.0, track.right() - 10.0), if held { 7.0 } else { 5.0 }, blend(k.p.fg, Color32::WHITE, at));
+            }
+            // a solid pill and a white thumb
+            "jam" => {
+                fill(p, track, round, blend(k.over(0.30), k.p.accent, at));
+                p.circle_filled(spot(track.left() + 12.0, track.right() - 12.0), 10.0, Color32::WHITE);
+            }
+            // a thin track with a thumb wider than it is
+            "play" => {
+                fill(p, track, round, blend(k.over(0.30), see(k.p.accent, 0.5), at));
+                let knob = spot(track.left() + 8.0, track.right() - 8.0);
+                p.circle_filled(knob + vec2(0.0, 1.0), 10.5, Color32::from_black_alpha(60));
+                p.circle_filled(knob, 10.0, blend(if k.p.dark { Color32::from_gray(0xbd) } else { Color32::from_gray(0xfa) }, k.p.accent, at));
+            }
+            // a tall track with an edge, a thumb that grows as it comes on and takes a tick
+            _ => {
+                fill(p, track, round, blend(k.p.raised, k.p.accent, at));
+                if at < 0.5 { rim(p, track, round, 2.0, |_| see(k.p.muted, 0.7)); }
+                let knob = spot(track.left() + 16.0, track.right() - 16.0);
+                p.circle_filled(knob, if held { 14.0 } else { 8.0 + 4.0 * at }, blend(k.p.muted, k.p.accent_ink, at));
+                if at > 0.5 { icons::draw(p, icons::CHECK, Rect::from_center_size(knob, Vec2::splat(16.0)), k.p.accent); }
+            }
+        }
+        ring(ui, k, &q, track, round);
         return turned;
     }
     let to = match q.interact_pointer_pos().filter(|_| q.dragged()) { Some(p) => ((p.x - r.left() - 22.0) / 20.0).clamp(0.0, 1.0), None => (on != turned) as u8 as f32 };
@@ -503,6 +539,26 @@ pub fn slider(ui: &Ui, k: &Kit, glass: &mut Glass, r: Rect, id: Id, value: f32, 
     let (sx, sy) = (sx / (1.0 - (speed * 0.75).clamp(-0.2, 0.2)), sy * (1.0 - (speed * 0.25).clamp(-0.2, 0.2)));
     let p = ui.painter();
     let x = at.x.clamp(0.0, 1.0);
+    if !k.l.glass && !k.l.expressive() {
+        let long_way = (x * long).clamp(0.0, long);
+        let spot = |a: f32| if upright { pos2(r.center().x, r.bottom() - a) } else { pos2(r.left() + a, r.center().y) };
+        let thick = match k.l.id.as_str() { "groove" | "wired" => 2.0, _ => 4.0 };
+        // this one's line is plain, and takes the accent while it is held
+        let ink = if k.l.id == "jam" && !held { k.p.fg } else { k.p.accent };
+        let line = |a: f32, b: f32, c: Color32| { let part = Rect::from_two_pos(spot(a), spot(b)); let part = if upright { part.expand2(vec2(thick / 2.0, 0.0)) } else { part.expand2(vec2(0.0, thick / 2.0)) }; fill(p, part, if k.l.id == "groove" { 0.0 } else { thick / 2.0 }, c); };
+        line(0.0, long, k.over(0.22));
+        line(0.0, long_way, ink);
+        let knob = spot(long_way);
+        match k.l.id.as_str() {
+            // a ring
+            "groove" => { p.circle_filled(knob, 9.0, k.p.fg); p.circle_filled(knob, if held { 4.0 } else { 6.0 }, k.p.accent); }
+            // a dot with a soft ring round it, wide while it is held
+            "wired" => { p.circle_filled(knob, if held { 18.0 } else { 9.0 }, see(k.p.accent, 0.3)); p.circle_filled(knob, 5.0, k.p.accent); }
+            _ => { p.circle_filled(knob, if held { 8.0 } else { 6.0 }, ink); }
+        }
+        ring(ui, k, &q, Rect::from_center_size(knob, Vec2::splat(20.0)), 10.0);
+        return out;
+    }
     if !k.l.glass {
         // a track in two pieces and an upright handle between them
         let high = 24.0;

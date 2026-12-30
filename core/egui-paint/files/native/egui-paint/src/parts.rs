@@ -54,11 +54,23 @@ impl Painter {
             Set::Card => {
                 let top = r.top() + gap;
                 let was = self.heights.get(&id).copied().unwrap_or(0.0);
-                if was > 0.0 { kit::card(ui.painter(), &k, Rect::from_min_size(pos2(r.left(), top), vec2(r.width(), was)), k.l.card); }
-                let mut y = top + 18.0;
-                if !x.title.is_empty() { y += self.paragraph(ui, id.with("title"), pos2(r.left() + 18.0, y), &x.title, 16.0, 650.0, if k.l.id == "groove" || k.l.id == "wired" { k.p.accent } else { k.p.fg }, r.width() - 36.0) + 12.0; }
-                y += self.parts(ui, glass, id, &x.parts, at(r.left() + 18.0, y, r.width() - 36.0), 12.0);
-                let high = y + 18.0 - top;
+                let open = matches!(k.l.id.as_str(), "groove" | "wired" | "play");
+                if was > 0.0 && !open { kit::card(ui.painter(), &k, Rect::from_min_size(pos2(r.left(), top), vec2(r.width(), was)), k.l.card); }
+                let (pad, inner) = if open { (4.0, r.width() - 8.0) } else { (18.0, r.width() - 36.0) };
+                let mut y = top + if open { 6.0 } else { 18.0 };
+                if !x.title.is_empty() {
+                    // small grey capitals over a line, or a large heading on the page itself
+                    if k.l.id == "wired" {
+                        y += self.paragraph(ui, id.with("title"), pos2(r.left() + pad, y), &x.title.to_uppercase(), 13.0, 700.0, k.p.muted, inner) + 4.0;
+                        ui.painter().hline(r.x_range(), y, Stroke::new(2.0, see(k.p.fg, 0.28)));
+                        y += 12.0;
+                    } else {
+                        let (size, weight) = match k.l.id.as_str() { "groove" => (22.0, 300.0), "play" => (20.0, 700.0), _ => (16.0, 700.0) };
+                        y += self.paragraph(ui, id.with("title"), pos2(r.left() + pad, y), &x.title, size, weight, k.p.fg, inner) + 12.0;
+                    }
+                }
+                y += self.parts(ui, glass, id, &x.parts, at(r.left() + pad, y, inner), 12.0);
+                let high = y + if open { 8.0 } else { 18.0 } - top;
                 if (high - was).abs() > 0.5 { self.heights.insert(id, high); ui.ctx().request_discard("a card changed its height"); ui.ctx().request_repaint(); }
                 gap + high
             }

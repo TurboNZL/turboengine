@@ -72,6 +72,14 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.lerp
 
 /** What is drawn in here lies in a card already: one more card gets a tone of its own where a style tells cards apart by their fill alone. */
 @Composable
@@ -208,7 +216,55 @@ fun Toggle(label: String, on: Boolean, set: (Boolean) -> Unit) {
     }
     Row(Modifier.fillMaxWidth().clickable { set(!on) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-        Switch(on, set, thumbContent = if (l.expressive && on) ({ Icon(Icons.Filled.Check, null, Modifier.size(SwitchDefaults.IconSize), tint = p.accent) }) else null)
+        if (l.id in OWN_SWITCHES) LookSwitch(label, on, set)
+        else Switch(on, set, thumbContent = if (l.expressive && on) ({ Icon(Icons.Filled.Check, null, Modifier.size(SwitchDefaults.IconSize), tint = p.accent) }) else null)
+    }
+}
+
+private val OWN_SWITCHES = setOf("wired", "groove", "jam", "play")
+
+/** The switch of a look that draws its own: the same four as in the egui kit (kit.rs, `toggle`). */
+@Composable
+private fun LookSwitch(label: String, on: Boolean, set: (Boolean) -> Unit) {
+    val p = LocalPalette.current
+    val id = LocalLook.current.id
+    val at by animateFloatAsState(if (on) 1f else 0f, spring(0.85f, 800f), label = "switch")
+    val words = rememberTextMeasurer()
+    val (wide, high) = when (id) { "wired" -> 72 to 24; "groove" -> 44 to 20; "jam" -> 42 to 24; else -> 36 to 14 }
+    Canvas(Modifier.toggleable(on, role = Role.Switch) { set(it) }.semantics { contentDescription = label }.padding(vertical = 6.dp, horizontal = 2.dp).size(wide.dp, high.dp)) {
+        val round = CornerRadius(if (id == "wired") 2.dp.toPx() else size.height / 2)
+        val t = at.coerceIn(0f, 1f)
+        fun spot(edge: Float) = Offset(lerp(edge, size.width - edge, t), size.height / 2)
+        when (id) {
+            // a long square track with a slanted block in it that says what it is: its inner edge leans
+            "wired" -> {
+                drawRoundRect(p.fg.copy(alpha = 0.10f), cornerRadius = round)
+                val long = 42.dp.toPx(); val lean = 8.dp.toPx(); val x = (size.width - long) * t
+                drawPath(Path().apply {
+                    moveTo(x + lean * t, 0f); lineTo(x + long, 0f); lineTo(x + long - lean * (1 - t), size.height); lineTo(x, size.height); close()
+                }, lerp(lerp(p.surface, p.fg, 0.35f), p.accent, t))
+                val word = words.measure(if (t > 0.5f) "ON" else "OFF", TextStyle(if (t > 0.5f) p.accentInk else p.fg, 11.sp, FontWeight.Bold))
+                drawText(word, topLeft = Offset(x + (long - word.size.width) / 2, (size.height - word.size.height) / 2))
+            }
+            // an outline with a small dot in it, filled once it is on
+            "groove" -> {
+                drawRoundRect(p.accent.copy(alpha = t), cornerRadius = round)
+                if (t < 0.5f) drawRoundRect(p.fg.copy(alpha = 0.8f), Offset(1.dp.toPx(), 1.dp.toPx()), Size(size.width - 2.dp.toPx(), size.height - 2.dp.toPx()), round, Stroke(2.dp.toPx()))
+                drawCircle(lerp(p.fg, Color.White, t), 5.dp.toPx(), spot(10.dp.toPx()))
+            }
+            // a solid pill and a white thumb
+            "jam" -> {
+                drawRoundRect(lerp(p.fg.copy(alpha = 0.30f), p.accent, t), cornerRadius = round)
+                drawCircle(Color.White, 10.dp.toPx(), spot(12.dp.toPx()))
+            }
+            // a thin track with a thumb wider than it is
+            else -> {
+                drawRoundRect(lerp(p.fg.copy(alpha = 0.30f), p.accent.copy(alpha = 0.5f), t), cornerRadius = round)
+                val knob = spot(8.dp.toPx())
+                drawCircle(Color.Black.copy(alpha = 0.24f), 10.5.dp.toPx(), knob + Offset(0f, 1.dp.toPx()))
+                drawCircle(lerp(if (p.fg.luminance() > 0.5f) Color(0xFFBDBDBD) else Color(0xFFFAFAFA), p.accent, t), 10.dp.toPx(), knob)
+            }
+        }
     }
 }
 

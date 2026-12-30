@@ -11,9 +11,13 @@
     "native/egui-kit/.gitignore",
     "native/egui-kit/Cargo.lock",
     "native/egui-kit/Cargo.toml",
+    "native/egui-kit/assets/AlbertSans-OFL.txt",
+    "native/egui-kit/assets/AlbertSans.ttf",
     "native/egui-kit/assets/Geist-OFL.txt",
     "native/egui-kit/assets/Geist.ttf",
     "native/egui-kit/assets/Lucide-LICENSE.txt",
+    "native/egui-kit/assets/Roboto-OFL.txt",
+    "native/egui-kit/assets/Roboto.ttf",
     "native/egui-kit/assets/looks.json",
     "native/egui-kit/assets/palettes.json",
     "native/egui-kit/examples/try.rs",
@@ -26,6 +30,7 @@
     "native/egui-kit/src/icons.rs",
     "native/egui-kit/src/kit.rs",
     "native/egui-kit/src/lib.rs",
+    "native/egui-kit/src/look.rs",
     "native/egui-kit/src/shot.rs",
     "native/egui-kit/src/window.rs"
   ]

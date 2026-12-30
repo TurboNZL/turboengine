@@ -156,8 +156,27 @@ impl Painter {
                 x = ui.cursor().min.x;
                 let from = x;
                 for c in &places.all {
-                    let wide = kit::chip_wide(ui.painter(), &k, &c.label, false);
-                    if kit::chip(ui, &k, Rect::from_min_size(pos2(x, y), vec2(wide, 38.0)), Id::unique(("place", &c.id)), &c.label, None, c.id == places.at).clicked() { self.desk.use_(&places.go, json!(c.id)); }
+                    let id = Id::unique(("place", &c.id));
+                    let on = c.id == places.at;
+                    let wide = if k.l.id == "groove" || k.l.id == "wired" {
+                        // words, the open one bright and underlined
+                        let caps = k.l.id == "wired";
+                        let words = if caps { c.label.to_uppercase() } else { c.label.clone() };
+                        let (size, weight) = if caps { (13.0, 700.0) } else { (18.0, 400.0) };
+                        let g = ui.painter().layout_job(kit::job(&words, size, weight, if on { k.p.fg } else { k.p.muted }, 300.0));
+                        let t = Rect::from_min_size(pos2(x, y), vec2(g.size().x + 20.0, 38.0));
+                        let q = kit::named(ui, t, id, &c.label, Some(on), Sense::click());
+                        kit::glow(ui, &k, &q, t, 0.0);
+                        ui.painter().galley(t.center() - g.size() / 2.0, g, k.p.fg);
+                        if on { kit::fill(ui.painter(), Rect::from_min_max(pos2(t.left(), t.bottom() - 3.0), t.right_bottom()), 0.0, k.p.accent); }
+                        kit::ring(ui, &k, &q, t, 2.0);
+                        if q.clicked() { self.desk.use_(&places.go, json!(c.id)); }
+                        t.width()
+                    } else {
+                        let wide = kit::chip_wide(ui.painter(), &k, &c.label, false);
+                        if kit::chip(ui, &k, Rect::from_min_size(pos2(x, y), vec2(wide, 38.0)), id, &c.label, None, on).clicked() { self.desk.use_(&places.go, json!(c.id)); }
+                        wide
+                    };
                     x += wide + 6.0;
                 }
                 ui.allocate_rect(Rect::from_min_max(pos2(from, y), pos2(x, y + 40.0)), Sense::hover());

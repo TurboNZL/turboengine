@@ -22,6 +22,12 @@ for (const folder of FOLDERS) for (const name of names(folder)) {
   for (const f of JSON.parse(readFileSync(join(at, 'module.json'), 'utf8')).files ?? []) if (!existsSync(join(at, 'files', f))) wrong.push(`${label} lists ${f}, which is not there`);
 }
 for (const name of names('core')) if (!CORE.includes(name)) wrong.push(`core/${name}: not on the core's list (check/borders.mjs)`);
+// a kit's file that its list leaves out never reaches an app that takes the module
+for (const kit of ['egui-kit', 'compose-kit']) {
+  const at = join(root, 'core', kit), listed = new Set(JSON.parse(readFileSync(join(at, 'module.json'), 'utf8')).files);
+  const walk = (dir) => readdirSync(join(at, 'files', dir), { withFileTypes: true }).flatMap((e) => e.name === 'target' || e.name === 'build' ? [] : e.isDirectory() ? walk(join(dir, e.name)) : e.isFile() ? [join(dir, e.name)] : []);
+  for (const f of walk('.')) if (!listed.has(f) && ![...listed].some((l) => f.startsWith(`${l}/`))) wrong.push(`core/${kit}: ${f} is not in module.json's files`);
+}
 // the egui kit carries the phone kit's data so that it can be copied into an app alone; the two are never to differ
 const PHONE = 'core/compose-kit/files/apps/android/kit/src/main';
 for (const [file, from] of [['looks.json', 'resources/turbonzl/kit'], ['palettes.json', 'assets'], ['Geist.ttf', 'assets'], ['AlbertSans.ttf', 'assets']]) {
