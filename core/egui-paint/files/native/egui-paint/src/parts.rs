@@ -11,7 +11,8 @@ const ROWS_APART: f32 = 2.0;
 const AHEAD: f32 = 200.0;
 
 fn at(left: f32, top: f32, wide: f32) -> Rect { Rect::from_min_size(pos2(left, top), vec2(wide, 0.0)) }
-fn kind(p: &Part) -> String { serde_json::to_value(p).ok().and_then(|v| v["part"].as_str().map(str::to_owned)).unwrap_or_default() }
+// rows and tiles come in thousands and are named without being written out as JSON, which would be done for every one of them in every picture
+fn kind(p: &Part) -> String { match p { Part::Line(_) => "line".into(), Part::Tile(_) => "tile".into(), _ => serde_json::to_value(p).ok().and_then(|v| v["part"].as_str().map(str::to_owned)).unwrap_or_default() } }
 
 /// A steady name for each part, the same in the next description: its own id, its field's id, or its kind with what it does. Two that would have the same are counted.
 fn steady(all: &[Part]) -> Vec<String> {
