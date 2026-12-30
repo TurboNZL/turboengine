@@ -326,3 +326,22 @@ fn page(parts: Vec<Part>) -> Window {
     d.run(40);
     assert!(top(&d) != before, "the list did not move: {before:?}");
 }
+
+/// A line of a menu with a number keeps its whole word, and Shift+F10 opens the menu of the row the keyboard is on.
+#[test] fn a_menu_is_wide_enough_and_opens_by_key() {
+    let count = Amount { text: "12".into(), of: "Memories".into(), less: Some(act("less")), more: Some(act("more")), ..Amount::default() };
+    let row: Part = Line { id: "a".into(), title: "Song".into(), act: Some(act("play")), menu: vec![item("Memories", act("m")).icon(Icon::Play).amount(count)], ..Line::default() }.into();
+    let mut d = Desk::new(page(vec![row]), vec2(700.0, 500.0));
+    let key = |k, modifiers| Event::Key { key: k, physical_key: None, pressed: true, repeat: false, modifiers };
+    for _ in 0..3 {
+        d.frame(vec![key(egui::Key::Tab, Default::default())]);
+        d.run(2);
+        d.frame(vec![key(egui::Key::F10, egui::Modifiers::SHIFT)]);
+        d.run(40);
+        if d.nodes.iter().any(|n| n.0 == "Memories") { break; }
+    }
+    let at = |name: &str| d.nodes.iter().find(|n| n.0 == name).map(|n| n.1).unwrap_or_else(|| panic!("no {name}: {:?}", d.nodes.iter().map(|n| &n.0).collect::<Vec<_>>()));
+    // icon 40, the word about 68, then the keys: they start clear of it
+    assert!(at("Less: Memories").left() - at("Memories").left() >= 40.0 + 68.0, "{:?} {:?}", at("Memories"), at("Less: Memories"));
+    assert!(at("More: Memories").right() <= at("Memories").right());
+}

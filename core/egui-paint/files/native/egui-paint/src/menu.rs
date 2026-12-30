@@ -6,10 +6,12 @@ use serde_json::{Value, json};
 use turbo_egui::{goo::Goo, icons as ic, kit::{self, Glass, GooShape, see}};
 use turbo_screens::{Act, MenuItem};
 
+/// a menu is this wide, and wider where a line would otherwise be cut, up to the second
 const WIDE: f32 = 236.0;
+const WIDEST: f32 = 340.0;
 const ROW: f32 = 44.0;
 
-pub(crate) struct Open { pub id: Id, goo: Goo, pub items: Vec<MenuItem>, /** the groups that were gone into */ path: Vec<usize>, /** what lay on the button */ face: Option<&'static str>, /** of a pick: what each line gives */ pub values: Option<Vec<String>>, /** how far down a long one is */ scroll: f32 }
+pub(crate) struct Open { pub id: Id, goo: Goo, pub items: Vec<MenuItem>, /** the groups that were gone into */ path: Vec<usize>, /** what lay on the button */ face: Option<&'static str>, /** how wide it is */ wide: f32, /** of a pick: what each line gives */ pub values: Option<Vec<String>>, /** how far down a long one is */ scroll: f32 }
 
 fn lines<'a>(items: &'a [MenuItem], path: &[usize]) -> (&'a [MenuItem], Option<&'a str>) {
     let (mut all, mut title) = (items, None);
@@ -19,6 +21,18 @@ fn lines<'a>(items: &'a [MenuItem], path: &[usize]) -> (&'a [MenuItem], Option<&
 fn high(items: &[MenuItem], path: &[usize]) -> f32 { let (all, back) = lines(items, path); 14.0 + (all.len() + usize::from(back.is_some())) as f32 * ROW }
 
 impl Painter {
+    fn words_wide(&self, ui: &egui::Ui, text: &str, size: f32, weight: f32) -> f32 { ui.painter().layout_job(kit::job(text, size, weight, self.k.p.fg, WIDEST)).size().x }
+    /// The room a number with its two keys takes.
+    fn counter_wide(&self, ui: &egui::Ui, a: &turbo_screens::Amount) -> f32 { 68.0 + self.words_wide(ui, [a.text.as_str(), a.unit.as_str()].join(" ").trim(), 13.0, 600.0).max(20.0) }
+    /// What the longest line needs, those of the groups too: nothing moves sideways when one is gone into.
+    fn needed(&self, ui: &egui::Ui, items: &[MenuItem]) -> f32 {
+        items.iter().map(|it| {
+            let before = if it.icon.is_some() { 40.0 } else { 14.0 };
+            let after = if it.switch.is_some() { 44.0 } else if !it.under.is_empty() || it.on { 24.0 } else { 0.0 } + it.amount.as_ref().map_or(0.0, |a| self.counter_wide(ui, a));
+            (14.0 + before + self.words_wide(ui, &it.label, 15.0, 450.0) + 6.0 + after + 12.0).max(self.needed(ui, &it.under))
+        }).fold(0.0, f32::max)
+    }
+
     /// Whoever can open a menu says so in every picture: its menu is read anew while it is open. `open`: it was asked for now, from here.
     pub(crate) fn menu_of(&mut self, ui: &egui::Ui, id: Id, items: &[MenuItem], from: Rect, face: Option<&'static str>, open: bool) {
         if let Some(m) = self.menu.as_mut().filter(|m| m.id == id && !items.is_empty()) { m.items = items.to_vec(); }
@@ -26,10 +40,11 @@ impl Painter {
         let all = ui.ctx().content_rect();
         // one longer than the window scrolls inside its glass
         let tall = high(items, &[]).min(all.height() - 20.0);
-        let x = (if from.center().x > all.center().x { from.right() - WIDE } else { from.left() }).clamp(10.0, (all.right() - WIDE - 10.0).max(10.0));
+        let wide = self.needed(ui, items).ceil().clamp(WIDE, WIDEST).min(all.width() - 20.0);
+        let x = (if from.center().x > all.center().x { from.right() - wide } else { from.left() }).clamp(10.0, (all.right() - wide - 10.0).max(10.0));
         let down = from.bottom() + 10.0 + tall <= all.bottom() - 10.0;
         let y = (if down { from.bottom() + 10.0 } else { from.top() - 10.0 - tall }).max(10.0);
-        self.menu = Some(Open { id, goo: Goo::new(from, Rect::from_min_size(pos2(x, y), vec2(WIDE, tall)), self.k.l.menu, false), items: items.to_vec(), path: Vec::new(), face, values: None, scroll: 0.0 });
+        self.menu = Some(Open { id, goo: Goo::new(from, Rect::from_min_size(pos2(x, y), vec2(wide, tall)), self.k.l.menu, false), items: items.to_vec(), path: Vec::new(), face, wide, values: None, scroll: 0.0 });
         ui.ctx().request_repaint();
     }
 
@@ -64,7 +79,7 @@ impl Painter {
             if let Some(face) = m.face.filter(|_| m.goo.face() > 0.0) { ic::draw(ui.painter(), face, Rect::from_center_size(m.goo.home() + m.goo.along(), egui::Vec2::splat(m.goo.size() * 0.46)), see(k.p.fg, m.goo.face())); }
             let p = m.goo.panel;
             let clip = m.goo.menu_rect().intersect(all);
-            let row_at = |i: usize| Rect::from_min_size(pos2(p.left() + 7.0, p.top() + 7.0 + i as f32 * ROW), vec2(WIDE - 14.0, ROW)).translate(m.goo.ride() + vec2(0.0, (1.0 - m.goo.row(i)) * 6.0 - scroll));
+            let row_at = |i: usize| Rect::from_min_size(pos2(p.left() + 7.0, p.top() + 7.0 + i as f32 * ROW), vec2(m.wide - 14.0, ROW)).translate(m.goo.ride() + vec2(0.0, (1.0 - m.goo.row(i)) * 6.0 - scroll));
             let mut n = 0;
             let heard = |r: Rect| { let part = r.intersect(m.goo.menu_rect()); if part.is_positive() { part } else { Rect::NOTHING } };
             if let Some(title) = back {
@@ -73,7 +88,7 @@ impl Painter {
                 let mut paint = ui.painter().with_clip_rect(clip);
                 paint.set_opacity(m.goo.row(n));
                 ic::draw(&paint, ic::LEFT, Rect::from_center_size(pos2(r.left() + 21.0, r.center().y), egui::Vec2::splat(18.0)), k.p.muted);
-                kit::text(&paint, pos2(r.left() + 40.0, r.center().y), Align2::LEFT_CENTER, title, 15.0, 600.0, k.p.muted, WIDE - 70.0);
+                kit::text(&paint, pos2(r.left() + 40.0, r.center().y), Align2::LEFT_CENTER, title, 15.0, 600.0, k.p.muted, m.wide - 70.0);
                 if q.clicked() { into = Some(None); }
                 n += 1;
             }
@@ -99,14 +114,15 @@ impl Painter {
                 } else if it.on { ic::draw(&paint, ic::CHECK, Rect::from_center_size(pos2(end - 8.0, r.center().y), egui::Vec2::splat(16.0)), k.p.accent); end -= 24.0; }
                 if let Some(a) = &it.amount {
                     let words = [a.text.as_str(), a.unit.as_str()].join(" ");
-                    for (x, icon, act, name) in [(end - 16.0, ic::PLUS, &a.more, self.kitchen.words.more.replace("{}", &a.of)), (end - 92.0, ic::MINUS, &a.less, self.kitchen.words.less.replace("{}", &a.of))] {
-                        let b = Rect::from_center_size(pos2(x, r.center().y), egui::Vec2::splat(32.0));
+                    let taken = self.counter_wide(ui, a);
+                    for (x, icon, act, name) in [(end - 14.0, ic::PLUS, &a.more, self.kitchen.words.more.replace("{}", &a.of)), (end - taken + 14.0, ic::MINUS, &a.less, self.kitchen.words.less.replace("{}", &a.of))] {
+                        let b = Rect::from_center_size(pos2(x, r.center().y), egui::Vec2::splat(30.0));
                         let q = kit::press(ui, b, id.with(&name), &name);
-                        ic::draw(&paint, icon, b.shrink(8.0), if act.is_some() { k.p.fg } else { see(k.p.fg, 0.3) });
+                        ic::draw(&paint, icon, b.shrink(7.0), if act.is_some() { k.p.fg } else { see(k.p.fg, 0.3) });
                         if q.clicked() && let Some(a) = act { self.desk.use_(a, Value::Null); }
                     }
-                    kit::text(&paint, pos2(end - 54.0, r.center().y), Align2::CENTER_CENTER, words.trim(), 13.0, 600.0, k.p.fg, 48.0);
-                    end -= 112.0;
+                    kit::text(&paint, pos2(end - taken / 2.0, r.center().y), Align2::CENTER_CENTER, words.trim(), 13.0, 600.0, k.p.fg, taken - 56.0);
+                    end -= taken + 6.0;
                 }
                 kit::text(&paint, pos2(left, r.center().y), Align2::LEFT_CENTER, &it.label, 15.0, 450.0, ink, (end - left).max(10.0));
                 if q.clicked() {

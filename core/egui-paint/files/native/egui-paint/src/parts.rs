@@ -602,6 +602,8 @@ impl Painter {
             if holds && !dotted && (q.secondary_clicked() || q.long_touched()) && let Some(p) = q.interact_pointer_pos() { self.menu_for(ui, id.with("menu"), &l.menu, l.menu_act.as_ref(), Rect::from_center_size(p, Vec2::splat(42.0)), None, true); }
             else if holds && !dots { self.menu_for(ui, id.with("menu"), &l.menu, l.menu_act.as_ref(), row, None, false); }
             if q.clicked() && let Some(a) = &l.act { self.desk.use_(a, Value::Null); }
+            // the keyboard's way to the menu
+            if holds && q.has_focus() && ui.input_mut(|i| i.consume_key(egui::Modifiers::SHIFT, egui::Key::F10)) { self.menu_for(ui, id.with("menu"), &l.menu, l.menu_act.as_ref(), row, None, true); }
             // tabbed to: brought into sight, with what is around it
             if q.gained_focus() { ui.scroll_to_rect(row.expand(90.0), None); }
         }

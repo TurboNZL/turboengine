@@ -68,6 +68,7 @@ impl Painter {
         if let Some(share) = t.share { let at = Rect::from_min_size(pos2(pic.left(), pic.bottom() - 4.0), vec2(pic.width(), 4.0)); kit::fill(ui.painter(), at, 2.0, see(k.p.fg, 0.1)); kit::fill(ui.painter(), Rect::from_min_size(at.min, vec2(at.width() * share.clamp(0.0, 1.0) as f32, 4.0)), 2.0, k.p.accent); }
         if let Some(q) = &q { kit::glow(ui, &k, q, r, k.l.card); kit::ring(ui, &k, q, r, k.l.card); }
         if q.as_ref().is_some_and(|q| q.gained_focus()) { ui.scroll_to_rect(r.expand(90.0), None); }
+        if holds && q.as_ref().is_some_and(|q| q.has_focus()) && ui.input_mut(|i| i.consume_key(egui::Modifiers::SHIFT, egui::Key::F10)) { self.menu_for(ui, id.with("menu"), &t.menu, t.menu_act.as_ref(), r, None, true); }
         let mut left = r.left() + 12.0;
         let y = r.top() + top + 10.0;
         if let Some(by) = &t.by { self.by(ui, id.with("by"), by, Rect::from_min_size(pos2(left, y), Vec2::splat(34.0))); left += 44.0; }
