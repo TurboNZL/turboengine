@@ -275,7 +275,7 @@ private fun SignOf(o: JSONObject) { val k = LocalKitchen.current; val icon = k.i
 
 @Composable
 private fun RemarkOf(o: JSONObject, desk: Desk) {
-    val p = LocalPalette.current; val t = MaterialTheme.typography; val by = o.optJSONObject("by"); val (where, hold) = held(o.optJSONArray("menu"), o.text("name"), desk); val more = LocalKitchen.current.words.menu
+    val p = LocalPalette.current; val t = MaterialTheme.typography; val by = o.optJSONObject("by"); val (where, hold) = held(o.optJSONArray("menu"), null, o.text("name"), desk); val more = LocalKitchen.current.words.menu
     Row(Modifier.fillMaxWidth().padding(start = if (o.optBoolean("inset")) 46.dp else 0.dp).then(where).then(if (hold != null) Modifier.combinedClickable(null, null, onLongClickLabel = more, onLongClick = hold) { } else Modifier), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         if (by != null) ByOf(by, desk, 36.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
