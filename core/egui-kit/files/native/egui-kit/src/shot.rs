@@ -26,6 +26,7 @@ impl<P: Page> Shot<P> {
         let out = self.ctx.run_ui(input, |ui| glass = page.draw(ui));
         for c in &out.platform_output.commands { if let egui::OutputCommand::CopyText(t) = c { self.copied = t.clone(); } }
         self.paint.paint(&self.tex.create_view(&Default::default()), self.size, &self.ctx, out.shapes, &out.textures_delta, self.page.palette(), &glass);
+        if self.page.wants_shot() { let p = gpu::read(&self.paint.device, &self.paint.queue, &self.tex, self.size); self.page.shot(p, self.size); }
     }
     pub fn run(&mut self, s: f64) { for _ in 0..(s * 60.0).round().max(1.0) as usize { self.frame(); } }
     pub fn png(&self, file: &str) {

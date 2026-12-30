@@ -21,4 +21,8 @@ pub trait Page {
     /// One picture. The answer says where the glass goes (see `glass.rs`).
     fn draw(&mut self, ui: &mut egui::Ui) -> kit::Glass;
     fn palette(&self) -> &kit::Palette;
+    /// True when the page wants a picture of what `draw` just drew (desktop only).
+    fn wants_shot(&mut self) -> bool { false }
+    /// That picture: RGBA bytes, `size` in pixels.
+    fn shot(&mut self, _rgba: Vec<u8>, _size: [u32; 2]) {}
 }

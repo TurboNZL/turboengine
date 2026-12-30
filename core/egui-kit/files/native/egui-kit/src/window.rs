@@ -43,6 +43,9 @@ fn open<P: Page>(window: Arc<Window>, surface: wgpu::Surface<'static>, adapter: 
     let mut config = surface.get_default_config(&adapter, size.width.max(1), size.height.max(1)).expect("surface config");
     // the kit mixes colours the way Android and the web do, so no sRGB conversion
     config.format = caps.formats.iter().copied().find(|f| matches!(f, wgpu::TextureFormat::Bgra8Unorm | wgpu::TextureFormat::Rgba8Unorm)).unwrap_or(config.format);
+    // to be able to give the page a picture of itself
+    #[cfg(not(target_arch = "wasm32"))]
+    { config.usage |= caps.usages & wgpu::TextureUsages::COPY_SRC; }
     config.present_mode = wgpu::PresentMode::AutoVsync;
     config.desired_maximum_frame_latency = 2;
     surface.configure(&device, &config);
@@ -80,6 +83,14 @@ impl<P: Page> Live<P> {
         for c in &out.platform_output.commands { if let egui::OutputCommand::CopyText(t) = c && let Some(w) = web_sys::window() { let _ = w.navigator().clipboard().write_text(t); } }
         self.input.handle_platform_output(&self.window, out.platform_output);
         self.paint.paint(&frame.texture.create_view(&Default::default()), [self.config.width, self.config.height], &ctx, out.shapes, &out.textures_delta, self.page.palette(), &glass);
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.page.wants_shot() && self.config.usage.contains(wgpu::TextureUsages::COPY_SRC) {
+            let size = [self.config.width, self.config.height];
+            let mut rgba = crate::gpu::read(&self.paint.device, &self.paint.queue, &frame.texture, size);
+            if matches!(self.config.format, wgpu::TextureFormat::Bgra8Unorm) { for p in rgba.chunks_exact_mut(4) { p.swap(0, 2); } }
+            self.page.shot(rgba, size);
+            self.window.request_redraw();
+        }
         self.window.pre_present_notify();
         self.paint.queue.present(frame);
     }

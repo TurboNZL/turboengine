@@ -19,3 +19,19 @@ Draw on the running app, drop numbered pins with a note, and send the session to
 
 ## TurboMusic (2026-12-14)
 TurboMusic no longer builds this toolbar in: it downloads it as a plugin through the `plugins` module (see TurboMusic's `docs/development/PLUGINS.md`). That plugin version adds an owner mark beside the session's own mark in `notes.md` (`3. ✅ [owner: not done] text`); a coding session that finds an owner mark that differs from its own reassesses its own mark and leaves the owner's alone.
+
+## Native apps (egui): `native/turbo-feedback`
+
+Needs `egui-kit` beside it (`native/egui-kit`; here a link stands for it). Off unless the app makes one: keep it behind a setting of the app's, with a repository (`TurboNZL/turbofeedback`) and a fine-grained token (Contents read and write on that repository only). Not a part of any app's official features.
+
+```rust
+let mut fb = Feedback::new("TurboMusic", Some(config_dir.join("feedback.json"))); // while the setting is on
+// in Page::draw, after the app has drawn:
+fb.draw(ui.ctx(), &kit, "Library / Albums");                 // the page's name, as the reader will see it
+if let Some(out) = fb.take_outbox() { /* on a thread: out.send(&repo, &token), answer to fb.sent(..) */ }
+// and in the same Page:
+fn wants_shot(&mut self) -> bool { self.fb.wants_shot() }
+fn shot(&mut self, rgba: Vec<u8>, size: [u32; 2]) { self.fb.shot(rgba, size) }
+```
+
+`fb.log(line)` adds to the log.txt sent with the session: give it what went wrong, never tokens, addresses or anything personal. The files are those of the web toolbar (`notes.md`, `annotations.json`, a picture per page), in `<app>/<date-time>/`. Desktop only. Not yet here: element select, and a browser build.
