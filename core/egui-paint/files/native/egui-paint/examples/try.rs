@@ -74,6 +74,7 @@ impl Demo {
                         pick("Sort by", options([("title", "Title"), ("artist", "Artist"), ("added", "Date added")]), self.sort.clone(), act("sort")),
                     ]),
                     card("look", "Colours", vec![
+                        choices(options([("dark", "Dark"), ("light", "Light")]), if self.painter.k.p.dark { "dark" } else { "light" }, act("mode")),
                         Part::Swatches { options: Palette::all().iter().filter(|p| p.1.dark == self.painter.k.p.dark).map(|(id, p)| Swatch { id: id.clone(), label: id.clone(), colour: format!("#{:02x}{:02x}{:02x}", p.accent.r(), p.accent.g(), p.accent.b()), inner: String::new() }).collect(), on: self.palette.clone(), act: act("palette") },
                         Part::Choices { options: options([("fav", "Favourites"), ("new", "New"), ("live", "Live"), ("local", "On this device")]), on: self.filter.clone(), many: true, act: act("filter"), set: Spread::Chips, beside: None },
                     ]),
@@ -127,6 +128,7 @@ impl Demo {
             "sort" => self.sort = word,
             "filter" => if let Some(i) = self.filter.iter().position(|x| *x == word) { self.filter.remove(i); } else { self.filter.push(word) },
             "loud" => self.loud = s.value.as_f64().unwrap_or(self.loud),
+            "mode" => { let base = self.palette.trim_end_matches("-light"); self.palette = if word == "light" { format!("{base}-light") } else { base.to_owned() }; self.painter.wear(ctx, &self.palette); }
             "palette" => { self.palette = word; self.painter.wear(ctx, &self.palette); }
             "less" => self.rows -= 1,
             "more" => self.rows += 1,
