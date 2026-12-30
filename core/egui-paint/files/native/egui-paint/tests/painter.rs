@@ -273,3 +273,25 @@ fn page(parts: Vec<Part>) -> Window {
     for _ in 0..20 { std::hint::black_box(window.clone()); }
     println!("copying the description: {:.2} ms", t.elapsed().as_secs_f64() * 1000.0 / 20.0);
 }
+
+/// A grid's picture is drawn as high as it was measured: what a tile can be pressed on ends above the next row.
+#[test] fn a_wide_picture_in_a_grid_keeps_its_shape() {
+    let tile = |i: usize| -> Part { Tile { id: i.to_string(), title: format!("Tile {i}"), picture: Picture { url: "p".into(), shape: Cut::Wide, ..Picture::default() }, ..Tile::default() }.into() };
+    let mut window = page(vec![]);
+    window.screen.sections = vec![section("t", "", Set::Grid, (0..4).map(tile).collect())];
+    let ctx = egui::Context::default();
+    let mut drawn = Vec::new();
+    let mut kitchen = Kitchen::new(Words::of("Test"));
+    let held = ctx.load_texture("p", egui::ColorImage::new([2, 2], vec![egui::Color32::RED; 4]), Default::default());
+    let id = held.id();
+    kitchen.photo = Box::new(move |_, _| Some(egui::load::SizedTexture::new(id, vec2(16.0, 9.0))));
+    let mut painter = Painter::new(&ctx, "purple", kitchen);
+    for i in 0..10 {
+        let input = RawInput { time: Some(i as f64 / 60.0), screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(900.0, 900.0))), ..Default::default() };
+        let out = ctx.run_ui(input, |ui| { painter.draw(ui, &window); });
+        drawn = out.shapes.iter().filter_map(|s| match &s.shape { egui::Shape::Rect(r) if r.fill_texture_id() == id => Some(r.rect), _ => None }).collect();
+        out.drop_without_applying_deltas();
+    }
+    assert_eq!(drawn.len(), 4);
+    for r in drawn { assert!((r.width() / r.height() - 16.0 / 9.0).abs() < 0.02, "{r:?}"); }
+}

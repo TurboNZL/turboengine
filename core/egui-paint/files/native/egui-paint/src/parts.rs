@@ -78,7 +78,7 @@ impl Painter {
                         let mut tallest = high;
                         for (i, (p, name)) in parts.iter().zip(names).enumerate() {
                             let cell = at(r.left() + i as f32 * (each + 10.0), y, each);
-                            if let Part::Tile(t) = p { self.tile(ui, id.with(name), t, Rect::from_min_size(cell.min, vec2(each, high)), 4.0 / 3.0); } else { tallest = tallest.max(self.part(ui, glass, id.with(name), p, cell)); }
+                            if let Part::Tile(t) = p { self.tile(ui, id.with(name), t, Rect::from_min_size(cell.min, vec2(each, high)), ratio(t.picture.shape, 4.0 / 3.0)); } else { tallest = tallest.max(self.part(ui, glass, id.with(name), p, cell)); }
                         }
                         y += tallest;
                     }
