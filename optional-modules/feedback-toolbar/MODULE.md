@@ -27,7 +27,7 @@ Needs `egui-kit` beside it (`native/egui-kit`; here a link stands for it). Off u
 ```rust
 let mut fb = Feedback::new("TurboMusic", Some(config_dir.join("feedback.json"))); // while the setting is on
 // in Page::draw, after the app has drawn:
-fb.draw(ui.ctx(), &kit, "Library / Albums");                 // the page's name, as the reader will see it
+fb.draw(ui.ctx(), &kit, "Library / Albums");                 // the page's name; call it before anything of the app's own in Order::Foreground
 if let Some(out) = fb.take_outbox() { /* on a thread: out.send(&repo, &token), answer to fb.sent(..) */ }
 // and in the same Page:
 fn wants_shot(&mut self) -> bool { self.fb.wants_shot() }

@@ -9,7 +9,7 @@ mod session;
 pub use send::{Outbox, parse_repo};
 pub use session::{Kind, Mark, Session, slug};
 
-use egui::{Color32, Context, Id, LayerId, Order, Pos2, Rect, Sense, Stroke, Vec2, pos2, vec2};
+use egui::{Color32, Context, Id, Order, Pos2, Rect, Sense, Stroke, Vec2, pos2, vec2};
 use std::{collections::BTreeMap, path::PathBuf};
 use turbo_egui::kit::{self, Kit};
 
@@ -125,12 +125,15 @@ impl Feedback {
                     Tool::Pin => if let Some(p) = at.filter(|_| q.clicked() && self.noting.is_none()) {
                         self.session.marks.push(Mark { page: self.page.clone(), kind: Kind::Pin([p.x, p.y]), note: String::new() });
                         self.noting = Some(self.session.marks.len() - 1);
+                        self.keep();
                     },
                     Tool::Off => {}
                 }
             });
         }
-        let paint = ctx.layer_painter(LayerId::new(Order::Foreground, Id::unique("feedback-marks")));
+        let marks = egui::Area::new(Id::unique("feedback-marks")).order(Order::Foreground).fixed_pos(screen.min).interactable(false);
+        ctx.move_to_top(marks.layer());
+        let paint = marks.show(ctx, |ui| { let mut p = ui.painter().clone(); p.set_clip_rect(screen); p }).inner;
         let line = |points: &[[f32; 2]]| { for w in points.windows(2) { paint.line_segment([pos2(w[0][0], w[0][1]), pos2(w[1][0], w[1][1])], Stroke::new(3.0, ink)); } };
         for (i, m) in self.session.marks.iter().filter(|m| m.page == self.page).enumerate() {
             match &m.kind {
@@ -151,7 +154,9 @@ impl Feedback {
     }
 
     fn panel<R>(ctx: &Context, k: &Kit, id: &str, at: Pos2, pivot: egui::Align2, inside: impl FnOnce(&mut egui::Ui) -> R) {
-        egui::Area::new(Id::unique(id)).order(Order::Tooltip).pivot(pivot).fixed_pos(at).show(ctx, |ui| {
+        let area = egui::Area::new(Id::unique(id)).order(Order::Foreground).pivot(pivot).fixed_pos(at);
+        ctx.move_to_top(area.layer());
+        area.show(ctx, |ui| {
             egui::Frame::new().fill(k.p.surface).stroke(Stroke::new(1.0, k.p.line)).corner_radius(14).inner_margin(8).show(ui, inside);
         });
     }
@@ -165,7 +170,8 @@ impl Feedback {
     fn bar(&mut self, ctx: &Context, k: &Kit, screen: Rect) {
         // it can be dragged out of the way, and stays where it was put
         let at = pos2(screen.right() - 90.0, screen.top() + 64.0);
-        let area = egui::Area::new(Id::unique("feedback-bar")).order(Order::Tooltip).default_pos(at).default_width(80.0).constrain_to(screen);
+        let area = egui::Area::new(Id::unique("feedback-bar")).order(Order::Foreground).default_pos(at).default_width(80.0).constrain_to(screen);
+        ctx.move_to_top(area.layer());
         area.show(ctx, |ui| egui::Frame::new().fill(k.p.surface).stroke(Stroke::new(1.0, k.p.line)).corner_radius(14).inner_margin(8).show(ui, |ui| {
             ui.spacing_mut().item_spacing = Vec2::splat(6.0);
             ui.vertical(|ui| {
@@ -195,6 +201,8 @@ impl Feedback {
             ui.set_width((screen.width() - 80.0).min(320.0));
             let box_ = ui.add(egui::TextEdit::multiline(&mut self.session.marks[i].note).desired_width(f32::INFINITY).desired_rows(3).hint_text("What about this spot?").text_color(k.p.fg));
             if !box_.has_focus() && !box_.lost_focus() { box_.request_focus(); }
+            // the draft follows what is typed: closing the app loses nothing
+            if box_.changed() { self.keep(); }
             done = Self::chip(ui, k, "Done", true);
         });
         if done { self.noting = None; self.marked(); }
