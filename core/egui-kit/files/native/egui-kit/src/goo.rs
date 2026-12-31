@@ -22,6 +22,15 @@ const ROWS_AT: f32 = 0.5;
 const ROW_GAP: f32 = 0.03;
 const ROW_FADE: f32 = 0.2;
 
+/// Where a menu of this size ends up. In glass it grows over its button, corner on corner, as if the button had become it; a flat look hangs it beside the button.
+pub fn place(from: Rect, size: Vec2, screen: Rect, glass: bool) -> Rect {
+    let (out, edge) = (if glass { 4.0 } else { 0.0 }, 10.0);
+    let x = if from.center().x > screen.center().x { from.right() + out - size.x } else { from.left() - out };
+    let (under, over) = if glass { (from.top() - out, from.bottom() + out) } else { (from.bottom() + edge, from.top() - edge) };
+    let y = if under + size.y <= screen.bottom() - edge { under } else { over - size.y };
+    Rect::from_min_size(Pos2::new(x.clamp(screen.left() + edge, (screen.right() - size.x - edge).max(screen.left() + edge)), y.clamp(screen.top() + edge, (screen.bottom() - size.y - edge).max(screen.top() + edge))), size)
+}
+
 /// `from`: what was pressed, `panel`: where the menu ends up. `whole`: what was pressed is glass of its own, and that glass is what becomes the menu; else a drop swells there first.
 /// The whole picture follows from one number, how far open it is, so closing is the same way back and can begin at any moment.
 pub struct Goo {

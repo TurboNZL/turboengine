@@ -2,7 +2,7 @@
   "about": "The engine's six UI styles as values, read off themes/themes/*/style.css. Sizes are dp (type: sp). A colour is a name of the palette (bg surface raised line fg muted accent accentInk), of its Expressive family (ex.pc ex.onPc ex.sc ex.onSc ex.tc ex.onTc ex.s0..ex.s3), #rrggbb or none; '@0.5' makes it see-through, '/surface' lays it over another, 'a|b' is dark|light. 'font' is a file in assets, a family Android has, or empty for the system's own.",
   "looks": [
     { "id": "liquid", "label": "Liquid Glass", "font": "Geist.ttf", "glass": true, "motion": "expressive", "tab": "pill",
-      "card": 24, "control": 100, "bar": 28, "tick": 7, "gap": 8, "menu": 24, "field": 16, "titleSize": 28, "titleWeight": 700,
+      "card": 24, "control": 100, "bar": 28, "tick": 7, "gap": 8, "menu": 30, "field": 16, "titleSize": 28, "titleWeight": 700,
       "cardFill": "surface@0.46|surface@0.62", "tonal": "fg@0.10", "menuFill": "surface", "barFill": "surface" },
     { "id": "expressive", "label": "Expressive", "font": "", "grouped": true, "motion": "expressive", "tab": "pill",
       "card": 28, "control": 100, "bar": 28, "tick": 6, "gap": 3, "menu": 24, "field": 24, "titleSize": 34, "titleWeight": 800,

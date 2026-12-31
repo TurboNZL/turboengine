@@ -209,7 +209,11 @@ fn through(at: vec2f, loose: f32) -> vec3f { return mix(textureSampleLevel(blurr
         // the lit edge: even when it rests, and running along the shape by the way it faces while that changes
         let lit = abs(dot(g, vec2f(0.70710678)));
         let line = smoothstep(-1.4 * u.scale, -0.5 * u.scale, sd);
-        k += line * mix(mix(0.10, 0.44, u.dark), 0.14 + 0.62 * lit, loose) + t * t * t * (0.04 + 0.14 * lit) * loose;
+        // at rest it catches the light from one corner to the other, and on a dark page it is a shade lighter than what is behind, most at the top
+        let rest = mix(0.10 + 0.20 * lit, 0.12 + 0.50 * lit * lit, u.dark);
+        let high = clamp(1.0 - (p.y - (u.menu.y - u.menu.w)) / (72.0 * u.scale), 0.0, 1.0);
+        k += u.dark * (1.0 - loose) * (0.025 + 0.04 * high * high);
+        k += line * mix(rest, 0.14 + 0.62 * lit, loose) + t * t * t * (0.04 + 0.14 * lit) * loose;
         k = clamp(k, vec3f(0.0), vec3f(1.0));
         c = vec4f(k * inside, inside);
     }

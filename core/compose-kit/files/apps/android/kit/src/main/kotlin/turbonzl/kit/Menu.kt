@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -117,15 +118,18 @@ fun MenuHost(menus: Menus, behind: LayerBackdrop) {
         val edge = 10 * d; val gap = (if (look.glass) 10 else 6) * d
         val w = constraints.maxWidth.toFloat(); val top = with(density) { WindowInsets.statusBars.getTop(this) } + 6 * d
         val end = constraints.maxHeight - maxOf(keyboard.toFloat(), WindowInsets.navigationBars.getBottom(density).toFloat()) - edge
-        val below = end - now.from.bottom - gap; val above = now.from.top - gap - top
+        // in glass the menu grows over its button, corner on corner, as if the button had become it; a flat look hangs it beside the button
+        val out = (if (look.glass) 4 else 0) * d
+        val under = if (look.glass) now.from.top - out else now.from.bottom + gap; val over = if (look.glass) now.from.bottom + out else now.from.top - gap
+        val below = end - under; val above = over - top
         var size by remember(now) { mutableStateOf(IntSize.Zero) }
         // as tall as the roomier side allows, then it scrolls
         val most = maxOf(below, above, 120 * d)
         val down = size.height <= below || below >= above
         val wide = 236 * d
         // towards the middle of the screen from what was pressed
-        val x = (if (now.from.center.x > w / 2) now.from.right - wide else now.from.left).coerceIn(edge, maxOf(edge, w - wide - edge))
-        val y = (if (down) now.from.bottom + gap else now.from.top - gap - size.height).coerceIn(top, maxOf(top, end - size.height))
+        val x = (if (now.from.center.x > w / 2) now.from.right + out - wide else now.from.left - out).coerceIn(edge, maxOf(edge, w - wide - edge))
+        val y = (if (down) under else over - size.height).coerceIn(top, maxOf(top, end - size.height))
         val panel = Rect(x, y, x + wide, y + size.height)
         val ends: () -> Unit = { shown = null }
         val held = remember(now, group == null) { Held() }; val first = if (group != null) 1 else 0
@@ -161,8 +165,10 @@ private fun GlassMenu(menus: Menus, now: MenuSpec, open: Boolean, panel: Rect?, 
         val room = remember(goo, panel, screen) { goo.room.intersect(screen) }
         // the fill, blur, bend and edge of the dialog in Backdrop's catalog; that the text stays readable is the lens's work, which calms what is too bright behind it
         val lens = Build.VERSION.SDK_INT >= 33
-        val fill = p.surface.copy(alpha = if (lens) thin(p) else if (isRenderEffectSupported()) 0.62f else 0.96f)
-        val rim = Brush.verticalGradient(if (p.dark) (if (lens) 0.10f else 0.38f).let { listOf(Color.White.copy(alpha = it), Color.White.copy(alpha = it)) } else listOf(Color.White, Color.Black.copy(alpha = 0.08f), Color.Black.copy(alpha = 0.12f)), 0f, room.height)
+        // on a dark page it is a shade lighter than what is behind
+        val fill = (if (p.dark) lerp(p.surface, Color.White, 0.08f) else p.surface).copy(alpha = if (lens) thin(p) else if (isRenderEffectSupported()) 0.62f else 0.96f)
+        // the edge catches the light from above
+        val rim = Brush.verticalGradient(if (p.dark) listOf(Color.White.copy(alpha = if (lens) 0.45f else 0.50f), Color.White.copy(alpha = if (lens) 0.12f else 0.30f), Color.White.copy(alpha = if (lens) 0.20f else 0.34f)) else listOf(Color.White, Color.Black.copy(alpha = 0.08f), Color.Black.copy(alpha = 0.12f)), 0f, room.height)
         val shade = remember { Paint() }
         val size = with(density) { DpSize(room.width.toDp(), room.height.toDp()) }
         Box(Modifier.offset { IntOffset(room.left.roundToInt(), room.top.roundToInt()) }.requiredSize(size)

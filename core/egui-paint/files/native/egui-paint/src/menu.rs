@@ -3,7 +3,7 @@
 use crate::{Painter, icons};
 use egui::{Align2, Id, Order, Rect, Sense, pos2, vec2};
 use serde_json::{Value, json};
-use turbo_egui::{goo::Goo, icons as ic, kit::{self, Glass, GooShape, see}};
+use turbo_egui::{goo::{self, Goo}, icons as ic, kit::{self, Glass, GooShape, see}};
 use turbo_screens::{Act, MenuItem};
 
 /// a menu is this wide, and wider where a line would otherwise be cut, up to the second
@@ -41,10 +41,7 @@ impl Painter {
         // one longer than the window scrolls inside its glass
         let tall = high(items, &[]).min(all.height() - 20.0);
         let wide = self.needed(ui, items).ceil().clamp(WIDE, WIDEST).min(all.width() - 20.0);
-        let x = (if from.center().x > all.center().x { from.right() - wide } else { from.left() }).clamp(10.0, (all.right() - wide - 10.0).max(10.0));
-        let down = from.bottom() + 10.0 + tall <= all.bottom() - 10.0;
-        let y = (if down { from.bottom() + 10.0 } else { from.top() - 10.0 - tall }).max(10.0);
-        let mut goo = Goo::new(from, Rect::from_min_size(pos2(x, y), vec2(wide, tall)), self.k.l.menu, false);
+        let mut goo = Goo::new(from, goo::place(from, vec2(wide, tall), all, self.k.l.glass), self.k.l.menu, false);
         goo.plain = !self.k.l.glass;
         self.menu = Some(Open { id, goo, items: items.to_vec(), path: Vec::new(), face, wide, values: None, scroll: 0.0 });
         ui.ctx().request_repaint();
@@ -66,7 +63,7 @@ impl Painter {
         let all = ctx.content_rect();
         if !m.goo.step(kit::dt(ctx)) { ctx.request_repaint(); return; }
         if m.goo.moving() { ctx.request_repaint(); }
-        if k.l.glass { glass.goo = Some(GooShape { body: m.goo.tail, menu: m.goo.menu, neck: m.goo.neck, fill: see(k.p.surface, 0.40), bend: m.goo.bend(), loose: m.goo.loose() }); }
+        if k.l.glass { glass.goo = Some(GooShape { body: m.goo.tail, menu: m.goo.menu, neck: m.goo.neck, fill: see(k.p.surface, if k.p.dark { 0.40 } else { 0.60 }), bend: m.goo.bend(), loose: m.goo.loose() }); }
         let (mut out, mut into) = (false, None);
         let (items, back) = lines(&m.items, &m.path);
         let most = (high(&m.items, &m.path) - m.goo.panel.height()).max(0.0);
