@@ -48,6 +48,8 @@ impl Kit {
     pub fn dress(&self, ctx: &Context) {
         let mut v = if self.p.dark { egui::Visuals::dark() } else { egui::Visuals::light() };
         v.override_text_color = Some(self.p.fg);
+        // egui's own curve for light words on dark fills out every part-covered pixel: chunky edges and uneven stems (grainy)
+        if self.p.dark { v.text_options.color_transfer_function = egui::epaint::FontColorTransferFunction::Gamma(0.75); }
         v.selection.bg_fill = see(self.p.accent, 0.45);
         v.selection.stroke = Stroke::new(1.0, self.p.fg);
         v.text_cursor.stroke = Stroke::new(1.5, self.p.accent);
