@@ -40,6 +40,8 @@ fn shot(&mut self, rgba: Vec<u8>, size: [u32; 2]) { self.fb.shot(rgba, size) }
 
 Gotchas: the text boxes set their own background, because egui's own follows the system's light or dark and the app's look may not (white box, white text). In a phone's browser expect no on-screen keyboard: the kit opens its window with winit, which raises none (not tried on a phone).
 
+An app that takes a change to this crate's dependencies has to update its own `Cargo.lock` too, or its `--locked` build fails (TurboMusic, 2026-12-31: the browser dependencies).
+
 ## Native apps (Android, Compose): `apps/android/feedback`
 
 "Select" picks from what Compose tells screen readers (text, buttons, rows, described pictures), so a bare box or an undescribed picture picks the row around it. "Discard" pressed twice calls `onClose`.
