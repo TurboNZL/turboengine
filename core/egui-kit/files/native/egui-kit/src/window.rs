@@ -77,12 +77,13 @@ impl<P: Page> Live<P> {
         let ctx = self.input.egui_ctx().clone();
         let mut glass = Default::default();
         let page = &mut self.page;
-        let out = ctx.run_ui(input, |ui| glass = page.draw(ui));
+        let mut out = ctx.run_ui(input, |ui| glass = page.draw(ui));
         // in a browser egui-winit keeps what is copied to itself: hand it to the browser
         #[cfg(target_arch = "wasm32")]
         for c in &out.platform_output.commands { if let egui::OutputCommand::CopyText(t) = c && let Some(w) = web_sys::window() { let _ = w.navigator().clipboard().write_text(t); } }
         self.input.handle_platform_output(&self.window, out.platform_output);
         self.paint.paint(&frame.texture.create_view(&Default::default()), [self.config.width, self.config.height], &ctx, out.shapes, &out.textures_delta, self.page.palette(), &glass);
+        out.textures_delta.clear(); // the painter has taken them; egui stops a debug build that drops them as they are
         #[cfg(not(target_arch = "wasm32"))]
         if self.page.wants_shot() && self.config.usage.contains(wgpu::TextureUsages::COPY_SRC) {
             let size = [self.config.width, self.config.height];

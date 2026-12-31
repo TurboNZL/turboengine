@@ -44,7 +44,9 @@ pub(crate) fn at(ctx: &Context, at: Pos2) -> Vec<(Rect, String)> {
     found.sort_by(|&a, &b| all[b].layer.cmp(&all[a].layer).then(all[a].rect.area().total_cmp(&all[b].rect.area())));
     // a click on a button's words means the button
     let button = |t: usize| found.iter().any(|&b| all[b].words.is_none() && all[b].layer == all[t].layer && all[b].rect.height() <= 56.0 && all[b].rect.width() <= 240.0 && all[b].rect.expand(1.0).contains_rect(all[t].rect));
-    let mut found: Vec<(Rect, usize)> = found.iter().filter(|&&i| all[i].words.is_none() || !button(i)).map(|&i| (all[i].rect, all[i].layer)).collect();
+    let mut found: Vec<(Rect, usize)> = found.iter().filter(|&&i| all[i].words.is_none() || !button(i))
+        // the box of bare words is that of their ink: give it room, so the outline does not run through them
+        .map(|&i| (if all[i].words.is_some() { all[i].rect.expand(4.0) } else { all[i].rect }, all[i].layer)).collect();
     // a fill, its rim and its shadow are one thing
     found.dedup_by(|b, a| (b.0.min - a.0.min).abs().max_elem() < 4.0 && (b.0.size() - a.0.size()).abs().max_elem() < 8.0);
     found.into_iter().map(|(r, layer)| (r, describe(&all, r, layer))).collect()
@@ -68,7 +70,7 @@ mod tests {
         let mut got = Vec::new();
         for _ in 0..3 {
             let input = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0))), ..Default::default() };
-            let _ = ctx.run_ui(input, |ui| {
+            let mut out = ctx.run_ui(input, |ui| {
                 let page = ui.ctx().layer_painter(LayerId::background());
                 let white = Color32::WHITE;
                 // a cover behind a bar whose ground leaves no shape of its own
@@ -83,6 +85,7 @@ mod tests {
                 });
                 got = at(ui.ctx(), point);
             });
+            out.textures_delta.clear(); // nothing draws here; a debug build stops if they are dropped as they are
         }
         got
     }

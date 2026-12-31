@@ -23,9 +23,10 @@ impl<P: Page> Shot<P> {
         input.viewports.entry(egui::ViewportId::ROOT).or_default().native_pixels_per_point = Some(self.scale);
         let mut glass = Default::default();
         let page = &mut self.page;
-        let out = self.ctx.run_ui(input, |ui| glass = page.draw(ui));
+        let mut out = self.ctx.run_ui(input, |ui| glass = page.draw(ui));
         for c in &out.platform_output.commands { if let egui::OutputCommand::CopyText(t) = c { self.copied = t.clone(); } }
         self.paint.paint(&self.tex.create_view(&Default::default()), self.size, &self.ctx, out.shapes, &out.textures_delta, self.page.palette(), &glass);
+        out.textures_delta.clear(); // the painter has taken them; egui stops a debug build that drops them as they are
         if self.page.wants_shot() { let p = gpu::read(&self.paint.device, &self.paint.queue, &self.tex, self.size); self.page.shot(p, self.size); }
     }
     pub fn run(&mut self, s: f64) { for _ in 0..(s * 60.0).round().max(1.0) as usize { self.frame(); } }
