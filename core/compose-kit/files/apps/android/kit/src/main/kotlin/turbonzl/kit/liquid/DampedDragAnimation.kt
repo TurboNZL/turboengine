@@ -116,7 +116,7 @@ class DampedDragAnimation(
         animationScope.launch {
             launch {
                 valueAnimation.animateTo(targetValue, valueAnimationSpec) { updateVelocity() }
-                velocityAnimation.animateTo(0f, velocityAnimationSpec) // changed here: arrived and at rest, even with the finger still down
+                stopShaping() // changed here: arrived and at rest, even with the finger still down
             }
         }
     }
@@ -126,12 +126,19 @@ class DampedDragAnimation(
             mutatorMutex.mutate {
                 press()
                 val targetValue = value.coerceIn(valueRange)
-                launch { valueAnimation.animateTo(targetValue, valueAnimationSpec) }
-                // changed here: always. A speed asked for on the last frame may not have begun, so reads 0 here, and would then stay: the lens stood squashed
-                launch { velocityAnimation.animateTo(0f, velocityAnimationSpec) }
+                launch {
+                    valueAnimation.animateTo(targetValue, valueAnimationSpec)
+                    stopShaping() // changed here: again on arrival, after anything an interrupted drag still had queued
+                }
+                stopShaping() // changed here: always, not only if the speed reads other than nothing here
                 release()
             }
         }
+    }
+
+    // changed here: a launch of its own, so it takes its turn behind a speed the last frame asked for and is not undone by it
+    private fun stopShaping() {
+        animationScope.launch { velocityAnimation.animateTo(0f, velocityAnimationSpec) }
     }
 
     private fun updateVelocity() {
