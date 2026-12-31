@@ -13,10 +13,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -45,11 +47,24 @@ fun Page(s: JSONObject, desk: Desk, room: PaddingValues, state: LazyGridState = 
             if (title.isNotEmpty() || keys.isNotEmpty()) cell("title", 0.dp) { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { Text(title, Modifier.weight(1f).padding(start = 4.dp, bottom = 2.dp).semantics { heading() }, style = MaterialTheme.typography.headlineMedium); for (k in keys) KeyOf(k, desk, 44.dp) } }
             if (within != null) cell("places", 4.dp) { PlacesOf(within, desk) }
             val top = s.optJSONArray("top").objects(); if (top.isNotEmpty()) cell("top", 10.dp) { Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) { Parts(top, desk) } }
+            val cardOf = @Composable { x: JSONObject -> val name = x.text("title"); val parts = x.optJSONArray("parts").objects()
+                if (name.isEmpty()) Column(Modifier.fillMaxWidth().card().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { val here = this; Inside { here.Parts(parts, desk) } } else Section(name) { val here = this; Inside { here.Parts(parts, desk) } } }
+            val halved = { x: JSONObject -> wide && !x.optBoolean("wide") && x.text("set") == SetKind.card.name }
+            var taken = 0
             for ((i, x) in sections.withIndex()) {
+                if (i < taken) continue
+                // cards that stand in two columns are one piece of the page
+                val run = sections.drop(i).takeWhile(halved)
+                if (run.size > 1) {
+                    for (c in run) spots[c.text("id")] = n
+                    val top = gap.coerceAtLeast(10.dp)
+                    cell("$at cards $i", top) { TwoColumns(top) { for ((k, c) in run.withIndex()) key(c.text("id").ifEmpty { "${i + k}" }) { Box { cardOf(c) } } } }
+                    taken = i + run.size; continue
+                }
                 val id = "$at ${x.text("id").ifEmpty { "$i" }}"; val name = x.text("title"); val parts = x.optJSONArray("parts").objects(); val whole = if (x.optBoolean("wide")) Int.MAX_VALUE else half; spots[x.text("id")] = n
                 fun head() { if (name.isNotEmpty()) cell("$id title", 14.dp) { Text(name, Modifier.padding(start = 6.dp, bottom = 5.dp).semantics { heading() }, style = MaterialTheme.typography.titleSmall, color = LocalPalette.current.muted) } }
                 when (SetKind.valueOf(x.text("set"))) {
-                    SetKind.card -> cell(id, gap.coerceAtLeast(10.dp), whole) { if (name.isEmpty()) Column(Modifier.fillMaxWidth().card().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { val here = this; Inside { here.Parts(parts, desk) } } else Section(name) { val here = this; Inside { here.Parts(parts, desk) } } }
+                    SetKind.card -> cell(id, gap.coerceAtLeast(10.dp), whole) { cardOf(x) }
                     // each part is a line of the page by itself, so that a long list is only drawn where it is seen
                     SetKind.bare -> { head(); steady(parts).forEachIndexed { k, key -> val p = parts[k]; val row = p.text("part") == PartKind.line.name
                         cell("$id $key", if (k == 0 && name.isNotEmpty()) 0.dp else 10.dp, if (row && p.has("picture")) half else Int.MAX_VALUE) { if (row) LineRow(p, desk, Edge(true, true)) else Column(Modifier.fillMaxWidth()) { PartOf(p, desk) } } } }
@@ -59,6 +74,16 @@ fun Page(s: JSONObject, desk: Desk, room: PaddingValues, state: LazyGridState = 
                 }
             }
         }
+    }
+}
+
+/** Two columns of the same width. Each piece stands under the column that ends higher, so a short one leaves no hole beside a tall one. */
+@Composable
+private fun TwoColumns(between: Dp, draw: @Composable () -> Unit) {
+    Layout(draw, Modifier.fillMaxWidth()) { all, room ->
+        val across = 10.dp.roundToPx(); val down = between.roundToPx(); val each = (room.maxWidth - across) / 2; val ends = intArrayOf(0, 0)
+        val put = all.map { m -> val p = m.measure(Constraints.fixedWidth(each)); val side = if (ends[1] < ends[0]) 1 else 0; val y = if (ends[side] > 0) ends[side] + down else 0; ends[side] = y + p.height; Triple(p, side * (each + across), y) }
+        layout(room.maxWidth, maxOf(ends[0], ends[1])) { for ((p, x, y) in put) p.placeRelative(x, y) }
     }
 }
 

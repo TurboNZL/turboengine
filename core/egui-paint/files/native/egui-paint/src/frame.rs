@@ -196,17 +196,18 @@ impl Painter {
             }
             return left.max(right);
         }
-        // else cards stand two beside each other where there is room
-        let (mut beside, mut tallest) = (false, 0.0f32);
+        // else cards stand in two columns where there is room, each under the one that ends higher: a short card leaves no hole beside a tall one
+        let (mut left, mut right) = (y, y);
         for (i, x) in s.sections.iter().enumerate() {
             let half = two && !x.wide && x.set == turbo_screens::Set::Card;
-            if !half && beside { y += tallest; (beside, tallest) = (false, 0.0); }
             let w = if half { (r.width() - 10.0) / 2.0 } else { r.width() };
-            let at = Rect::from_min_size(pos2(r.left() + if half && beside { w + 10.0 } else { 0.0 }, y), vec2(w, 0.0));
-            let high = self.stand(ui, glass, s, i, x, at, look);
-            if half { tallest = tallest.max(high); if beside { y += tallest; tallest = 0.0; } beside = !beside; } else { y += high; }
+            let second = half && right < left;
+            let y = if !half { left.max(right) } else if second { right } else { left };
+            let at = Rect::from_min_size(pos2(r.left() + if second { w + 10.0 } else { 0.0 }, y), vec2(w, 0.0));
+            let end = y + self.stand(ui, glass, s, i, x, at, look);
+            if !half { (left, right) = (end, end); } else if second { right = end; } else { left = end; }
         }
-        y + tallest
+        left.max(right)
     }
 
     /// The page's section number `i` at its place, in sight if the description asks to look at it. Answers how high it is.
