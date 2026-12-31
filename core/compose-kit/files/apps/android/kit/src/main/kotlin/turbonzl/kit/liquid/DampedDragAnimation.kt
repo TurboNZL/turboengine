@@ -114,7 +114,10 @@ class DampedDragAnimation(
     fun updateValue(value: Float) {
         val targetValue = value.coerceIn(valueRange)
         animationScope.launch {
-            launch { valueAnimation.animateTo(targetValue, valueAnimationSpec) { updateVelocity() } }
+            launch {
+                valueAnimation.animateTo(targetValue, valueAnimationSpec) { updateVelocity() }
+                velocityAnimation.animateTo(0f, velocityAnimationSpec) // changed here: arrived and at rest, even with the finger still down
+            }
         }
     }
 
@@ -124,9 +127,8 @@ class DampedDragAnimation(
                 press()
                 val targetValue = value.coerceIn(valueRange)
                 launch { valueAnimation.animateTo(targetValue, valueAnimationSpec) }
-                if (velocity != 0f) {
-                    launch { velocityAnimation.animateTo(0f, velocityAnimationSpec) }
-                }
+                // changed here: always. A speed asked for on the last frame may not have begun, so reads 0 here, and would then stay: the lens stood squashed
+                launch { velocityAnimation.animateTo(0f, velocityAnimationSpec) }
                 release()
             }
         }
