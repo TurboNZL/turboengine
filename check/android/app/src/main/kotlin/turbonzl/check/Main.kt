@@ -65,11 +65,18 @@ class Main : ComponentActivity() {
                 if (pictures) for (look in listOf("liquid", "expressive")) {
                     style = look; shown = list.first().getJSONObject("window").put("key", "feedback"); said = null
                     val fb = Feedback(this@Main, "Kit check").apply { clear() }; toolbar = fb; frames(12); delay(700)
-                    fb.tool = Tool.Pin; fb.add(Mark("Home", listOf(40f to 220f, 150f to 232f, 190f to 290f), false)); fb.add(Mark("Home", listOf(120f to 360f), true)); fb.noting = 1; frames(8); delay(700)
+                    fb.tool = Tool.Pin; fb.add(Mark("Home", listOf(40f to 220f, 150f to 232f, 190f to 290f), Kind.Pen)); fb.add(Mark("Home", listOf(120f to 360f), Kind.Pin)); fb.noting = 1; frames(8); delay(700)
                     shoot(File(out, "feedback-note.$look.jpg"))
                     fb.done(); delay(1500); shoot(File(out, "feedback-bar.$look.jpg"))
                     fb.picture("Home").copyTo(File(out, "feedback-sent.$look.png"), overwrite = true)
                     fb.reviewing = true; frames(8); delay(700); shoot(File(out, "feedback-review.$look.jpg"))
+                    // a real tap with Select, on the first thing that says something
+                    fb.clear(); fb.tool = Tool.Select; frames(8); delay(500)
+                    val words = nodes().first { it.config.getOrNull(SemanticsProperties.Text) != null && it.boundsInRoot.top > 200f }.boundsInRoot.center
+                    val down = android.os.SystemClock.uptimeMillis()
+                    for (act in listOf(android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_UP)) { window.decorView.dispatchTouchEvent(android.view.MotionEvent.obtain(down, android.os.SystemClock.uptimeMillis(), act, words.x, words.y, 0)); frames(3) }
+                    frames(8); delay(700); shoot(File(out, "feedback-select.$look.jpg"))
+                    File(out, "feedback-select.$look.txt").writeText(fb.session.marks.joinToString("\n") { it.element })
                     fb.clear(); toolbar = null
                 }
                 style = "jam"; val seen = Seen.Log()

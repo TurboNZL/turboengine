@@ -4,7 +4,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** A session of feedback and the files it becomes: the same shape as the web toolbar's (src/feedbackPure.ts). Places are in dp. */
-data class Mark(val page: String, val points: List<Pair<Float, Float>>, val pin: Boolean, val note: String = "")
+enum class Kind { Pen, Pin, Element }
+
+/** [points]: the stroke, the pin's one place, or an element's top left and bottom right. [element]: what was under a pin or a selection. */
+data class Mark(val page: String, val points: List<Pair<Float, Float>>, val kind: Kind, val note: String = "", val element: String = "")
 
 data class Session(val app: String, val started: String, val general: String, val marks: List<Mark>) {
     val pages get() = marks.map { it.page }.distinct()
@@ -16,15 +19,27 @@ data class Session(val app: String, val started: String, val general: String, va
         for (page in pages) {
             append("## $page\n\n")
             if (page in pictured) append("![$page](${slug(page)}.png)\n\n")
-            marks.filter { it.page == page }.forEachIndexed { i, m -> append("${i + 1}. ${if (!m.pin) "Drawn mark" else m.note.trim().ifEmpty { "(pin, no text)" }}\n") }
+            marks.filter { it.page == page }.forEachIndexed { i, m ->
+                val line = if (m.kind == Kind.Pen) "Drawn mark" else m.note.trim().ifEmpty { if (m.kind == Kind.Pin) "(pin, no text)" else "(element, no text)" }
+                append("${i + 1}. $line${if (m.element.isEmpty()) "" else " (on ${m.element})"}\n")
+            }
             append("\n")
         }
     }
 
     fun toJson(): JSONObject = JSONObject().put("app", app).put("startedAt", started).put("general", general).put("marks", JSONArray(marks.map { m ->
-        val o = JSONObject().put("kind", if (m.pin) "pin" else "pen").put("page", m.page)
-        if (m.pin) o.put("x", m.points[0].first.toDouble()).put("y", m.points[0].second.toDouble()).put("note", m.note)
-        else o.put("points", JSONArray(m.points.map { JSONArray().put(it.first.toDouble()).put(it.second.toDouble()) }))
+        val o = JSONObject().put("kind", m.kind.name.lowercase()).put("page", m.page)
+        fun put(k: String, v: Float) = o.put(k, v.toDouble())
+        if (m.kind == Kind.Pen) o.put("points", JSONArray(m.points.map { JSONArray().put(it.first.toDouble()).put(it.second.toDouble()) }))
+        else {
+            val (x, y) = m.points[0]
+            o.put("note", m.note).put("element", m.element)
+            if (m.kind == Kind.Pin) { put("x", x); put("y", y) } else {
+                put("x", maxOf(x, 11f)); put("y", maxOf(y, 11f))
+                o.put("rect", JSONArray(listOf(x, y, m.points[1].first - x, m.points[1].second - y).map { it.toDouble() }))
+            }
+        }
+        o
     }))
 
     companion object {
@@ -32,10 +47,14 @@ data class Session(val app: String, val started: String, val general: String, va
             val a = o.getJSONArray("marks")
             return Session(o.optString("app"), o.optString("startedAt"), o.optString("general"), List(a.length()) { i ->
                 val m = a.getJSONObject(i)
-                val pin = m.getString("kind") == "pin"
-                val points = if (pin) listOf(m.getDouble("x").toFloat() to m.getDouble("y").toFloat())
-                else m.getJSONArray("points").let { p -> List(p.length()) { p.getJSONArray(it).let { xy -> xy.getDouble(0).toFloat() to xy.getDouble(1).toFloat() } } }
-                Mark(m.getString("page"), points, pin, m.optString("note"))
+                val kind = Kind.entries.first { it.name.lowercase() == m.getString("kind") }
+                fun at(a: JSONArray, i: Int) = a.getDouble(i).toFloat()
+                val points = when (kind) {
+                    Kind.Pin -> listOf(m.getDouble("x").toFloat() to m.getDouble("y").toFloat())
+                    Kind.Element -> m.getJSONArray("rect").let { r -> listOf(at(r, 0) to at(r, 1), at(r, 0) + at(r, 2) to at(r, 1) + at(r, 3)) }
+                    Kind.Pen -> m.getJSONArray("points").let { p -> List(p.length()) { p.getJSONArray(it).let { xy -> at(xy, 0) to at(xy, 1) } } }
+                }
+                Mark(m.getString("page"), points, kind, m.optString("note"), m.optString("element"))
             })
         }
     }

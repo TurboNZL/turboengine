@@ -38,6 +38,8 @@ fn shot(&mut self, rgba: Vec<u8>, size: [u32; 2]) { self.fb.shot(rgba, size) }
 
 ## Native apps (Android, Compose): `apps/android/feedback`
 
+"Select" picks from what Compose tells screen readers (text, buttons, rows, described pictures), so a bare box or an undescribed picture picks the row around it. "Discard" pressed twice calls `onClose`.
+
 Add `feedback/src/main/kotlin` to the app's sources (needs the compose kit and INTERNET). The same rules as above: only while a setting of the app's is on.
 
 ```kotlin

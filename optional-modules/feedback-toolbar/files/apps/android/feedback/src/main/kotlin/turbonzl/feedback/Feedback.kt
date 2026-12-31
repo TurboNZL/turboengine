@@ -20,6 +20,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
@@ -51,7 +54,7 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
 
-enum class Tool { Use, Draw, Pin }
+enum class Tool { Use, Select, Draw, Pin }
 
 private fun now(pattern: String) = SimpleDateFormat(pattern, Locale.US).format(Date())
 
@@ -64,6 +67,8 @@ class Feedback(context: Context, private val app: String) {
     var tool by mutableStateOf(Tool.Use)
     var reviewing by mutableStateOf(false)
     var noting by mutableStateOf<Int?>(null)
+    /** What else there was under the element being noted, the smallest first, and which of them it is. */
+    internal var chain by mutableStateOf(listOf<Mark>() to 0)
     var status by mutableStateOf("")
         private set
     /** Goes up with every change that is worth a new picture. */
@@ -78,7 +83,16 @@ class Feedback(context: Context, private val app: String) {
 
     fun change(s: Session) { session = s; dir.mkdirs(); draft.writeText(s.toJson().toString()) }
     fun add(m: Mark) = change(session.copy(marks = session.marks + m))
-    fun done() { noting = null; status = ""; marked++ }
+    fun done() { noting = null; chain = emptyList<Mark>() to 0; status = ""; marked++ }
+    internal val canGrow get() = chain.second + 1 < chain.first.size
+    /** The selection was too small: takes the next part out. */
+    internal fun grow() {
+        val at = noting ?: return
+        if (!canGrow) return
+        chain = chain.first to chain.second + 1
+        val next = chain.first[chain.second]
+        change(session.copy(marks = session.marks.mapIndexed { i, m -> if (i == at) next.copy(note = m.note) else m }))
+    }
     fun undo(page: String) {
         val i = session.marks.indexOfLast { it.page == page }
         if (i >= 0) { noting = null; change(session.copy(marks = session.marks.filterIndexed { n, _ -> n != i })); marked++ }
@@ -128,11 +142,13 @@ private fun Context.activity(): Activity? = this as? Activity ?: (this as? Conte
 private val INK = Color(0xFFFF3B30)
 
 /**
+ * "Discard" pressed twice throws the session away and calls [onClose]: switch your setting off there.
+ *
  * The toolbar and the marks of [page], over the app: put it last in the box that fills the window, inside the kit's theme. A dialog or a sheet in a window of its own
  * stays above it and is not in the picture.
  */
 @Composable
-fun FeedbackToolbar(fb: Feedback, page: String, repo: String, token: String) {
+fun FeedbackToolbar(fb: Feedback, page: String, repo: String, token: String, onClose: () -> Unit = {}) {
     val p = LocalPalette.current
     val density = LocalDensity.current.density
     val context = LocalContext.current
@@ -140,6 +156,10 @@ fun FeedbackToolbar(fb: Feedback, page: String, repo: String, token: String) {
     val words = rememberTextMeasurer()
     var drawing by remember(page) { mutableStateOf(listOf<Pair<Float, Float>>()) }
     var barAt by remember { mutableStateOf(Offset.Zero) }
+    // Discard was pressed once; then twice
+    var armed by remember { mutableStateOf(false) }
+    var shut by remember(fb) { mutableStateOf(false) }
+    if (shut) return
     LaunchedEffect(page) { fb.noting = null }
 
     // the picture is of the app and the marks, without the toolbar
@@ -165,23 +185,41 @@ fun FeedbackToolbar(fb: Feedback, page: String, repo: String, token: String) {
             Modifier.fillMaxSize().then(
                 if (!catching) Modifier else Modifier.pointerInput(fb.tool, page) {
                     if (fb.tool == Tool.Draw) detectDragGestures(
-                        onDragStart = { drawing = listOf(it.x / density to it.y / density) },
+                        onDragStart = { armed = false; drawing = listOf(it.x / density to it.y / density) },
                         onDrag = { change, _ -> change.consume(); drawing = drawing + (change.position.x / density to change.position.y / density) },
-                        onDragEnd = { if (drawing.size > 1) { fb.add(Mark(page, drawing, false)); fb.done() }; drawing = emptyList() },
+                        onDragEnd = { if (drawing.size > 1) { fb.add(Mark(page, drawing, Kind.Pen)); fb.done() }; drawing = emptyList() },
                         onDragCancel = { drawing = emptyList() },
-                    ) else detectTapGestures { if (fb.noting == null) { fb.add(Mark(page, listOf(it.x / density to it.y / density), true)); fb.noting = fb.session.marks.lastIndex } }
+                    ) else detectTapGestures { tap ->
+                        if (fb.noting != null) return@detectTapGestures
+                        armed = false
+                        val parts = context.activity()?.window?.decorView?.let { partsAt(it, tap.x, tap.y, density) }.orEmpty()
+                        val found = parts.map { Mark(page, listOf(it.left / density to it.top / density, it.right / density to it.bottom / density), Kind.Element, element = it.says) }
+                        val mark = if (fb.tool == Tool.Select) found.firstOrNull() ?: return@detectTapGestures
+                        else Mark(page, listOf(tap.x / density to tap.y / density), Kind.Pin, element = found.firstOrNull()?.element.orEmpty())
+                        fb.add(mark); fb.noting = fb.session.marks.lastIndex
+                        fb.chain = (if (fb.tool == Tool.Select) found else emptyList()) to 0
+                    }
                 },
             ),
         ) {
             fun line(points: List<Pair<Float, Float>>) {
                 for ((a, b) in points.zipWithNext()) drawLine(INK, Offset(a.first * density, a.second * density), Offset(b.first * density, b.second * density), 3.dp.toPx(), StrokeCap.Round)
             }
+            fun dot(at: Offset, n: Int) {
+                drawCircle(INK, 11.dp.toPx(), at)
+                val t = words.measure("$n", TextStyle(color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold))
+                drawText(t, topLeft = at - Offset(t.size.width / 2f, t.size.height / 2f))
+            }
             fb.session.marks.filter { it.page == page }.forEachIndexed { i, m ->
-                if (!m.pin) line(m.points) else {
-                    val at = Offset(m.points[0].first * density, m.points[0].second * density)
-                    drawCircle(INK, 11.dp.toPx(), at)
-                    val t = words.measure("${i + 1}", TextStyle(color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold))
-                    drawText(t, topLeft = at - Offset(t.size.width / 2f, t.size.height / 2f))
+                val at = Offset(m.points[0].first * density, m.points[0].second * density)
+                when (m.kind) {
+                    Kind.Pen -> line(m.points)
+                    Kind.Pin -> dot(at, i + 1)
+                    Kind.Element -> {
+                        val size = Size(m.points[1].first * density - at.x, m.points[1].second * density - at.y)
+                        drawRect(INK, at, size, style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))))
+                        dot(Offset(maxOf(at.x, 11.dp.toPx()), maxOf(at.y, 11.dp.toPx())), i + 1)
+                    }
                 }
             }
             line(drawing)
@@ -197,9 +235,12 @@ fun FeedbackToolbar(fb: Feedback, page: String, repo: String, token: String) {
                 .pointerInput(Unit) { detectDragGestures { change, by -> change.consume(); barAt += by } }.then(panel).width(IntrinsicSize.Max),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            for (t in Tool.entries) Chip(t.name, fb.tool == t, Modifier.fillMaxWidth()) { fb.tool = t; fb.reviewing = false }
-            Chip("Undo", false, Modifier.fillMaxWidth()) { fb.undo(page) }
-            Chip("Send", fb.reviewing, Modifier.fillMaxWidth()) { fb.reviewing = !fb.reviewing; fb.tool = Tool.Use }
+            for (t in Tool.entries) Chip(t.name, fb.tool == t, Modifier.fillMaxWidth()) { fb.tool = t; fb.reviewing = false; armed = false }
+            Chip("Undo", false, Modifier.fillMaxWidth()) { fb.undo(page); armed = false }
+            Chip("Send", fb.reviewing, Modifier.fillMaxWidth()) { fb.reviewing = !fb.reviewing; fb.tool = Tool.Use; armed = false }
+            Chip(if (armed) "Close?" else "Discard", armed, Modifier.fillMaxWidth()) {
+                if (armed) { fb.clear(); fb.tool = Tool.Use; shut = true; onClose() } else { armed = true; fb.tool = Tool.Use; fb.reviewing = false; fb.noting = null }
+            }
             if (fb.status.isNotEmpty()) Small(fb.status)
         }
 
@@ -210,7 +251,11 @@ fun FeedbackToolbar(fb: Feedback, page: String, repo: String, token: String) {
             val low = mark.points[0].second > tall / 2
             Column(Modifier.align(if (low) Alignment.TopCenter else Alignment.BottomCenter).safeDrawingPadding().padding(16.dp).widthIn(max = 420.dp).then(panel), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 KField(mark.note, { text -> fb.change(fb.session.copy(marks = fb.session.marks.mapIndexed { i, m -> if (i == noting) m.copy(note = text) else m })) }, "What about this spot?", Modifier.fillMaxWidth(), single = false)
-                KButton("Done", strong = true) { fb.done() }
+                if (mark.element.isNotEmpty()) Small(mark.element)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    KButton("Done", strong = true) { fb.done() }
+                    if (fb.canGrow) KButton("Bigger") { fb.grow() }
+                }
             }
         }
         if (fb.reviewing) {
