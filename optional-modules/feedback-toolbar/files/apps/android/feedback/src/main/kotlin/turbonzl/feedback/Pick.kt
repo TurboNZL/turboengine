@@ -21,7 +21,9 @@ internal fun partsAt(window: View, x: Float, y: Float, density: Float): List<Par
     val screen = window.width.toFloat() * window.height
     return roots(window).flatMap { all(it.semanticsOwner.unmergedRootSemanticsNode) }.filter { n ->
         val r = n.boundsInRoot
-        x >= r.left && x <= r.right && y >= r.top && y <= r.bottom && r.width * r.height > 0 && r.width * r.height < screen * 0.9f
+        // an empty line of text is there for the layout only, nothing anyone can see
+        val blank = n.children.isEmpty() && n.config.getOrNull(SemanticsProperties.Text)?.all { it.text.isBlank() } == true
+        !blank && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom && r.width * r.height > 0 && r.width * r.height < screen * 0.9f
     }.sortedBy { it.boundsInRoot.width * it.boundsInRoot.height }.distinctBy { it.boundsInRoot }.map { n ->
         val r = n.boundsInRoot
         val words = all(n).flatMap { c -> c.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } + c.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }

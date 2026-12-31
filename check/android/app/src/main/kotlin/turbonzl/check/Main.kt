@@ -72,11 +72,12 @@ class Main : ComponentActivity() {
                     fb.reviewing = true; frames(8); delay(700); shoot(File(out, "feedback-review.$look.jpg"))
                     // a real tap with Select, on the first thing that says something
                     fb.clear(); fb.tool = Tool.Select; frames(8); delay(500)
-                    val words = nodes().first { it.config.getOrNull(SemanticsProperties.Text) != null && it.boundsInRoot.top > 200f }.boundsInRoot.center
+                    val words = nodes().first { it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text.isNotBlank() } == true && it.boundsInRoot.top > 200f }.boundsInRoot.center
                     val down = android.os.SystemClock.uptimeMillis()
                     for (act in listOf(android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_UP)) { window.decorView.dispatchTouchEvent(android.view.MotionEvent.obtain(down, android.os.SystemClock.uptimeMillis(), act, words.x, words.y, 0)); frames(3) }
                     frames(8); delay(700); shoot(File(out, "feedback-select.$look.jpg"))
                     File(out, "feedback-select.$look.txt").writeText(fb.session.marks.joinToString("\n") { it.element })
+                    check(fb.session.marks.firstOrNull()?.element?.startsWith("“") == true) { "Select did not pick the words that were tapped: ${fb.session.marks.map { it.element }}" }
                     fb.clear(); toolbar = null
                 }
                 style = "jam"; val seen = Seen.Log()
