@@ -15,6 +15,7 @@
     "native/turbo-feedback/.gitignore",
     "native/turbo-feedback/src/lib.rs",
     "native/turbo-feedback/src/session.rs",
+    "native/turbo-feedback/src/pick.rs",
     "native/turbo-feedback/src/send.rs",
     "native/turbo-feedback/examples/try.rs",
     "native/turbo-feedback/Cargo.lock",

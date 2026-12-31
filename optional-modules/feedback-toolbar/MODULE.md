@@ -34,7 +34,7 @@ fn wants_shot(&mut self) -> bool { self.fb.wants_shot() }
 fn shot(&mut self, rgba: Vec<u8>, size: [u32; 2]) { self.fb.shot(rgba, size) }
 ```
 
-`fb.log(line)` adds to the log.txt sent with the session: give it what went wrong, never tokens, addresses or anything personal. The files are those of the web toolbar (`notes.md`, `annotations.json`, a picture per page), in `<app>/<date-time>/`. Desktop only. Not yet here: element select, and a browser build.
+`fb.log(line)` adds to the log.txt sent with the session: give it what went wrong, never tokens, addresses or anything personal. The files are those of the web toolbar (`notes.md`, `annotations.json`, a picture per page), in `<app>/<date-time>/`. "Select" picks from what the app has painted, so no part has to be named. "Discard" pressed twice throws the session away and closes the toolbar: ask `fb.closed()` after `draw` and switch your setting off. Desktop only. Not yet here: a browser build.
 
 ## Native apps (Android, Compose): `apps/android/feedback`
 
