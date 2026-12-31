@@ -94,7 +94,29 @@ impl<P: Page> Live<P> {
         }
         self.window.pre_present_notify();
         self.paint.queue.present(frame);
+        // a browser hands nothing back from the card without waiting, so the canvas is read instead: it holds the picture until this task ends
+        #[cfg(target_arch = "wasm32")]
+        if self.page.wants_shot() && let Some((rgba, size)) = canvas_pixels(&self.window) {
+            self.page.shot(rgba, size);
+            self.window.request_redraw();
+        }
     }
+}
+
+/// What the page's canvas shows: RGBA bytes and the size in pixels.
+#[cfg(target_arch = "wasm32")]
+fn canvas_pixels(window: &Window) -> Option<(Vec<u8>, [u32; 2])> {
+    use wasm_bindgen::JsCast;
+    use winit::platform::web::WindowExtWebSys;
+    let shown = window.canvas()?;
+    let size = [shown.width(), shown.height()];
+    let copy: web_sys::HtmlCanvasElement = web_sys::window()?.document()?.create_element("canvas").ok()?.dyn_into().ok()?;
+    copy.set_width(size[0]);
+    copy.set_height(size[1]);
+    let to: web_sys::CanvasRenderingContext2d = copy.get_context("2d").ok()??.dyn_into().ok()?;
+    to.draw_image_with_html_canvas_element(&shown, 0.0, 0.0).ok()?;
+    let pixels = to.get_image_data(0.0, 0.0, size[0] as f64, size[1] as f64).ok()?;
+    Some((pixels.data().0, size))
 }
 
 impl<P: Page + 'static, F: FnOnce(&egui::Context) -> P + 'static> ApplicationHandler<Said> for Shell<P, F> {

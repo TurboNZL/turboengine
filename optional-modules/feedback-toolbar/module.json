@@ -17,6 +17,7 @@
     "native/turbo-feedback/src/session.rs",
     "native/turbo-feedback/src/pick.rs",
     "native/turbo-feedback/src/send.rs",
+    "native/turbo-feedback/src/store.rs",
     "native/turbo-feedback/examples/try.rs",
     "native/turbo-feedback/Cargo.lock",
     "apps/android/feedback/src/main/kotlin/turbonzl/feedback/Feedback.kt",

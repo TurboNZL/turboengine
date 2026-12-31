@@ -34,7 +34,11 @@ fn wants_shot(&mut self) -> bool { self.fb.wants_shot() }
 fn shot(&mut self, rgba: Vec<u8>, size: [u32; 2]) { self.fb.shot(rgba, size) }
 ```
 
-`fb.log(line)` adds to the log.txt sent with the session: give it what went wrong, never tokens, addresses or anything personal. The files are those of the web toolbar (`notes.md`, `annotations.json`, a picture per page), in `<app>/<date-time>/`. "Select" picks from what the app has painted, so no part has to be named. "Discard" pressed twice throws the session away and closes the toolbar: ask `fb.closed()` after `draw` and switch your setting off. Desktop only. Not yet here: a browser build.
+`fb.log(line)` adds to the log.txt sent with the session: give it what went wrong, never tokens, addresses or anything personal. The files are those of the web toolbar (`notes.md`, `annotations.json`, a picture per page), in `<app>/<date-time>/`. "Select" picks from what the app has painted, so no part has to be named. "Discard" pressed twice throws the session away and closes the toolbar: ask `fb.closed()` after `draw` and switch your setting off. 
+
+**In a browser (wasm32)** it is the same toolbar, with three differences: `out.send(..)` is `async` (await it in `wasm_bindgen_futures::spawn_local`, answer to `fb.sent`, then ask for a repaint); the draft path is only a name in local storage; and the picture is read from the page's canvas, so it shows nothing that is HTML over it. `examples/try.rs` shows both.
+
+Gotchas: the text boxes set their own background, because egui's own follows the system's light or dark and the app's look may not (white box, white text). In a phone's browser expect no on-screen keyboard: the kit opens its window with winit, which raises none (not tried on a phone).
 
 ## Native apps (Android, Compose): `apps/android/feedback`
 

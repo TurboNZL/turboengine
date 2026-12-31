@@ -6,6 +6,7 @@
 mod pick;
 mod send;
 mod session;
+mod store;
 
 pub use send::{Outbox, parse_repo};
 pub use session::{Kind, Mark, Session, slug};
@@ -45,11 +46,11 @@ fn beside(draft: &std::path::Path, page: &str) -> PathBuf { draft.with_extension
 fn now() -> String { chrono::Local::now().format("%Y-%m-%d %H:%M").to_string() }
 
 impl Feedback {
-    /// `draft`: a file the unsent session is kept in, so it outlives the app being closed.
+    /// `draft`: a file the unsent session is kept in, so it outlives the app being closed. In a browser it is only a name in local storage.
     pub fn new(app: &str, draft: Option<PathBuf>) -> Feedback {
-        let kept = draft.as_ref().and_then(|p| std::fs::read(p).ok()).and_then(|b| serde_json::from_slice(&b).ok()).and_then(|v| Session::from_json(&v));
+        let kept = draft.as_ref().and_then(|p| store::read(p)).and_then(|b| serde_json::from_slice(&b).ok()).and_then(|v| Session::from_json(&v));
         let session = kept.unwrap_or_else(|| Session { app: app.into(), started: now(), ..Default::default() });
-        let pictures = session.pages().iter().filter_map(|page| Some((page.to_string(), std::fs::read(beside(draft.as_deref()?, page)).ok()?))).collect();
+        let pictures = session.pages().iter().filter_map(|page| Some((page.to_string(), store::read(&beside(draft.as_deref()?, page))?))).collect();
         Feedback { session, draft, pictures, tool: Tool::Off, drawing: Vec::new(), noting: None, chain: Default::default(), reviewing: false, armed: false, shut: None, picture: 0, page: String::new(), outbox: None, status: String::new(), log: String::new() }
     }
 
@@ -61,7 +62,7 @@ impl Feedback {
     }
 
     fn keep(&self) {
-        if let Some(p) = &self.draft { let _ = std::fs::write(p, self.session.to_json().to_string()); }
+        if let Some(p) = &self.draft { store::write(p, self.session.to_json().to_string().as_bytes()); }
     }
 
     fn marked(&mut self) { self.keep(); self.picture = 1; self.status.clear(); }
@@ -82,7 +83,7 @@ impl Feedback {
         enc.set_color(png::ColorType::Rgba);
         enc.set_depth(png::BitDepth::Eight);
         if enc.write_header().and_then(|mut w| w.write_image_data(&rgba)).is_ok() {
-            if let Some(p) = &self.draft { let _ = std::fs::write(beside(p, &self.page), &out); }
+            if let Some(p) = &self.draft { store::write(&beside(p, &self.page), &out); }
             self.pictures.insert(self.page.clone(), out);
         }
     }
@@ -98,12 +99,12 @@ impl Feedback {
     }
 
     fn clear(&mut self) {
-        if let Some(p) = &self.draft { for page in self.session.pages() { let _ = std::fs::remove_file(beside(p, page)); } }
+        if let Some(p) = &self.draft { for page in self.session.pages() { store::remove(&beside(p, page)); } }
         self.session = Session { app: std::mem::take(&mut self.session.app), started: now(), ..Default::default() };
         self.pictures.clear();
         self.reviewing = false;
         self.noting = None;
-        if let Some(p) = &self.draft { let _ = std::fs::remove_file(p); }
+        if let Some(p) = &self.draft { store::remove(p); }
     }
 
     fn pack(&mut self) {
@@ -240,7 +241,7 @@ impl Feedback {
         };
         Self::panel(ctx, k, "feedback-note", at, pivot, |ui| {
             ui.set_width((screen.width() - 80.0).min(320.0));
-            let box_ = ui.add(egui::TextEdit::multiline(&mut self.session.marks[i].note).desired_width(f32::INFINITY).desired_rows(3).hint_text("What about this spot?").text_color(k.p.fg));
+            let box_ = ui.add(egui::TextEdit::multiline(&mut self.session.marks[i].note).desired_width(f32::INFINITY).desired_rows(3).hint_text("What about this spot?").text_color(k.p.fg).background_color(k.p.bg));
             if !box_.has_focus() && !box_.lost_focus() { box_.request_focus(); }
             // the draft follows what is typed: closing the app loses nothing
             if box_.changed() { self.keep(); }
@@ -265,7 +266,7 @@ impl Feedback {
         Self::panel(ctx, k, "feedback-review", screen.center(), egui::Align2::CENTER_CENTER, |ui| {
             ui.set_width((screen.width() - 80.0).min(360.0));
             ui.label(egui::RichText::new(format!("{count} mark{} to send", if count == 1 { "" } else { "s" })).color(k.p.fg));
-            ui.add(egui::TextEdit::multiline(&mut self.session.general).desired_width(f32::INFINITY).desired_rows(4).hint_text("Anything else?").text_color(k.p.fg));
+            ui.add(egui::TextEdit::multiline(&mut self.session.general).desired_width(f32::INFINITY).desired_rows(4).hint_text("Anything else?").text_color(k.p.fg).background_color(k.p.bg));
             ui.horizontal(|ui| {
                 send = Self::chip(ui, k, "Send now", true);
                 drop = Self::chip(ui, k, "Throw away", false);

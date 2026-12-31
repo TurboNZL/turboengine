@@ -27,7 +27,7 @@ zbus = { version = "5.15", default-features = false, features = ["async-io", "bl
 wgpu = { version = "30", features = ["webgl"] }
 wasm-bindgen = "=0.2.131"
 wasm-bindgen-futures = "0.4"
-web-sys = { version = "0.3", features = ["Window", "Navigator", "Clipboard", "HtmlCanvasElement"] }
+web-sys = { version = "0.3", features = ["Window", "Navigator", "Clipboard", "Document", "Element", "HtmlCanvasElement", "CanvasRenderingContext2d", "ImageData"] }
 console_error_panic_hook = "0.1"
 web-time = "1"
 
