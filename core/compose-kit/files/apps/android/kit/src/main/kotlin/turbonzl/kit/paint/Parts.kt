@@ -2,6 +2,8 @@
 
 package turbonzl.kit.paint
 
+import androidx.compose.ui.unit.Density
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.*
@@ -203,7 +205,9 @@ fun LineRow(l: JSONObject, desk: Desk, edge: Edge?) {
         // a full dot is known, a ring is a guess
         if (mark != null && l.text("mark") != MarkKind.accent.name) { Box(Modifier.size(10.dp).then(if (l.optBoolean("guess")) Modifier.border(2.dp, mark, CircleShape) else Modifier.clip(CircleShape).background(mark))); Spacer(Modifier.width(12.dp)) }
         if (pic != null) {
-            val cut = RoundedCornerShape((look.card - 6.dp).coerceIn(4.dp, 12.dp))
+            // the corner goes with the size: what suits a wide picture is a blob on a small cover
+            val most = (look.card - 6.dp).coerceIn(4.dp, 12.dp)
+            val cut = RoundedCornerShape(object : CornerSize { override fun toPx(shapeSize: Size, density: Density) = minOf(shapeSize.minDimension * 0.12f, with(density) { most.toPx() }) })
             Box(Modifier.padding(vertical = 4.dp).then(thumb(pic, edge != null)), contentAlignment = Alignment.Center) {
                 PictureOf(pic, Modifier.fillMaxSize(), cut)
                 if (playing != null && !inColumn) { Box(Modifier.matchParentSize().clip(cut).background(Color.Black.copy(alpha = 0.5f))); PlayingSign(playing, p.accent) }

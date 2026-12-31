@@ -575,7 +575,8 @@ impl Painter {
         if let Some((at, c)) = mark { let m = pos2(at + 5.0, mid); if l.guess { ui.painter().circle_stroke(m, 4.0, Stroke::new(2.0, c)); } else { ui.painter().circle_filled(m, 5.0, c); } }
         if let Some((at, p, size)) = picture {
             let spot = Rect::from_min_size(pos2(at, mid - size.y / 2.0), size);
-            self.picture(ui, p, spot, (k.l.card - 6.0).clamp(4.0, 12.0));
+            // the corner goes with the size: what suits a wide picture is a blob on a small cover
+            self.picture(ui, p, spot, (size.y * 0.12).min((k.l.card - 6.0).clamp(4.0, 12.0)));
             if let Some(on) = l.playing.filter(|_| rank.is_none()) {
                 ui.painter().rect_filled(spot, (k.l.card - 6.0).clamp(4.0, 12.0), Color32::from_black_alpha(130));
                 self.playing_sign(ui, id.with("playing"), on, spot.center());
