@@ -4,6 +4,7 @@ package turbonzl.kit.liquid
 import turbonzl.kit.LocalOneColour
 import turbonzl.kit.LocalPalette
 import turbonzl.kit.glassFill
+import android.os.Build
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.spring
@@ -44,12 +45,14 @@ import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastRoundToInt
 import androidx.compose.ui.util.lerp
 import com.kyant.backdrop.Backdrop
+import com.kyant.backdrop.BackdropEffectScope
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.effects.runtimeShaderEffect
 import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.InnerShadow
@@ -269,9 +272,9 @@ fun LiquidBottomTabs(
                         val progress = dampedDragAnimation.pressProgress
                         lens(
                             10f.dp.toPx() * progress,
-                            14f.dp.toPx() * progress,
-                            chromaticAberration = true
+                            14f.dp.toPx() * progress
                         )
+                        fringe(10f.dp.toPx() * progress, 14f.dp.toPx() * progress) // changed here: the library's own colours part three times as far
                     },
                     highlight = {
                         val progress = dampedDragAnimation.pressProgress
@@ -313,3 +316,36 @@ fun LiquidBottomTabs(
         key(dampedDragAnimation) { Box(Modifier.matchParentSize().then(interactiveHighlight.gestureModifier).then(dampedDragAnimation.modifier)) }
     }
 }
+
+/** The colours of a capsule's rim parted a little, most at its corners; a lens of the same `high` and `amount` has already bent the picture. */
+private fun BackdropEffectScope.fringe(high: Float, amount: Float) {
+    if (Build.VERSION.SDK_INT < 33 || high <= 0f || amount <= 0f) return
+    val pad = padding
+    runtimeShaderEffect("Fringe", FRINGE, "content") {
+        setFloatUniform("pad", pad)
+        setFloatUniform("size", size.width, size.height)
+        setFloatUniform("lens", high, 0.35f * amount)
+    }
+}
+
+private const val FRINGE = """
+uniform shader content;
+uniform float pad;
+uniform float2 size;
+uniform float2 lens;
+half4 main(float2 at) {
+    float2 half_ = size * 0.5;
+    float2 p = at - pad - half_;
+    float r = min(half_.x, half_.y);
+    float2 q = abs(p) - half_ + float2(r);
+    float sd = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+    half4 c = content.eval(at);
+    float x = 1.0 + min(sd, 0.0) / lens.x;
+    if (x <= 0.0) return c;
+    float2 out_ = q.x > 0.0 || q.y > 0.0 ? max(q, 0.0) : (q.x > q.y ? float2(1.0, 0.0) : float2(0.0, 1.0));
+    float2 slope = sign(p) * out_ / max(length(out_), 0.0001);
+    float2 part = (1.0 - sqrt(max(1.0 - x * x, 0.0))) * lens.y * (p.x * p.y) / (half_.x * half_.y) * slope;
+    c.r = content.eval(at + part).r;
+    c.b = content.eval(at - part).b;
+    return c;
+}"""

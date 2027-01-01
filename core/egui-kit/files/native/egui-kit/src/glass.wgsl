@@ -136,7 +136,8 @@ fn over(top: vec4f, under: vec4f) -> vec4f { return top + under * (1.0 - top.a);
     if (inside > 0.0) {
         let g = slope(p, half, r);
         let d = lens(min(sd, 0.0), 10.0 * u.scale * press, 14.0 * u.scale * press);
-        let part = d * (p.x * p.y) / (half.x * half.y) * g;
+        // the colours part only a little, at the corners: as far as the lens bends they are stripes, and the real one has a fine fringe
+        let part = 0.35 * d * (p.x * p.y) / (half.x * half.y) * g;
         let at = o.at.xy - d * g;
         var k = vec3f(textureSampleLevel(sharp, smp, (at + part) / u.size, 0.0).r, textureSampleLevel(sharp, smp, at / u.size, 0.0).g, textureSampleLevel(sharp, smp, (at - part) / u.size, 0.0).b);
         k = mix(k, vec3f(u.lens_look.y), 0.1 * (1.0 - press));
