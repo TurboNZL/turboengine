@@ -83,7 +83,7 @@ class MenuItem(val label: String, val bad: Boolean = false, val on: Boolean = fa
 class MenuCount(val text: String, val lessName: String, val moreName: String, val less: (() -> Unit)?, val more: (() -> Unit)?)
 
 /** `from`: what was pressed, in the window (a point for a held finger). `face`: what lies on the button, drawn again on the glass while it fades into the menu; `glassy`: the button is glass of its own. `live`: the lines as they are now, for a menu that stays open while something in it changes. `tint`: the colour of the button's glass, where it has one: the menu keeps it. */
-class MenuSpec(val from: Rect, val items: List<MenuItem>, val title: String = "", val key: String = "", val glassy: Boolean = false, val face: (@Composable () -> Unit)? = null, val live: (() -> List<MenuItem>)? = null, val tint: Color? = null)
+class MenuSpec(val from: Rect, val items: List<MenuItem>, val title: String = "", val key: String = "", val glassy: Boolean = false, val face: (@Composable () -> Unit)? = null, val tint: Color? = null, val live: (() -> List<MenuItem>)? = null)
 
 /** `worn`: the key of the menu whose glass now lies over its button; the button hides its own meanwhile. */
 class Menus { var open by mutableStateOf<MenuSpec?>(null); var worn by mutableStateOf("") }
