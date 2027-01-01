@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Looks at an app under many UI styles and widths and reports what a human would notice first. Needs playwright-core and a Chromium.
 //   node examples/verify-looks.mjs --url http://localhost:5173 [--out shots] [--storage turbothemes.appearance]
-//        [--looks default:default,macos:macos,win98:win98,liquid:dark] [--widths 1440,390] [--open "button[aria-label=Settings]"]
+//        [--looks liquid:purple,expressive:purple-light] [--widths 1440,390] [--open "button[aria-label=Settings]"]
 // --storage  the localStorage key the app persists the look in: `<storagePrefix>.appearance` (default prefix: turbothemes)
 // --open     a selector to click after load (to check a dialog); repeat the flag for a sequence
 // Writes <out>/<style>-<theme>-<width>.png and prints, per look: horizontal overflow, buttons the browser still draws natively, <select>s the OS draws, title bars whose close
@@ -16,7 +16,7 @@ const all = (k) => args.flatMap((a, i) => (a === `--${k}` ? [args[i + 1]] : []))
 const url = get('url'); if (!url) { console.error('--url is required'); process.exit(2); }
 const out = get('out', 'look-shots'); mkdirSync(out, { recursive: true });
 const storage = get('storage', 'turbothemes.appearance');
-const looks = get('looks', 'default:default,gtk4:gtk4,macos:macos,win11:win11,win98:win98,liquid:dark,material:material,fortnite5:fortnite-5').split(',').map((s) => s.split(':'));
+const looks = get('looks', 'liquid:purple,play:purple,jam:purple,groove:purple,wired:purple,expressive:purple,liquid:purple-light').split(',').map((s) => s.split(':'));
 const widths = get('widths', '1440,390').split(',').map(Number);
 const opens = all('open');
 const req = createRequire(process.cwd() + '/');

@@ -7,7 +7,7 @@ One look for all of your apps, split in two so that each half is easy to work on
 
 That is also what separates a UI bug from a theme bug: if a page is laid out wrongly, it is the app; if a button looks wrong in one style, it is a folder in `themes/`.
 
-33 UI styles (Windows 7 to 11, macOS and Liquid Glass, GTK 4, Breeze, Material 3, One UI, Fortnite chapters, Pip-Boy, Spotify, Discord ...), 67 palettes. [The full list](docs/THEMES.md).
+Six UI styles (Liquid Glass, Play, Jam, Groove, Wired and Expressive) and 22 colour palettes. [The full list](docs/THEMES.md).
 
 ## Use it in an app
 
@@ -39,7 +39,7 @@ Import that file first in your entry (`import './turbothemes'`), then put this t
 That is the whole install: the choice is remembered, applied at the next start, and the themes keep themselves up to date. From code:
 
 ```ts
-themes.apply({ theme: 'nord', ui: 'win11' });   // change the look (store this in your settings)
+themes.apply({ theme: 'blue', ui: 'expressive' });   // change the look (store this in your settings)
 await themes.update();                                          // look for newer themes now
 ```
 
@@ -97,10 +97,10 @@ themes/<id>/       one folder per look: theme.json (palettes and/or a style), st
 themes/config.json defaults, "Match this device" rules
 dist/              built output that apps download (committed by CI)
 examples/          the playground
-docs/              contract, integration guide, logo guide, authoring guide, engine API, design notes, the TurboCut audit
+docs/              contract, integration guide, logo guide, authoring guide, engine API, design notes
 scripts/           build, dev server, formatter, docs generator
 ```
 
 ## Licence
 
-MIT. The Minecraft style bundles the FontStruct font "Minecraft" by Pwnage_Block (CC BY-SA 3.0), see `themes/blocky/`. The styles imitate the look of products and platforms for personal use; none of their logos or proprietary fonts are included.
+MIT. The styles imitate the look of products and design systems for personal use; none of their logos or proprietary fonts are included.

@@ -8,7 +8,7 @@ The shared framework for TurboNZL apps. It is a template, not a package: apps co
 - `optional-modules/`: pieces an app takes as it needs them.
 - `leaving/`: web-only modules the web painter replaces. Repairs only, nothing new.
 - Each module is a folder with `MODULE.md` (how to use it), `module.json` and `files/` (the real files). An app's `.turboengine.json` names modules, never folders.
-- `themes/`: the theme engine and the default looks (the `turbothemes` package). Extra looks live in [TurboNZL/turboengine-extras](https://github.com/TurboNZL/turboengine-extras).
+- `themes/`: the theme engine and the default looks (the `turbothemes` package).
 - `templates/`: what a new app starts from (`CLAUDE.md`, `PROJECT_BRIEF.md`, `.turboengine.json`).
 - `branding/`: the TurboEngine logo.
 - `scripts/engine-diff.mjs`: shows how far an app has drifted from the modules it pins.

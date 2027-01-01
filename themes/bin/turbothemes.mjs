@@ -33,7 +33,7 @@ export const themes = start({
   appearance: { theme: 'auto', ui: 'auto' }, // the look of a first visit
 });
 
-// later, from a settings screen:  themes.apply({ theme: 'nord', ui: 'win11' });
+// later, from a settings screen:  themes.apply({ theme: 'blue', ui: 'expressive' });
 `);
   console.log(`wrote ${path.relative(cwd, file)}\n`);
   console.log('Two more steps:');

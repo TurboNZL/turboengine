@@ -1,6 +1,6 @@
 # Adopting turbothemes the way TurboMusic does
 
-TurboMusic (`TurboNZL/turbomusic`, `apps/web`) is the reference implementation: every look in this repo was built and checked against it. TurboCut (`TurboNZL/turbocut`) is the second adopter and the one whose mistakes this guide is built from (see [AUDIT_TURBOCUT.md](AUDIT_TURBOCUT.md) for the screenshots). Read [CONTRACT.md](CONTRACT.md) first for the vocabulary (variables, hook classes, attributes); this file is about **how to apply it so the result looks deliberate in all 33 styles**, not only in the one you are developing in.
+TurboMusic (`TurboNZL/turbomusic`, `apps/web`) is the reference implementation: every look in this repo was built and checked against it. TurboCut (`TurboNZL/turbocut`) is the second adopter and the one whose mistakes this guide is built from. Read [CONTRACT.md](CONTRACT.md) first for the vocabulary (variables, hook classes, attributes); this file is about **how to apply it so the result looks deliberate in every style**, not only in the one you are developing in.
 
 ![TurboMusic's Settings page: the reference](img/ref-turbomusic-settings.png)
 
@@ -91,7 +91,7 @@ The hook classes in [CONTRACT.md](CONTRACT.md) are only half of it. The rest is 
 
 Three things that are easy to get wrong, all found in TurboCut:
 
-1. **The title is an `<h2>` and the bar is a flex row.** Styles set the title font, weight, size and shadow on `.bt-titlebar h2`, and place the close button with `order`/margins (left for the macOS traffic lights, right for Windows). A `<span>` title never gets the style's type, and without `display:flex` the close button falls to a second line. Plain-CSS apps need `.bt-titlebar { display:flex; align-items:center }` of their own (Tailwind's `flex items-center` is the same thing).
+1. **The title is an `<h2>` and the bar is a flex row.** Styles set the title font, weight, size and shadow on `.bt-titlebar h2`, and place the close button with `order`/margins (left or right, depending on the style). A `<span>` title never gets the style's type, and without `display:flex` the close button falls to a second line. Plain-CSS apps need `.bt-titlebar { display:flex; align-items:center }` of their own (Tailwind's `flex items-center` is the same thing).
 2. **The window is `flex flex-col overflow-hidden`.** Otherwise rounded corners are not clipped and the body does not scroll inside the frame.
 3. **The close button holds a glyph or an icon, nothing else.** The style sizes and colours it; do not add padding or a colour.
 
@@ -104,7 +104,7 @@ Three things that are easy to get wrong, all found in TurboCut:
 </section>
 ```
 
-A panel title is the **first child of a `.card.bt-panel`**. Styles such as Windows 98 draw it as a coloured bar that bleeds to the card's edges with negative margins (`--panel-tb-margin`); a bare title in a flat `div` leaves that bar overlapping the next control (screenshot in the audit). Give `h2.bt-panel-title` a `font-size` yourself only if the browser's default `h2` size looks wrong in your layout; do not give it a colour.
+A panel title is the **first child of a `.card.bt-panel`**. A style may draw it as a coloured bar that bleeds to the card's edges with negative margins (`--panel-tb-margin`); a bare title in a flat `div` leaves that bar overlapping the next control. Give `h2.bt-panel-title` a `font-size` yourself only if the browser's default `h2` size looks wrong in your layout; do not give it a colour.
 
 ### 2.3 Tabs (the one thing turbothemes has no hook for)
 
@@ -130,7 +130,7 @@ Until a real hook exists in the engine, an in-page tab strip is the app's own sm
 
 For a vertical list (a settings dialog's left column) swap the bottom border for `border-left` and tint the selected one with `background: hsl(var(--hover) / .5)`. On a narrow screen let the strip scroll (`overflow-x:auto`) or give each tab `flex:1; min-width:0; padding-inline:.25rem; font-size:.9rem` rather than letting the last one clip (tested with five short labels in a 320 px side panel: it fits, tightly; widen the panel to about 360 px if labels grow). Use `role="tab"`, `aria-selected` and arrow-key movement; do not use `aria-current="page"` (that is the navigation hook).
 
-The clean fix is a `.bt-tabs` / `.bt-pagetab` hook in `base.css` plus a variable family (`--tabs-*`) so Windows 98 can draw raised folder tabs and macOS a segmented control. That is an engine change (see CLAUDE.md, "Engine vs theme") and has not been made; until then, keep the strip as plain as the recipe above so no look can make it wrong.
+The clean fix is a `.bt-tabs` / `.bt-pagetab` hook in `base.css` plus a variable family (`--tabs-*`) so a style can draw raised folder tabs or a segmented control. That is an engine change (see CLAUDE.md, "Engine vs theme") and has not been made; until then, keep the strip as plain as the recipe above so no look can make it wrong.
 
 ### 2.4 Menus, drop-downs, popovers
 
@@ -182,9 +182,9 @@ node examples/verify-looks.mjs --url http://localhost:5173 --out shots \
      --open "button[aria-label=Settings]"
 ```
 
-`examples/verify-looks.mjs` loads the app under eight representative looks (`--looks default:default,macos:macos,win98:win98,liquid:dark,…`) at two widths, opens the dialog you name, saves a screenshot per look and **fails** on: sideways overflow, buttons the browser still draws natively, a title bar whose close button wrapped, a title bar without an `<h2>`, a panel title outside a `.card.bt-panel`, uncaught page errors. It needs the app to persist the look with `persist: true` (or pass `--storage` with your own key). Run it before you claim a screen is themed; then **open the screenshots** and look at them. The checker finds structure mistakes; only a person sees "this tab strip looks wrong".
+`examples/verify-looks.mjs` loads the app under every built-in style (`--looks style:palette,…`, default `liquid:purple,play:purple,…`) at two widths, opens the dialog you name, saves a screenshot per look and **fails** on: sideways overflow, buttons the browser still draws natively, a title bar whose close button wrapped, a title bar without an `<h2>`, a panel title outside a `.card.bt-panel`, uncaught page errors. It needs the app to persist the look with `persist: true` (or pass `--storage` with your own key). Run it before you claim a screen is themed; then **open the screenshots** and look at them. The checker finds structure mistakes; only a person sees "this tab strip looks wrong".
 
-A good minimum set of looks to look at by eye: `default` (the baseline), `macos` (traffic lights, flat), `win11` (close button on the right, accent underline), `win98` (bevels, coloured panel bars, no motion: the harshest test of structure), `liquid` with a dark palette (glass, lens, floating bars), `fortnite5` (ALL CAPS, slanted shapes) and `material`. If those seven look right, the other 26 almost always do (a rule of thumb from TurboMusic, not a guarantee).
+To check by eye, look at all six styles with a dark palette, and Liquid Glass with a light one as well.
 
 ## 6. Checklist for a person or an AI adding turbothemes (or adding a screen to an app that has it)
 

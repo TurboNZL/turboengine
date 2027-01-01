@@ -1,5 +1,5 @@
 name: themes-build
-# Push to main: test, rebuild themes/dist and themes/docs/THEMES.md, and commit them if they changed. (Extra looks, themes-more, live in TurboNZL/turboengine-extras and are built there.) Apps download themes/dist (raw.githubusercontent.com)
+# Push to main: test, rebuild themes/dist and themes/docs/THEMES.md, and commit them if they changed. Apps download themes/dist (raw.githubusercontent.com)
 # at run time, and `pnpm add "github:TurboNZL/turboengine#path:/themes"` installs from the committed dist.
 on:
   push:

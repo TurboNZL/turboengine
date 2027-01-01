@@ -11,7 +11,7 @@ themes/<id>/
 themes/config.json defaults and the "match this device" rules
 ```
 
-A folder's name is its id. A folder can hold a style, palettes, or both: `themes/win7/` is the Windows 7 style plus its two palettes; `themes/nord/` is one palette. Display order is the `order` number (lower first; leave it out and it sorts last by id).
+A folder's name is its id. A folder can hold a style, palettes, or both: `themes/expressive/` is the Expressive style; `themes/blue/` holds palettes only. Display order is the `order` number (lower first; leave it out and it sorts last by id).
 
 ## A palette
 
@@ -19,7 +19,7 @@ In `themes/<id>/theme.json`, under `"palettes"`:
 
 ```json
 {
-  "id": "nord", "label": "Nord", "mode": "dark",
+  "id": "slate", "label": "Slate", "mode": "dark",
   "bg": [220, 16, 17], "primary": [193, 43, 67],
   "fg": "218 27% 94%", "mutedFg": "219 15% 70%",
   "motif": "peaks", "step": 1.1, "group": "colour", "order": 140
@@ -39,13 +39,13 @@ In `themes/<id>/theme.json`, under `"palettes"`:
 
 A palette is either dark or light (`mode`). Two palettes can be **twins**: the dark one names the light one in `pair` and the other way round. Pickers use twins for one **Light / Dark switch** instead of listing every theme twice: the switch shows only palettes of the chosen mode (Dark is the default), and flipping it also flips the theme that is selected to its twin. A look that exists in one mode only simply has no twin and shows up under its own mode; that is fine.
 
-Twins come from two places, in this order: a palette's own `pair`, then the two palettes a style lists in `matching` (`{ "light": "win11", "dark": "win11-dark" }`). So the platform palettes are twins already without any extra field. The build refuses a `pair` that does not exist, is in the same mode, or points at a palette that pairs with something else. Pickers read it through `listThemes()` (`pair` on each entry) and `counterpartOf(id)`.
+Twins come from two places, in this order: a palette's own `pair`, then the two palettes a style lists in `matching` (`{ "light": "my-look", "dark": "my-look-dark" }`). So a style's matching palettes are twins already without any extra field. The build refuses a `pair` that does not exist, is in the same mode, or points at a palette that pairs with something else. Pickers read it through `listThemes()` (`pair` on each entry) and `counterpartOf(id)`.
 
 ### Colours are generic and unnamed
 
-No palette belongs to an app, and palettes have no categories (2026-12-11, the owner's decision). A palette is a colour that any app and any look can wear; pickers show it as a round swatch with no name. So: no `group`, no folder named after an app, no `note` that names an app, and no "<App> Dark / <App> Light". When a colour is missing, add a generic pair (a calm, slightly tinted `bg`, one accent with real contrast, a light twin that is its own design rather than the dark one inverted) and name it after the colour (`lime`, `amber`). The palettes that were once apps' own were renamed that way (TurboMusic's became `purple`, TurboPantry's `coral`, TurboConfig Loader's `blue`; in the pack, `lime`, `amber`, `teal` and `turquoise`).
+No palette belongs to an app, and palettes have no categories (2026-12-11, the owner's decision). A palette is a colour that any app and any look can wear; pickers show it as a round swatch with no name. So: no `group`, no folder named after an app, no `note` that names an app, and no "<App> Dark / <App> Light". When a colour is missing, add a generic pair (a calm, slightly tinted `bg`, one accent with real contrast, a light twin that is its own design rather than the dark one inverted) and name it after the colour (`lime`, `amber`). The palettes that were once apps' own were renamed that way (TurboMusic's became `purple`, TurboPantry's `coral`, TurboConfig Loader's `blue`).
 
-The hand-written palettes (`default`, `classic`, `light`) set `"own": true` and take their variables from the folder's `palette.css` (`[data-theme='classic'] { --bg: ...; --radius: 8px; }`), which is how a palette can also change density and corner radius.
+A hand-written palette sets `"own": true` and takes its variables from the folder's `palette.css` (`[data-theme='my-palette'] { --bg: ...; --radius: 8px; }`), which is how a palette can also change density and corner radius.
 
 ## A style
 
@@ -53,30 +53,30 @@ The hand-written palettes (`default`, `classic`, `light`) set `"own": true` and 
 
 ```json
 "style": {
-  "description": "Aero: glass window frames, grey gel buttons with a blue glow ...",
-  "font": "Segoe UI",
-  "matching": { "light": "win7", "dark": "win7-dark" },
+  "description": "Glass window frames, grey gel buttons with a blue glow ...",
+  "font": "Open Sans",
+  "matching": { "light": "my-look", "dark": "my-look-dark" },
   "fonts": [{ "package": "open-sans", "weights": [400, 600, 700] }],
   "effects": [],
   "order": 60
 }
 ```
 
-`matching` names the palettes made for the style (shown as "Use matching colours"). `fonts` lists `@fontsource` packages the CSS font stack uses, so apps that load fonts from the CDN get them (`italic: [700]` for italics). `effects` can contain `liquid-glass` and `ripple`.
+`matching` names the palettes made for the style (shown as "Use matching colours"). `fonts` lists `@fontsource` packages the CSS font stack uses, so apps that load fonts from the CDN get them (`italic: [700]` for italics). `effects` can contain `liquid-glass`, `ripple` and `m3e-slider`.
 
 `style.css` is mostly a block of variables (see [CONTRACT.md](CONTRACT.md) for the families) plus a few selectors where a look needs more:
 
 ```css
-[data-ui="win7"] {
-  --radius: 6px; --font: "Segoe UI", "Open Sans", sans-serif;
+[data-ui="my-look"] {
+  --radius: 6px; --font: "Open Sans", sans-serif;
   --btn-bg: linear-gradient(...); --btn-border: 1px solid #707070; --menu-anim: bt-fade 120ms ease both;
 }
-[data-ui="win7"] .bt-titlebar { background-image: ... }
+[data-ui="my-look"] .bt-titlebar { background-image: ... }
 ```
 
 **Every rule must be scoped to `[data-ui="<this folder's id>"]`**, never a bare `.btn`. That is what lets two looks coexist (a preview of one inside a page set to another) and what stops a change in one folder from altering another; the build checks it. `@media`, `@keyframes` and `@font-face` are fine. Tailwind syntax (`@apply`, `theme()`) is not: the CSS must work in apps without Tailwind.
 
-Colours: a style should not hard-code a colour scheme; tint from the palette with `color-mix(in srgb, hsl(var(--accent)) 30%, transparent)`. Hard-coded hex is for an era-specific look (Windows 98's grey, Winamp's black).
+Colours: a style should not hard-code a colour scheme; tint from the palette with `color-mix(in srgb, hsl(var(--accent)) 30%, transparent)`. Hard-coded hex is only for a look whose colours are deliberately fixed.
 
 Shared animations: `bt-fade bt-pop bt-pop-spring bt-slide-in bt-slide-out bt-drop bt-reveal bt-fade-out bt-sheet` are in `engine/base.css`; reuse them in `--menu-anim` and friends, or define your own `@keyframes` in the style.
 

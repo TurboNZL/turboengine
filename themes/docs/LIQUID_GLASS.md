@@ -1,6 +1,6 @@
 # macOS Liquid Glass (UI style)
 
-UI style **macOS Liquid Glass** (id `liquid`, `themes/liquid/`). Pairs with the macOS / macOS Dark colour themes ("Use matching colours"). Glass variants: **Regular** (default) and **Clear**.
+UI style **macOS Liquid Glass** (id `liquid`, `themes/liquid/`). Wears any colour palette. Glass variants: **Regular** (default) and **Clear**.
 
 ## What Apple describes, and where it is here
 
