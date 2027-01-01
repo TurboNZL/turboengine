@@ -49,7 +49,12 @@ pub(crate) fn draw(me: &mut Painter, ui: &mut Ui, w: &Window, place: Place, glas
     let docked = place.docked && !w.tabs.is_empty() && !s.full;
     let high_tabs = docked && me.tabs_on_top && rect.width() > TWO;
     let head = if high_tabs { dock::HIGH + 8.0 } else { 0.0 };
-    let top = me.bar(ui, s, Rect::from_min_size(pos2(left, rect.top() + EDGE + head), vec2(wide, 50.0)));
+    let bar = Rect::from_min_size(pos2(left, rect.top() + EDGE + head), vec2(wide, 50.0));
+    let barred = s.find.is_some() || s.back.is_some();
+    let top = if barred { bar.bottom() + 6.0 } else { bar.top() - EDGE };
+    // with glass the page goes on under the bar and fades there; without, and behind a sheet, it stops below it
+    let soft = me.k.l.glass && !over;
+    if barred && !soft { me.bar(ui, s, bar); }
 
     // what stays at the bottom, from the dock up
     let dock_high = if docked && !high_tabs { dock::HIGH + EDGE } else { 0.0 };
@@ -57,7 +62,8 @@ pub(crate) fn draw(me: &mut Painter, ui: &mut Ui, w: &Window, place: Place, glas
     let run_high = if w.running.is_empty() { 0.0 } else { w.running.len() as f32 * 52.0 + 8.0 };
     let low = reserved + dock_high + foot_high + run_high;
 
-    let view = Rect::from_min_max(pos2(rect.left(), top), rect.max);
+    let view = Rect::from_min_max(pos2(rect.left(), if soft { rect.top() } else { top }), rect.max);
+    let under_bar = top - view.top();
     let mut under = ui.new_child(UiBuilder::new().max_rect(view));
     under.set_clip_rect(view);
     let look = (s.look != me.look).then(|| s.look.clone());
@@ -75,13 +81,26 @@ pub(crate) fn draw(me: &mut Painter, ui: &mut Ui, w: &Window, place: Place, glas
             ctx.request_repaint();
         }
     }
-    egui::ScrollArea::vertical().id_salt(("page", &w.key)).auto_shrink(false).show(&mut under, |ui| {
-        let origin = ui.cursor().min.y;
+    let scrolled = egui::ScrollArea::vertical().id_salt(("page", &w.key)).auto_shrink(false).show(&mut under, |ui| {
+        let origin = ui.cursor().min.y + under_bar;
         let end = me.page(ui, glass, s, Rect::from_min_size(pos2(left + slide, origin + 6.0), vec2(wide, 0.0)), wide > TWO, look.as_deref());
-        ui.allocate_rect(Rect::from_min_max(pos2(rect.left(), origin), pos2(rect.right(), end + low + EDGE)), Sense::hover());
+        ui.allocate_rect(Rect::from_min_max(pos2(rect.left(), origin - under_bar), pos2(rect.right(), end + low + EDGE)), Sense::hover());
         // the end is in sight: there is more
         if let Some(more) = &s.more && end - ui.clip_rect().bottom() < 200.0 { let id = Id::unique(("more", &w.key)); let n = s.sections.iter().map(|x| x.parts.len()).sum::<usize>(); if ui.data_mut(|d| { let was = d.get_temp::<usize>(id); d.insert_temp(id, n); was != Some(n) }) { me.desk.use_(more, Value::Null); } }
-    });
+    }).state.clamped_offset().y;
+    if soft && barred {
+        glass.edge = [top - rect.top() + 16.0, (scrolled / 16.0).clamp(0.0, 1.0)];
+        layer(&ctx, "painter bar", Order::Middle, bar, |ui| me.bar(ui, s, bar));
+    } else if soft && !s.full {
+        // the big title has gone up: a small one stands in the middle in its place
+        let there = ((scrolled - 24.0) / 32.0).clamp(0.0, 1.0);
+        glass.edge = [head + 76.0, (scrolled / 32.0).clamp(0.0, 1.0)];
+        if there > 0.0 && !high_tabs && !s.title.is_empty() {
+            let words = ctx.layer_painter(egui::LayerId::new(Order::Middle, Id::unique("painter head")));
+            let g = words.layout_job(kit::job(&s.title, 16.0, 650.0, me.k.p.fg.gamma_multiply(there), rect.width() - 120.0));
+            words.galley(pos2(rect.center().x - g.size().x / 2.0, rect.top() + 30.0 - g.size().y / 2.0), g, me.k.p.fg);
+        }
+    }
     // under a sheet or a question the page is dimmed and hears nothing
     if over { ui.painter().rect_filled(all, 0.0, egui::Color32::from_black_alpha(if me.k.p.dark { 130 } else { 70 })); }
 
@@ -121,9 +140,8 @@ pub(crate) fn draw(me: &mut Painter, ui: &mut Ui, w: &Window, place: Place, glas
 }
 
 impl Painter {
-    /// The bar at the top: the way back and the title, or the box to find things in, and the tools. Answers where the page starts.
-    fn bar(&mut self, ui: &mut Ui, s: &Screen, r: Rect) -> f32 {
-        if s.find.is_none() && s.back.is_none() { return r.top() - EDGE; }
+    /// The bar at the top: the way back and the title, or the box to find things in, and the tools.
+    fn bar(&mut self, ui: &mut Ui, s: &Screen, r: Rect) {
         let k = self.k.clone();
         let mut end = r.right();
         for key in s.tools.iter().rev() { end = self.key(ui, Id::unique(("tool", &key.label)), key, end, r.center().y, 46.0, false) - 8.0; }
@@ -150,7 +168,6 @@ impl Painter {
             kit::card(ui.painter(), &k, room, if k.l.glass { 100.0 } else { k.l.card });
             kit::select(ui, Id::unique("painter title"), pos2(room.left() + 18.0, room.center().y), Align2::LEFT_CENTER, &s.title, 16.0, 650.0, k.p.fg, room.width() - 36.0);
         }
-        r.bottom() + 6.0
     }
 
     /// The title of a page that was not opened from another, then places, what is on every place, and the sections. Answers where it ends.

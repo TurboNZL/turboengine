@@ -484,8 +484,8 @@ pub struct Full { pub veil: f32, pub patches: [Patch; 6], pub lines: Vec<Verse>,
 #[derive(Clone, Copy, Debug)]
 pub struct Drop { pub rect: Rect, pub press: f32 }
 /// What the painter of the glass has to know about this picture.
-pub struct Glass { pub panes: Vec<Pane>, pub drop: Option<Drop>, pub goo: Option<GooShape>, pub lens: Option<Lens>, pub full: Option<Full>, /** how much of what is added now is seen */ pub dim: f32, /** a look without glass: the page is one colour, without the lights */ pub plain: bool }
-impl Default for Glass { fn default() -> Glass { Glass { panes: Vec::new(), drop: None, goo: None, lens: None, full: None, dim: 1.0, plain: false } } }
+pub struct Glass { pub panes: Vec<Pane>, pub drop: Option<Drop>, pub goo: Option<GooShape>, pub lens: Option<Lens>, pub full: Option<Full>, /** how much of what is added now is seen */ pub dim: f32, /** a look without glass: the page is one colour, without the lights */ pub plain: bool, /** the soft edge a scrolled page goes under at the top: how far down it reaches, and how much of it is there */ pub edge: [f32; 2] }
+impl Default for Glass { fn default() -> Glass { Glass { panes: Vec::new(), drop: None, goo: None, lens: None, full: None, dim: 1.0, plain: false, edge: [0.0; 2] } } }
 #[derive(Clone, Copy, Debug)]
 pub struct GooShape { pub body: crate::goo::Blob, pub menu: crate::goo::Blob, pub neck: [f32; 3], pub fill: Color32, /** the lens of its edge */ pub bend: [f32; 2], /** 1 on its way, 0 at rest */ pub loose: f32 }
 impl Glass {

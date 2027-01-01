@@ -161,6 +161,13 @@ fn patches(p: vec2f) -> vec3f {
     let n = fract(52.9829189 * fract(dot(floor(o.at.xy), vec2f(0.06711056, 0.00583715)))) - 0.5;
     return vec4f(patches(o.at.xy) + n / 255.0, 1.0) * u.veil.x;
 }
+// the soft edge at the top of a scrolled page: what goes under it is blurred and sinks into the ground behind
+@vertex fn edge_box(@builtin(vertex_index) v: u32) -> Out { return Out(place(corner(v) * vec2f(u.size.x, u.veil.y)), 0u); }
+@fragment fn edge(o: Out) -> @location(0) vec4f {
+    let seen = (1.0 - smoothstep(0.5, 1.0, o.at.y / u.veil.y)) * u.veil.z;
+    let soft = textureSampleLevel(blurrier, smp, o.at.xy / u.size, 0.0).rgb;
+    return vec4f(mix(soft, ground(o.at.xy), 0.6), 1.0) * seen;
+}
 @vertex fn words_box(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Out { let r = u.words[i].rect; return Out(place(mix(r.xy, r.zw, corner(v))), i); }
 @fragment fn words(o: Out) -> @location(0) vec4f {
     let l = u.words[o.i].look; let at = o.at.xy / u.size;

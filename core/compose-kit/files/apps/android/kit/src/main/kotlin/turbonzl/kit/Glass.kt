@@ -2,6 +2,13 @@
 // with a lit rim and a soft shadow. As Apple describes it, only what floats over the content is glass (bars, menus, sheets); the content itself stays quiet.
 package turbonzl.kit
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.RectangleShape
 import com.kyant.backdrop.effects.runtimeShaderEffect
 import com.kyant.backdrop.highlight.Highlight
 import android.os.Build
@@ -72,6 +79,18 @@ half4 main(float2 p) { half4 c = content.eval(p); return half4(half3(calm(float3
 
 /** How much surface there is in glass that is read. */
 internal fun thin(p: Palette) = if (p.dark) 0.40f else 0.60f
+
+/**
+ * The soft edge at the top of a scrolled page: what goes under it is blurred and sinks into the ground behind. [amount]: how much of it is there, read while drawing.
+ */
+@Composable
+fun PageEdge(behind: LayerBackdrop, high: Dp, amount: () -> Float, modifier: Modifier = Modifier) {
+    val p = LocalPalette.current
+    Box(modifier.fillMaxWidth().height(high)
+        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen; alpha = amount() }
+        .drawWithContent { drawContent(); drawRect(Brush.verticalGradient(0.5f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn) }
+        .drawBackdrop(behind, shape = { RectangleShape }, highlight = { null }, shadow = { null }, onDrawSurface = { drawRect(p.bg.copy(alpha = 0.6f)) }, effects = { blur(16.dp.toPx()) }))
+}
 
 /** The thin lit edge of a card. */
 fun Modifier.rim(dark: Boolean, shape: Shape): Modifier = border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = if (dark) 0.22f else 0.9f), Color.White.copy(alpha = if (dark) 0.04f else 0.3f))), shape)

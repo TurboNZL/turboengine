@@ -80,7 +80,7 @@ struct Sized { tabs: Option<(Tex, wgpu::BindGroup)>, letters: Option<Letters>, s
 pub struct Painter {
     pub device: wgpu::Device, pub queue: wgpu::Queue, format: wgpu::TextureFormat,
     egui: egui_wgpu::Renderer, scene: wgpu::Buffer, scene_bind: wgpu::BindGroup, reads: wgpu::BindGroupLayout, blurs: wgpu::BindGroupLayout, sampler: wgpu::Sampler,
-    wash: wgpu::RenderPipeline, copy: wgpu::RenderPipeline, pane: wgpu::RenderPipeline, drop: wgpu::RenderPipeline, goo: wgpu::RenderPipeline, smaller: wgpu::RenderPipeline, gauss: wgpu::RenderPipeline, lens: wgpu::RenderPipeline, veil: wgpu::RenderPipeline, words: wgpu::RenderPipeline,
+    wash: wgpu::RenderPipeline, copy: wgpu::RenderPipeline, pane: wgpu::RenderPipeline, drop: wgpu::RenderPipeline, goo: wgpu::RenderPipeline, smaller: wgpu::RenderPipeline, gauss: wgpu::RenderPipeline, lens: wgpu::RenderPipeline, veil: wgpu::RenderPipeline, edge: wgpu::RenderPipeline, words: wgpu::RenderPipeline,
     sized: Option<Sized>,
 }
 
@@ -126,7 +126,7 @@ impl Painter {
         egui.callback_resources.insert(Controls { pipe, scene: scene_bind.clone(), all, next: 0 });
         Painter {
             wash: make("full", "wash", false, false, false), copy: make("full", "copy", false, false, false), pane: make("pane_box", "pane", true, true, false), drop: make("drop_box", "drop", true, true, false), goo: make("goo_box", "goo", true, true, false),
-            lens: make("lens_box", "dock_lens", true, true, false), veil: make("full", "veil", false, true, false), words: make("words_box", "words", true, true, false),
+            lens: make("lens_box", "dock_lens", true, true, false), veil: make("full", "veil", false, true, false), edge: make("edge_box", "edge", true, true, false), words: make("words_box", "words", true, true, false),
             smaller: make("full", "smaller", false, false, true), gauss: make("full", "gauss", false, false, true),
             egui, scene, scene_bind, reads, blurs, sampler, sized: None, device, queue, format,
         }
@@ -216,6 +216,8 @@ impl Painter {
             for (to, q) in u.patches.iter_mut().zip(&f.patches) { *to = PatchData { at: [q.at[0] * w, q.at[1] * h], spread: q.spread, weight: q.weight, ink: [q.ink[0], q.ink[1], q.ink[2], 1.0] }; }
             for (to, l) in u.words.iter_mut().zip(&f.lines) { *to = WordsData { rect: px(l.rect), look: [l.blur, l.strong, l.white, 0.0] }; }
         }
+        let edge = glass.edge[0] > 0.0 && glass.edge[1] > 0.0 && !glass.plain;
+        if edge { (u.veil[1], u.veil[2]) = (glass.edge[0] * scale, glass.edge[1]); }
         if let Some(d) = glass.drop { u.drop = px(d.rect); u.press = d.press; }
         if let Some(g) = &glass.goo {
             let blob = |b: crate::goo::Blob| [b.cx, b.cy, b.hx, b.hy].map(|x| x * scale);
@@ -264,8 +266,9 @@ impl Painter {
         let to = if last { &s.under.view } else { target };
         let mut enc = new(self);
         if glass.panes.iter().any(|p| !p.thick) { self.blur(&mut enc, &s.soft, &s.from_page); }
-        if glass.panes.iter().any(|p| p.thick) { self.blur(&mut enc, &s.softer, &s.from_page); }
+        if edge || glass.panes.iter().any(|p| p.thick) { self.blur(&mut enc, &s.softer, &s.from_page); }
         draw(self, &mut enc, to, &self.copy, &s.from_page, 3, 1, true);
+        if edge { draw(self, &mut enc, to, &self.edge, &s.over_page, 4, 1, false); }
         if panes > 0 { draw(self, &mut enc, to, &self.pane, &s.over_page, 4, panes as u32, false); }
         self.layer(enc, to, ctx, bars, size, scale);
         if let (Some(l), Some((tex, read))) = (&glass.lens, &s.tabs) {

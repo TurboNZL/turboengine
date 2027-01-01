@@ -8,6 +8,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -20,6 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -87,6 +89,8 @@ private fun Shell(w: JSONObject, said: JSONObject?, host: Host, menus: Menus, la
     val pages = rememberSaveableStateHolder(); val typing = WindowInsets.isImeVisible; val attached = !look.glass && !look.grouped
     var top by remember { mutableIntStateOf(0) }; var bottom by remember { mutableIntStateOf(0) }
     val desk = remember(key) { Desk(host.send) }
+    // where the page that is shown has got to, for the soft edge at the top
+    var shown by remember { mutableStateOf<LazyGridState?>(null) }
     fun rest() { keyboard?.hide(); nowhere.requestFocus() }
     val screen = LocalActivity.current?.window; DisposableEffect(full) { val on = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON; if (full) screen?.addFlags(on); onDispose { if (full) screen?.clearFlags(on) } }
     BackHandler { host.back() }
@@ -99,10 +103,20 @@ private fun Shell(w: JSONObject, said: JSONObject?, host: Host, menus: Menus, la
             AnimatedContent(place, Modifier.fillMaxSize().underClock(), label = "page", contentKey = { it.key }, transitionSpec = {
                 val right = if (targetState.depth != initialState.depth) targetState.depth > initialState.depth else targetState.tab >= initialState.tab
                 (slideInHorizontally(spring(dampingRatio = 0.9f, stiffness = 500f)) { if (right) it / 5 else -it / 5 } + fadeIn()) togetherWith fadeOut(spring(stiffness = 1500f))
-            }) { p -> (if (p.key == key) s else drawn[p.key])?.let { x -> pages.SaveableStateProvider(p.key) { Page(x, if (p.key == key) desk else remember { Desk { _, _, _ -> } }, room, rememberLazyGridState(), tools = x.optJSONObject("find") == null && x.act("back") == null) } } }
+            }) { p -> (if (p.key == key) s else drawn[p.key])?.let { x -> pages.SaveableStateProvider(p.key) { val list = rememberLazyGridState(); if (p.key == key) SideEffect { shown = list }; Page(x, if (p.key == key) desk else remember { Desk { _, _, _ -> } }, room, list, tools = x.optJSONObject("find") == null && x.act("back") == null) } } }
         }
         val bg = LocalPalette.current.bg
         if (look.grouped) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(with(density) { bottom.toDp() } + 18.dp).background(Brush.verticalGradient(0f to bg.copy(alpha = 0f), 0.22f to bg, 1f to bg)))
+        if (look.glass && !full) shown?.let { list ->
+            // a page with no bar of its own: once the big title has gone up, a small one stands in the middle
+            val bare = s.optJSONObject("find") == null && s.act("back") == null; val title = s.text("title")
+            val status = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+            val gone by remember(list) { derivedStateOf { if (list.firstVisibleItemIndex > 0) Float.MAX_VALUE else list.firstVisibleItemScrollOffset.toFloat() } }
+            val there by remember(list) { derivedStateOf { gone > 0f } }
+            fun part(from: Dp, over: Dp) = with(density) { ((gone - from.toPx()) / over.toPx()).coerceIn(0f, 1f) }
+            if (there) PageEdge(behind, if (bare) status + 60.dp else with(density) { top.toDp() } + 16.dp, { part(0.dp, if (bare) 32.dp else 16.dp) }, Modifier.align(Alignment.TopCenter))
+            if (there && bare && title.isNotEmpty()) Text(title, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 12.dp, start = 60.dp, end = 60.dp).graphicsLayer { alpha = part(24.dp, 32.dp) }.clearAndSetSemantics { }, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
         Column(Modifier.align(Alignment.TopCenter).then(under).onSizeChanged { top = it.height }.statusBarsPadding().padding(horizontal = 10.dp, vertical = 6.dp)) { key(key) { TopBar(s, desk, behind, host, ::rest) } }
         val sides = if (attached) 0.dp else if (look.grouped) 8.dp else 12.dp
         Column(Modifier.align(Alignment.BottomCenter).then(under).imePadding(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
