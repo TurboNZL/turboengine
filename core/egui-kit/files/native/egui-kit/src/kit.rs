@@ -75,7 +75,40 @@ fn fonts_named(ctx: &Context, font: &str) {
     f.font_data.insert("look".into(), egui::FontData::from_static(data).into());
     // egui's own fonts stay behind it, for letters it does not have
     for fam in [FontFamily::Proportional, FontFamily::Monospace] { f.families.entry(fam).or_default().insert(0, "look".into()); }
+    // and the computer's own behind those, for Chinese, Japanese, Korean, Thai and newer emoji
+    for (name, data) in system().iter().chain(GIVEN.lock().unwrap_or_else(|e| e.into_inner()).iter()) {
+        f.font_data.insert(name.clone(), data.clone());
+        for fam in [FontFamily::Proportional, FontFamily::Monospace] { f.families.entry(fam).or_default().push(name.clone()); }
+    }
     ctx.set_fonts(f);
+}
+
+type Fallback = (String, std::sync::Arc<egui::FontData>);
+static GIVEN: std::sync::Mutex<Vec<Fallback>> = std::sync::Mutex::new(Vec::new());
+/// A font for the letters the others do not have. A browser has no fonts to read, so there the app fetches one from its own server and hands it over.
+/// It stays when the look changes. The same name given twice counts once.
+pub fn fallback(ctx: &Context, name: &str, bytes: Vec<u8>) {
+    let mut given = GIVEN.lock().unwrap_or_else(|e| e.into_inner());
+    if given.iter().any(|g| g.0 == name) { return; }
+    let data = egui::FontData::from_owned(bytes);
+    given.push((name.into(), data.clone().into()));
+    let families = [FontFamily::Proportional, FontFamily::Monospace].map(|family| egui::epaint::text::InsertFontFamily { family, priority: egui::epaint::text::FontPriority::Lowest });
+    ctx.add_font(egui::epaint::text::FontInsert::new(name, data, families.into()));
+}
+/// One of the computer's fonts for each script the kit's own do not have, where it is there. Read once.
+fn system() -> &'static [Fallback] {
+    static FOUND: std::sync::OnceLock<Vec<Fallback>> = std::sync::OnceLock::new();
+    FOUND.get_or_init(|| {
+        // each line: one script, and where Linux, Windows and macOS keep a font for it
+        const PLACES: &[&[&str]] = &[
+            &["/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc", "/usr/share/fonts/google-noto-cjk/NotoSansCJK-Regular.ttc", "/usr/share/fonts/google-noto-sans-cjk-fonts/NotoSansCJK-Regular.ttc", "/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf", "/usr/share/fonts/opentype/ipafont-gothic/ipag.ttf", "C:\\Windows\\Fonts\\msyh.ttc", "/System/Library/Fonts/PingFang.ttc", "/System/Library/Fonts/Supplemental/Arial Unicode.ttf"],
+            &["C:\\Windows\\Fonts\\malgun.ttf", "/System/Library/Fonts/AppleSDGothicNeo.ttc"],
+            &["/usr/share/fonts/truetype/tlwg/Loma.ttf", "/usr/share/fonts/opentype/tlwg/Loma.otf", "C:\\Windows\\Fonts\\LeelawUI.ttf", "/System/Library/Fonts/ThonburiUI.ttc"],
+            &["/usr/share/fonts/truetype/noto/NotoEmoji-Regular.ttf", "C:\\Windows\\Fonts\\seguiemj.ttf"],
+        ];
+        if cfg!(target_arch = "wasm32") { return Vec::new(); }
+        PLACES.iter().filter_map(|places| places.iter().find_map(|at| std::fs::read(at).ok().map(|bytes| (format!("system {at}"), egui::FontData::from_owned(bytes).into())))).collect()
+    })
 }
 
 pub fn job(s: &str, size: f32, weight: f32, ink: Color32, wide: f32) -> LayoutJob {
@@ -672,5 +705,19 @@ mod theme {
             ctx.run_ui(input, |ui| ink = ui.visuals().override_text_color).drop_without_applying_deltas();
             assert_eq!(ink, Some(k.p.fg), "{system:?}");
         }
+    }
+}
+
+#[cfg(test)]
+mod fallback_tests {
+    use super::*;
+
+    #[test]
+    fn japanese_has_letters_where_the_computer_has_a_font_for_it() {
+        if system().is_empty() { return; }
+        let ctx = Context::default();
+        fonts(&ctx);
+        let _ = ctx.run_ui(Default::default(), |_| {});
+        assert!(ctx.fonts_mut(|f| f.has_glyph(&FontId::proportional(14.0), '日')));
     }
 }

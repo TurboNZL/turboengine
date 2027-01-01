@@ -23,3 +23,6 @@ Try it: `cargo run --release --example try` in `files/native/egui-kit`; `-- --sh
 
 ## Coming from TurboMusic's own files
 `crate::{kit, glass, dock, goo, icons, calm}` becomes `turbo_egui::{…}`. `dock::Tab` has a `count` now (empty for none). The app keeps what is its own: the rating badge (`kit::badge` and its star, `BADGE`), and the table from the core's icon names to drawings (`icons::of`). The clipboard, media keys and window of the app stay as they are; `window::run` is not needed.
+
+## Letters the fonts do not have (2027-01-01)
+The desktop reads one of the computer's own fonts per script (Chinese/Japanese/Korean, Thai, newer emoji) and puts it behind the kit's fonts. A browser has none to read: there the app fetches a font from its own server and calls `kit::fallback(ctx, name, bytes)`, or those letters stay boxes. egui draws emoji in one colour; colour-picture emoji fonts do not work in it. Which paths are looked at on Windows and macOS is from memory and has not been tried there.
