@@ -49,14 +49,14 @@ describe('who is trusted, and what an address means', () => {
     expect(parsePackRef('owner/repo')).toEqual({ repo: 'owner/repo' });
     expect(parsePackRef('https://github.com/owner/repo')).toEqual({ repo: 'owner/repo' });
     expect(parsePackRef('owner/repo@dev')).toEqual({ repo: 'owner/repo', ref: 'dev' });
-    expect(parsePackRef('owner/repo/themes-more/dist')).toEqual({ repo: 'owner/repo', dir: 'themes-more/dist' });
+    expect(parsePackRef('owner/repo/pack/dist')).toEqual({ repo: 'owner/repo', dir: 'pack/dist' });
     expect(parsePackRef('https://github.com/owner/repo/tree/dev/packs/x')).toEqual({ repo: 'owner/repo', ref: 'dev', dir: 'packs/x' });
     expect(parsePackRef('nonsense')).toBeUndefined();
   });
 });
 
 describe('installing a pack', () => {
-  // a small pack built here from test/fixtures/pack (the real "More looks" pack lives in TurboNZL/turboengine-extras)
+  // a small pack built here from test/fixtures/pack (the real "More looks" pack lives in TurboNZL/example-looks)
   const fixture = path.resolve(import.meta.dirname, 'fixtures/pack');
   const built: Record<string, string> = {};
   const files: Record<string, string> = {};
@@ -81,28 +81,28 @@ describe('installing a pack', () => {
     const engine = await launch();
     const t = await import('../engine/src/index.ts');
     const before = t.listStyles().length;
-    const r = await engine.packs.add('TurboNZL/turboengine-extras/themes-more/dist');
+    const r = await engine.packs.add('TurboNZL/example-looks/pack/dist');
     expect(r.ok, r.message).toBe(true);
     expect(r.message).toMatch(/trusted/);
     expect(t.listStyles().length).toBeGreaterThan(before);
-    expect(t.listStyles().some((s) => s.id === 'win11')).toBe(true);
-    expect(engine.packs.list()[0]).toMatchObject({ repo: 'TurboNZL/turboengine-extras', trusted: true });
-    expect(document.getElementById('turbothemes-packs-css')?.textContent).toMatch(/data-ui="?win11/);
-    engine.apply({ theme: 'nord', ui: 'win11' });
-    expect(document.documentElement.dataset.ui).toBe('win11');
+    expect(t.listStyles().some((s) => s.id === 'sample')).toBe(true);
+    expect(engine.packs.list()[0]).toMatchObject({ repo: 'TurboNZL/example-looks', trusted: true });
+    expect(document.getElementById('turbothemes-packs-css')?.textContent).toMatch(/data-ui="?sample/);
+    engine.apply({ theme: 'slate', ui: 'sample' });
+    expect(document.documentElement.dataset.ui).toBe('sample');
     expect(t.getCatalog().config.defaults).toEqual({ theme: 'purple', ui: 'liquid' });
     // it survives a restart
     const again = await launch();
     expect(again.packs.list().length).toBe(1);
-    expect((await import('../engine/src/index.ts')).listStyles().some((s) => s.id === 'win11')).toBe(true);
-    expect(again.packs.remove('turbonzl/TurboEngine-Extras')).toBe(true);
-    expect((await import('../engine/src/index.ts')).listStyles().some((s) => s.id === 'win11')).toBe(false);
+    expect((await import('../engine/src/index.ts')).listStyles().some((s) => s.id === 'sample')).toBe(true);
+    expect(again.packs.remove('turbonzl/Example-Looks')).toBe(true);
+    expect((await import('../engine/src/index.ts')).listStyles().some((s) => s.id === 'sample')).toBe(false);
     expect(document.getElementById('turbothemes-packs-css')).toBeNull();
   });
 
   it('holds the same files from anyone else to the restricted CSS', async () => {
     const engine = await launch();
-    const r = await engine.packs.add('someone/else/themes-more/dist');
+    const r = await engine.packs.add('someone/else/pack/dist');
     expect(r.ok).toBe(false);
     expect(r.message).toMatch(/CSS that imported packs may not use/);
     expect(engine.packs.list()).toEqual([]);
@@ -111,14 +111,14 @@ describe('installing a pack', () => {
   it('refuses a pack whose files were changed after it was built, and one that clashes with built-in ids', async () => {
     const engine = await launch();
     files['themes.css'] += '/* tampered */';
-    expect((await engine.packs.add('TurboNZL/turboengine-extras/themes-more/dist')).message).toMatch(/checksum/);
+    expect((await engine.packs.add('TurboNZL/example-looks/pack/dist')).message).toMatch(/checksum/);
     files['themes.css'] = built['themes.css'];
     const builtin = (await import('virtual:builtin')).default;
     const cat = JSON.parse(files['themes.json']); cat.palettes[cat.palettes.length - 1].id = builtin.catalog.palettes[0].id; // not the pack's default colours
     const { hashText } = await import('../engine/src/hash.ts');
     files['themes.json'] = JSON.stringify(cat);
     const man = JSON.parse(files['manifest.json']); man.hash = hashText(files['themes.json'] + '\n' + files['themes.css']); files['manifest.json'] = JSON.stringify(man);
-    const r = await engine.packs.add('TurboNZL/turboengine-extras/themes-more/dist');
+    const r = await engine.packs.add('TurboNZL/example-looks/pack/dist');
     expect(r.ok).toBe(false);
     expect(r.message).toMatch(/already exist/);
   });

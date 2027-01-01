@@ -1,10 +1,10 @@
 {
-  "id": "nord",
-  "label": "Nord",
+  "id": "slate",
+  "label": "Slate",
   "palettes": [
     {
-      "id": "nord",
-      "label": "Nord",
+      "id": "slate",
+      "label": "Slate",
       "mode": "dark",
       "bg": [220, 16, 17],
       "primary": [193, 43, 67],

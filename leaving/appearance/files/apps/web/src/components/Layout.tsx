@@ -32,7 +32,7 @@ const NAV = [
 
 /**
  * Keeps the CSS variables --ind-x/-y/-w/-h at the active link's box, for the `.bt-ind` element that some UI styles slide
- * across (Liquid Glass: the lit pill; Windows 11: the accent bar). The first placement does not animate.
+ * across (Liquid Glass: the lit pill). The first placement does not animate.
  */
 function useIndicator<T extends HTMLElement>(key: string) {
   const ref = useRef<T>(null);
