@@ -355,3 +355,27 @@ fn page(parts: Vec<Part>) -> Window {
     let at = |name: &str| d.nodes.iter().find(|n| n.0 == name).map(|n| n.1).unwrap_or_else(|| panic!("no {name}"));
     assert!(at("Rated 8").top() > 100.0);
 }
+
+/// Another tab's page slides in and then rests; tabs asked for at the top stand there on a wide window and stay at the bottom of a narrow one.
+#[test] fn pages_come_in_and_tabs_can_stand_at_the_top() {
+    let mut first = page(vec![button("Go", act("go")).part()]);
+    first.key = "one".into();
+    let mut d = Desk::new(first.clone(), vec2(1100.0, 700.0));
+    let at = |d: &Desk, name: &str| d.nodes.iter().rfind(|n| n.0 == name).map(|n| n.1).expect("named");
+    let rest = at(&d, "Go").left();
+    let low = at(&d, "Two").top();
+    let mut second = first.clone();
+    (second.key, second.tab) = ("two".into(), "two".into());
+    d.window = second;
+    d.run(3);
+    assert!(at(&d, "Go").left() > rest + 5.0, "a later tab comes from the right: {} {rest}", at(&d, "Go").left());
+    d.run(30);
+    assert!((at(&d, "Go").left() - rest).abs() < 1.0);
+    d.painter.tabs_on_top = true;
+    d.run(30);
+    assert!(at(&d, "Two").top() < 60.0 && low > 500.0, "{:?}", at(&d, "Two"));
+    assert!(at(&d, "Go").top() > at(&d, "Two").bottom());
+    d.size = vec2(400.0, 700.0);
+    d.run(30);
+    assert!(at(&d, "Two").top() > 500.0);
+}

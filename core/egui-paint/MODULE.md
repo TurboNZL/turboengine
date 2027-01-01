@@ -17,9 +17,13 @@ Try it: `cargo run --release --example try` in `files/native/egui-paint`; `-- --
 An app with a window of its own (its own dock or player bar) uses `Painter::inside` and `draw_in(ui, rect, reserved, &mut glass, &window)` instead: the page stands in `rect` and leaves `reserved` at its bottom clear; no dock. The app leaves the glass marks after its own drawing and this, and leaves its own bars out while `covers(&window)` is true. The glass takes eight panes at most, the app's included.
 4. `turbo_egui::window::run` opens a window, or a canvas in a browser. `examples/try.rs` is a whole small app done this way.
 
+**Pages** come in when `Window::key` changes: from the right for a later tab or a page with a way back, from the left going back; still when the desktop asks for less movement. **Tabs at the top:** `painter.tabs_on_top = true` puts the dock at the top of a wide window (a website's nav); a narrow one keeps it at the bottom.
+
+**Gotcha:** a row of a joined list has two corner radii (the list's at its ends, 5 where rows meet): light and focus ring take both (`kit::glow_ends`, `ring_ends`), or they do not fit the row.
+
 ## Not yet
 - The other five looks. The panel that changes the look offers colours and dark or light, not "follow the system".
 - In a browser: pasting from another program into a box, a right-click Copy, selecting by finger, find in page, screen readers.
-- A side rail on a wide window; sheets and pages that slide; pictures fading in.
+- A side rail on a wide window; sheets that slide; pictures fading in.
 - Rows of a list out of sight are skipped; tiles, comments and cards are all laid out in every picture, so very long grids or threads are not yet cheap.
 - A phone's keyboard in a browser is untried.

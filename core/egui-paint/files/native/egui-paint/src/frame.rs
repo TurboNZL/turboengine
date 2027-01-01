@@ -46,11 +46,13 @@ pub(crate) fn draw(me: &mut Painter, ui: &mut Ui, w: &Window, place: Place, glas
     // ---- the bar, and under it the page
     let wide = (rect.width() - EDGE * 2.0).min(WIDE);
     let left = rect.center().x - wide / 2.0;
-    let top = me.bar(ui, s, Rect::from_min_size(pos2(left, rect.top() + EDGE), vec2(wide, 50.0)));
+    let docked = place.docked && !w.tabs.is_empty() && !s.full;
+    let high_tabs = docked && me.tabs_on_top && rect.width() > TWO;
+    let head = if high_tabs { dock::HIGH + 8.0 } else { 0.0 };
+    let top = me.bar(ui, s, Rect::from_min_size(pos2(left, rect.top() + EDGE + head), vec2(wide, 50.0)));
 
     // what stays at the bottom, from the dock up
-    let docked = place.docked && !w.tabs.is_empty() && !s.full;
-    let dock_high = if docked { dock::HIGH + EDGE } else { 0.0 };
+    let dock_high = if docked && !high_tabs { dock::HIGH + EDGE } else { 0.0 };
     let foot_high = if s.foot.is_empty() { 0.0 } else { 62.0 + 8.0 };
     let run_high = if w.running.is_empty() { 0.0 } else { w.running.len() as f32 * 52.0 + 8.0 };
     let low = reserved + dock_high + foot_high + run_high;
@@ -60,9 +62,22 @@ pub(crate) fn draw(me: &mut Painter, ui: &mut Ui, w: &Window, place: Place, glas
     under.set_clip_rect(view);
     let look = (s.look != me.look).then(|| s.look.clone());
     me.look = s.look.clone();
+    // a page that has just come slides in and brightens
+    let mut slide = 0.0;
+    if let Some((from, at)) = me.came {
+        let now = ctx.input(|i| i.time);
+        let at = if at < 0.0 { me.came = Some((from, now)); now } else { at };
+        let t = ((now - at) / 0.24).min(1.0) as f32;
+        if t >= 1.0 || kit::calm() { me.came = None; } else {
+            let there = 1.0 - (1.0 - t).powi(3);
+            slide = from * 40.0 * (1.0 - there);
+            under.set_opacity(there);
+            ctx.request_repaint();
+        }
+    }
     egui::ScrollArea::vertical().id_salt(("page", &w.key)).auto_shrink(false).show(&mut under, |ui| {
         let origin = ui.cursor().min.y;
-        let end = me.page(ui, glass, s, Rect::from_min_size(pos2(left, origin + 6.0), vec2(wide, 0.0)), wide > TWO, look.as_deref());
+        let end = me.page(ui, glass, s, Rect::from_min_size(pos2(left + slide, origin + 6.0), vec2(wide, 0.0)), wide > TWO, look.as_deref());
         ui.allocate_rect(Rect::from_min_max(pos2(rect.left(), origin), pos2(rect.right(), end + low + EDGE)), Sense::hover());
         // the end is in sight: there is more
         if let Some(more) = &s.more && end - ui.clip_rect().bottom() < 200.0 { let id = Id::unique(("more", &w.key)); let n = s.sections.iter().map(|x| x.parts.len()).sum::<usize>(); if ui.data_mut(|d| { let was = d.get_temp::<usize>(id); d.insert_temp(id, n); was != Some(n) }) { me.desk.use_(more, Value::Null); } }
@@ -75,7 +90,7 @@ pub(crate) fn draw(me: &mut Painter, ui: &mut Ui, w: &Window, place: Place, glas
         if docked {
             let tabs: Vec<(String, &str, &str)> = w.tabs.iter().map(|t| (icons::of(&me.kitchen, t.icon).unwrap_or(ic::MORE).to_owned(), t.label.as_str(), t.count.as_str())).collect();
             let tabs: Vec<dock::Tab> = tabs.iter().map(|(icon, label, count)| dock::Tab { icon, label, count }).collect();
-            let r = Rect::from_center_size(pos2(all.center().x, all.bottom() - EDGE - dock::HIGH / 2.0), vec2((all.width() - EDGE * 2.0).min(130.0 * tabs.len() as f32), dock::HIGH));
+            let r = Rect::from_center_size(pos2(all.center().x, if high_tabs { rect.top() + EDGE + dock::HIGH / 2.0 } else { all.bottom() - EDGE - dock::HIGH / 2.0 }), vec2((all.width() - EDGE * 2.0).min(130.0 * tabs.len() as f32), dock::HIGH));
             let at = w.tabs.iter().position(|t| t.id == w.tab).unwrap_or(0);
             if let Some(i) = layer(&ctx, "painter dock", Order::Middle, r, |ui| me.dock.draw(ui, &me.k, glass, r, at, &tabs)) && let Some(t) = w.tabs.get(i) {
                 me.desk.out.push(crate::Sent { act: "tab".into(), of: Value::Null, value: json!(t.id), fields: Default::default() });

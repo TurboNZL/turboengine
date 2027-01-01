@@ -147,52 +147,59 @@ pub fn ease(ctx: &Context, id: Id, on: bool, into: f32, back: f32) -> f32 {
 
 // ---- shapes
 
-/// the outline of a rounded box, `out` further out
-fn outline(r: Rect, round: f32, out: f32) -> impl Iterator<Item = Pos2> {
-    let round = round.min(r.width() / 2.0).min(r.height() / 2.0).max(0.01);
-    let n = (4.0 + round.sqrt() * 1.6) as usize;
-    let corners = [(pos2(r.right() - round, r.top() + round), -0.25), (pos2(r.right() - round, r.bottom() - round), 0.0), (pos2(r.left() + round, r.bottom() - round), 0.25), (pos2(r.left() + round, r.top() + round), 0.5)];
-    corners.into_iter().flat_map(move |(c, turn)| (0..=n).map(move |i| c + (round + out) * Vec2::angled((turn + 0.25 * i as f32 / n as f32) * std::f32::consts::TAU)))
+/// the outline of a rounded box `out` further out, with one radius for the upper corners and one for the lower
+fn outline_ends(r: Rect, (top, low): (f32, f32), out: f32) -> impl Iterator<Item = Pos2> {
+    let held = |x: f32| x.min(r.width() / 2.0).min(r.height() / 2.0).max(0.01);
+    let (t, l) = (held(top), held(low));
+    let n = (4.0 + t.max(l).sqrt() * 1.6) as usize;
+    let corners = [(pos2(r.right() - t, r.top() + t), -0.25, t), (pos2(r.right() - l, r.bottom() - l), 0.0, l), (pos2(r.left() + l, r.bottom() - l), 0.25, l), (pos2(r.left() + t, r.top() + t), 0.5, t)];
+    corners.into_iter().flat_map(move |(c, turn, round)| (0..=n).map(move |i| c + (round + out) * Vec2::angled((turn + 0.25 * i as f32 / n as f32) * std::f32::consts::TAU)))
 }
 /// Fills a rounded box. egui's own fill is not used for these: where the corners fill a whole side it can keep two points at almost the same place, and a thin
 /// line then runs across that quarter of the shape.
-pub fn fill(p: &Painter, r: Rect, round: f32, colour: Color32) {
+pub fn fill(p: &Painter, r: Rect, round: f32, colour: Color32) { fill_ends(p, r, (round, round), colour) }
+fn fill_ends(p: &Painter, r: Rect, ends: (f32, f32), colour: Color32) {
     if colour == Color32::TRANSPARENT || !r.is_positive() { return; }
     let px = p.pixels_per_point();
     let snap = |v: f32| (v * px).round() / px;
     let r = Rect::from_min_max(pos2(snap(r.left()), snap(r.top())), pos2(snap(r.right()), snap(r.bottom())));
     if !r.is_positive() { return; }
     let soft = (0.5 / px).min(r.size().min_elem() / 2.0);
-    let round = round.min(r.width() / 2.0).min(r.height() / 2.0).max(soft + 0.01);
+    let held = |x: f32| x.min(r.width() / 2.0).min(r.height() / 2.0).max(soft + 0.01);
+    let ends = (held(ends.0), held(ends.1));
     let mut m = Mesh::default();
     m.colored_vertex(r.center(), colour);
-    for (out, c) in [(-soft, colour), (soft, Color32::TRANSPARENT)] { for q in outline(r, round, out) { m.colored_vertex(q, c); } }
+    for (out, c) in [(-soft, colour), (soft, Color32::TRANSPARENT)] { for q in outline_ends(r, ends, out) { m.colored_vertex(q, c); } }
     let n = (m.vertices.len() as u32 - 1) / 2;
     for i in 0..n { let j = (i + 1) % n; let (a, b, c, d) = (1 + i, 1 + j, 1 + n + i, 1 + n + j); m.add_triangle(0, a, b); m.add_triangle(a, c, b); m.add_triangle(b, c, d); }
     p.add(Shape::mesh(m));
 }
 /// A thin edge whose colour depends on how far down it is (0 to 1).
-pub fn rim(p: &Painter, r: Rect, round: f32, wide: f32, colour: impl Fn(f32) -> Color32) {
+pub fn rim(p: &Painter, r: Rect, round: f32, wide: f32, colour: impl Fn(f32) -> Color32) { rim_ends(p, r, (round, round), wide, colour) }
+fn rim_ends(p: &Painter, r: Rect, ends: (f32, f32), wide: f32, colour: impl Fn(f32) -> Color32) {
     let soft = 1.0 / p.pixels_per_point();
     let mut m = Mesh::default();
-    let rings: Vec<Vec<Pos2>> = [soft * 0.5, -soft * 0.5, -wide + soft * 0.5, -wide - soft * 0.5].map(|o| outline(r, round, o).collect()).into();
+    let rings: Vec<Vec<Pos2>> = [soft * 0.5, -soft * 0.5, -wide + soft * 0.5, -wide - soft * 0.5].map(|o| outline_ends(r, ends, o).collect()).into();
     let n = rings[0].len();
     for (k, ring) in rings.iter().enumerate() { for q in ring { let c = colour(((q.y - r.top()) / r.height()).clamp(0.0, 1.0)); m.colored_vertex(*q, if k == 0 || k == 3 { Color32::TRANSPARENT } else { c }); } }
     for k in 0..3 { for i in 0..n { let j = (i + 1) % n; let (a, b, c, d) = ((k * n + i) as u32, (k * n + j) as u32, ((k + 1) * n + i) as u32, ((k + 1) * n + j) as u32); m.add_triangle(a, b, c); m.add_triangle(b, d, c); } }
     p.add(Shape::mesh(m));
 }
 /// Fills a rounded box with a colour that changes from place to place.
-pub fn shade(p: &Painter, r: Rect, round: f32, colour: impl Fn(Pos2) -> Color32) {
+pub fn shade(p: &Painter, r: Rect, round: f32, colour: impl Fn(Pos2) -> Color32) { shade_ends(p, r, (round, round), colour) }
+fn shade_ends(p: &Painter, r: Rect, (top, low): (f32, f32), colour: impl Fn(Pos2) -> Color32) {
     const ACROSS: usize = 12;
-    let round = round.min(r.width() / 2.0).min(r.height() / 2.0);
+    let held = |x: f32| x.min(r.width() / 2.0).min(r.height() / 2.0);
+    let (top, low) = (held(top), held(low));
     let mut ys = Vec::new();
-    for i in 0..=7 { ys.push(round * (1.0 - (i as f32 / 7.0 * std::f32::consts::FRAC_PI_2).cos())); }
-    let mid = ((r.height() - 2.0 * round) / 24.0).ceil().clamp(1.0, 8.0) as usize;
-    for i in 1..mid { ys.push(round + (r.height() - 2.0 * round) * i as f32 / mid as f32); }
-    for i in (0..=7).rev() { ys.push(r.height() - round * (1.0 - (i as f32 / 7.0 * std::f32::consts::FRAC_PI_2).cos())); }
+    for i in 0..=7 { ys.push(top * (1.0 - (i as f32 / 7.0 * std::f32::consts::FRAC_PI_2).cos())); }
+    let mid = ((r.height() - top - low) / 24.0).ceil().clamp(1.0, 8.0) as usize;
+    for i in 1..mid { ys.push(top + (r.height() - top - low) * i as f32 / mid as f32); }
+    for i in (0..=7).rev() { ys.push(r.height() - low * (1.0 - (i as f32 / 7.0 * std::f32::consts::FRAC_PI_2).cos())); }
     let mut m = Mesh::default();
     for y in &ys {
-        let into = round - y.min(r.height() - y).min(round);
+        let (round, from_end) = if *y < r.height() / 2.0 { (top, *y) } else { (low, r.height() - y) };
+        let into = round - from_end.min(round);
         let cut = round - (round * round - into * into).max(0.0).sqrt();
         for i in 0..=ACROSS { let q = pos2(r.left() + cut + (r.width() - 2.0 * cut) * i as f32 / ACROSS as f32, r.top() + y); m.colored_vertex(q, colour(q)); }
     }
@@ -223,7 +230,9 @@ pub fn named(ui: &Ui, r: Rect, id: Id, label: &str, on: Option<bool>, sense: Sen
     q.widget_info(|| match on { Some(on) => WidgetInfo::selected(Role::Button, enabled, on, label), None => WidgetInfo::labeled(Role::Button, enabled, label) });
     q.on_hover_cursor(egui::CursorIcon::PointingHand)
 }
-pub fn ring(ui: &Ui, k: &Kit, q: &Response, r: Rect, round: f32) { if q.has_focus() { rim(ui.painter(), r.expand(3.0), round + 3.0, 2.0, |_| k.p.accent); } }
+pub fn ring(ui: &Ui, k: &Kit, q: &Response, r: Rect, round: f32) { ring_ends(ui, k, q, r, (round, round)) }
+/// `ring` and `glow` for a box whose upper and lower corners differ: a row in a list that stands together
+pub fn ring_ends(ui: &Ui, k: &Kit, q: &Response, r: Rect, (top, low): (f32, f32)) { if q.has_focus() { rim_ends(ui.painter(), r.expand(3.0), (top + 3.0, low + 3.0), 2.0, |_| k.p.accent); } }
 #[derive(Clone, Copy)] struct Lit { at: Pos2, x: f32, down: bool }
 /// how far the light under a press has come up, and where it is
 fn lit(ui: &Ui, q: &Response) -> (Pos2, f32) {
@@ -242,11 +251,12 @@ fn lit(ui: &Ui, q: &Response) -> (Pos2, f32) {
     (l.at, l.x)
 }
 /// the light from under the finger on a row or a tile
-pub fn glow(ui: &Ui, k: &Kit, q: &Response, r: Rect, round: f32) {
+pub fn glow(ui: &Ui, k: &Kit, q: &Response, r: Rect, round: f32) { glow_ends(ui, k, q, r, (round, round)) }
+pub fn glow_ends(ui: &Ui, k: &Kit, q: &Response, r: Rect, ends: (f32, f32)) {
     let (at, g) = lit(ui, q);
     let h = ease(ui.ctx(), q.id.with("hover"), q.hovered(), 0.10, 0.18);
-    if h > 0.0 { fill(ui.painter(), r, round, k.over(0.055 * h)); }
-    if g > 0.0 { let c = blend(k.p.accent, Color32::WHITE, 0.25); let wide = r.size().max_elem() * (0.35 + 0.65 * g); shade(ui.painter(), r, round, |q| see(c, 0.34 * g * (1.0 - (q - at).length() / wide).max(0.0))); }
+    if h > 0.0 { fill_ends(ui.painter(), r, ends, k.over(0.055 * h)); }
+    if g > 0.0 { let c = blend(k.p.accent, Color32::WHITE, 0.25); let wide = r.size().max_elem() * (0.35 + 0.65 * g); shade_ends(ui.painter(), r, ends, |q| see(c, 0.34 * g * (1.0 - (q - at).length() / wide).max(0.0))); }
 }
 /// Gives a little under the press and springs back.
 pub fn squeeze(ui: &Ui, q: &Response, to: f32) -> f32 { spring(ui.ctx(), q.id.with("squeeze"), if q.is_pointer_button_down_on() { to } else { 1.0 }, (0.55, 600.0)).x }

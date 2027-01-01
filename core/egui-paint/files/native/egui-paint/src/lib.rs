@@ -73,6 +73,12 @@ pub struct Painter {
     pub(crate) message: Option<(Say, f64)>,
     pub(crate) look: String,
     pub(crate) picks: Option<Picks>,
+    /// On a wide window the tabs stand at the top, as a website's do, not in the dock at the bottom. For the app to set.
+    pub tabs_on_top: bool,
+    /// where the page shown stands: its tab's place and whether it has a way back
+    stood: (usize, bool),
+    /// a page that has just come: from which side (1 the right, -1 the left), and when (below 0: not drawn yet)
+    pub(crate) came: Option<(f32, f64)>,
 }
 
 impl Painter {
@@ -84,7 +90,7 @@ impl Painter {
     }
     /// For an app that has set up egui's fonts and style itself, with the same kit. When its palette changes, set `k` anew.
     pub fn inside(k: Kit, kitchen: Kitchen) -> Painter {
-        Painter { k, kitchen, dock: Dock::default(), desk: Desk::default(), menu: None, key: String::new(), sheet: String::new(), heights: HashMap::new(), find: None, message: None, look: String::new(), picks: None }
+        Painter { k, kitchen, dock: Dock::default(), desk: Desk::default(), menu: None, key: String::new(), sheet: String::new(), heights: HashMap::new(), find: None, message: None, look: String::new(), picks: None, tabs_on_top: false, stood: (0, false), came: None }
     }
     /// A short message, said once; it goes by itself.
     pub fn say(&mut self, s: Say) { self.message = Some((s, -1.0)); }
@@ -121,6 +127,13 @@ impl Painter {
     /// A sheet, a question or a long choice lies over the page of this window.
     pub fn covers(&self, w: &Window) -> bool { self.desk.waiting.is_some() || self.desk.picking.is_some() || w.screen.asking.is_some() || w.screen.sheet.is_some() }
     fn paint(&mut self, ui: &mut egui::Ui, w: &Window, place: frame::Place, glass: &mut Glass) -> Vec<Sent> {
+        let stands = (w.tabs.iter().position(|t| t.id == w.tab).unwrap_or(0), w.screen.back.is_some());
+        // another page comes in from the side it is on: a later tab or a page deeper from the right
+        if self.key != w.key && !self.key.is_empty() {
+            let from_left = if stands.0 != self.stood.0 { stands.0 < self.stood.0 } else { self.stood.1 && !stands.1 };
+            self.came = Some((if from_left { -1.0 } else { 1.0 }, -1.0));
+        }
+        self.stood = stands;
         if self.key != w.key { self.key = w.key.clone(); self.desk = Desk::default(); self.menu = None; self.find = None; self.look.clear(); self.picks = None; self.heights.clear(); }
         glass.plain = !self.k.l.glass;
         frame::draw(self, ui, w, place, glass);
