@@ -462,7 +462,10 @@ impl Painter {
         let mut own = ui.new_child(UiBuilder::new().id_salt(id).max_rect(r));
         if !key.enabled { own.disable(); own.multiply_opacity(0.45); }
         let ui = &mut own;
-        let q = if !key.word.is_empty() {
+        let q = if self.became_menu(id) {
+            // heard still, and not painted: it would show through the menu's corner
+            kit::press(ui, r, if key.word.is_empty() { ui.scope_id().with(("key", key.label.as_str())) } else { id }, &key.label)
+        } else if !key.word.is_empty() {
             kit::chip(ui, &k, r, id, &key.word, Some(icon), key.on)
         } else if key.bad && !key.on {
             let q = kit::press(ui, r, id, &key.label);

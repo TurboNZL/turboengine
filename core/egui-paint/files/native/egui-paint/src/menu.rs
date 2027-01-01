@@ -33,6 +33,9 @@ impl Painter {
         }).fold(0.0, f32::max)
     }
 
+    /// Whether this one's glass has become its menu: the menu draws it until it is the button again.
+    pub(crate) fn became_menu(&self, id: Id) -> bool { self.menu.as_ref().is_some_and(|m| m.id == id && !m.goo.plain) }
+
     /// Whoever can open a menu says so in every picture: its menu is read anew while it is open. `open`: it was asked for now, from here.
     pub(crate) fn menu_of(&mut self, ui: &egui::Ui, id: Id, items: &[MenuItem], from: Rect, face: Option<&'static str>, open: bool) {
         if let Some(m) = self.menu.as_mut().filter(|m| m.id == id && !items.is_empty()) { m.items = items.to_vec(); }
