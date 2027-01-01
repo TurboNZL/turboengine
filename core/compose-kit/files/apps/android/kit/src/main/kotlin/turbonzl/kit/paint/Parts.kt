@@ -12,6 +12,13 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.zIndex
+import kotlin.math.roundToInt
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -363,6 +370,7 @@ fun ColumnScope.PartOf(p: JSONObject, desk: Desk) {
         PartKind.code -> CodeOf(p.text("text"), p.text("label"), Modifier.align(Alignment.CenterHorizontally))
         PartKind.busy -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { Loading(Modifier.size(28.dp)); Said(p.text("text"), Tone.quiet) }
         PartKind.blank -> k.icon(p.text("icon")).let { if (it != null) Blank(it, p.text("text")) else Said(p.text("text"), Tone.quiet) }
+        PartKind.arrange -> ArrangeOf(p, desk)
         PartKind.appearance -> { val w = k.wearing(); val name = p.text("act"); fun set(what: String, v: Any) = desk.use(JSONObject().put("act", name).put("of", what), v)
             AppearancePanel(w.style, w.palette, w.follow, w.palettes, sample(p, p.text("add")), { set("style", it) }, { set("palette", it) }, { set("follow", it) }, k.words.run { PanelWords(look, lookNote, colours, coloursNote, dark, light, follow, preview) }) }
         PartKind.lookSample -> Preview(sample(p, p.text("button")), k.words.preview)
@@ -428,6 +436,51 @@ internal fun Typed(f: JSONObject, desk: Desk, live: JSONObject? = null, left: JS
             Typing.number -> KeyboardOptions(keyboardType = KeyboardType.Decimal); Typing.address -> KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false)
             Typing.secret -> KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false); Typing.code -> KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii)
         }.let { if (left != null && lines <= 1) it.copy(imeAction = ImeAction.Done) else it }, if (left != null) KeyboardActions(onDone = { focus.clearFocus() }) else KeyboardActions.Default)
+}
+
+/** Which places are in, and in what order. A row is pressed to put it in or take it out; one that is in is dragged by its grip, and the others make way. */
+@Composable
+private fun ArrangeOf(o: JSONObject, desk: Desk) {
+    val k = LocalKitchen.current; val p = LocalPalette.current; val haptic = LocalHapticFeedback.current
+    val rows = o.optJSONArray("rows").objects(); val flip = o.act("flip"); val shift = o.act("shift")
+    val base = rows.map { it.text("id") }; val chosen = rows.count { it.optBoolean("on") }
+    // the order shown: the core's, until a row is dragged
+    var order by remember(base) { mutableStateOf(base) }
+    var held by remember { mutableStateOf<String?>(null) }; var top by remember { mutableFloatStateOf(0f) }
+    val high = 54.dp; val step = with(LocalDensity.current) { high.toPx() }
+    fun move(id: String, to: Int) { order = order.toMutableList().apply { remove(id); add(to, id) } }
+    fun send(id: String, to: Int) { shift?.let { desk.use(it, JSONObject().put("id", id).put("to", to)) } }
+    Box(Modifier.fillMaxWidth().height(high * rows.size)) {
+        for (row in rows) key(row.text("id")) {
+            val id = row.text("id"); val label = row.text("label"); val on = row.optBoolean("on"); val fixed = row.optBoolean("fixed"); val full = row.optBoolean("full")
+            val at = order.indexOf(id); val lifted = held == id
+            val rest by animateFloatAsState(at * step, spring(dampingRatio = 0.75f, stiffness = 500f), label = "row")
+            val shape = RoundedCornerShape(LocalLook.current.card)
+            Row(Modifier.fillMaxWidth().height(high).zIndex(if (lifted) 1f else 0f).graphicsLayer { translationY = if (lifted) top else rest }.clip(shape).then(if (lifted) Modifier.background(p.raised) else Modifier)
+                .toggleable(value = on, enabled = !fixed && !full, role = Role.Checkbox) { flip?.let { desk.use(it, id) } }
+                .semantics { if (on) customActions = listOfNotNull(
+                    if (at > 0) CustomAccessibilityAction(k.words.moveUp) { send(id, at - 1); true } else null,
+                    if (at < chosen - 1) CustomAccessibilityAction(k.words.moveDown) { send(id, at + 1); true } else null) }
+                .graphicsLayer { alpha = if (full) 0.45f else 1f }.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(22.dp)) { k.icon(row.text("icon"))?.let { Glyph(it, null, Modifier.size(22.dp), if (on) LocalContentColor.current else p.muted) } }
+                Text(label, Modifier.weight(1f).padding(horizontal = 14.dp), color = if (on) Color.Unspecified else p.muted, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (on) Glyph(turbonzl.kit.R.drawable.kit_check, null, Modifier.size(20.dp), if (fixed) p.muted else p.accent)
+                Box(Modifier.size(44.dp).then(if (!on) Modifier else Modifier.pointerInput(id, base) {
+                    detectDragGestures(
+                        onDragStart = { held = id; top = order.indexOf(id) * step },
+                        onDragEnd = { held = null; val to = order.indexOf(id); if (to != base.indexOf(id)) send(id, to) },
+                        onDragCancel = { held = null; order = base },
+                    ) { change, by ->
+                        change.consume(); top = (top + by.y).coerceIn(0f, (chosen - 1) * step)
+                        val to = (top / step).roundToInt()
+                        if (to != order.indexOf(id)) { move(id, to); haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+                    }
+                }.semantics { contentDescription = k.words.moveIt(label) }), contentAlignment = Alignment.Center) {
+                    if (on) Glyph(turbonzl.kit.R.drawable.kit_grip_vertical, null, Modifier.size(20.dp), p.muted)
+                }
+            }
+        }
+    }
 }
 
 /** A step of a method. With an `act` somebody is working by it, so it is large and can be ticked. */

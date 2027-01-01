@@ -3,7 +3,7 @@
 
 package turbonzl.kit.paint
 
-enum class PartKind { text, switch, choices, pick, swatches, slider, number, buttons, field, line, header, tile, picture, shelf, links, step, prose, remark, map, numbers, bars, heat, meter, code, busy, blank, appearance, lookSample, textSample, own }
+enum class PartKind { text, switch, choices, pick, swatches, slider, number, buttons, field, line, header, tile, picture, shelf, links, step, prose, remark, map, numbers, bars, heat, meter, code, busy, blank, arrange, appearance, lookSample, textSample, own }
 enum class Tone { plain, quiet, title, big, figure, strong, warn, bad }
 enum class MarkKind { none, good, warn, bad, accent }
 enum class SetKind { card, bare, lines, grid }
@@ -36,6 +36,9 @@ class Words(private val j: org.json.JSONObject) {
     val off: String = j.getString("off")
     fun stepFinished(of: String): String = j.getString("step_finished").replace("{}", of)
     fun change(of: String): String = j.getString("change").replace("{}", of)
+    fun moveIt(of: String): String = j.getString("move_it").replace("{}", of)
+    val moveUp: String = j.getString("move_up")
+    val moveDown: String = j.getString("move_down")
     fun upTo(of: String): String = j.getString("up_to").replace("{}", of)
     fun most(of: String): String = j.getString("most").replace("{}", of)
     val showMore: String = j.getString("show_more")

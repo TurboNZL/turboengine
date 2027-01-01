@@ -1,6 +1,6 @@
 //! Sections and the kinds of part in them. Each takes the room it is given from the top down and answers how high it came out.
 
-use crate::{Painter, icons};
+use crate::{Arranging, Painter, icons};
 use egui::{Align2, Color32, CornerRadius, Id, Rect, Sense, Stroke, StrokeKind, Ui, UiBuilder, Vec2, pos2, vec2, text::LayoutJob, text_selection::LabelSelectionState};
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -369,6 +369,7 @@ impl Painter {
                 kit::text(ui.painter(), pos2(x + 40.0, c.y), Align2::LEFT_CENTER, text, 14.0, 450.0, k.p.muted, w - 40.0);
                 28.0
             }
+            Part::Arrange { rows, flip, shift } => self.arrange(ui, id, rows, flip, shift, r),
             Part::Blank { icon, text } => {
                 if let Some(i) = icons::of(&self.kitchen, *icon) { ic::draw(ui.painter(), i, Rect::from_center_size(pos2(x + w / 2.0, y + 36.0), Vec2::splat(34.0)), see(k.p.muted, 0.7)); }
                 let mut j = wrapped(text, 14.0, 450.0, k.p.muted, w.min(360.0), 8);
@@ -412,6 +413,65 @@ impl Painter {
             Part::TextSample { text, size, font, edge, colour, back, strength } => self.caption(ui, id, text, *size, *font, *edge, colour, back, *strength, r),
             Part::Own { name } => (self.kitchen.own)(ui, r, *name),
         }
+    }
+
+    /// Which places are in, and in what order. A row is pressed to put it in or take it out; one that is in is dragged by its grip (or moved with Alt and an arrow
+    /// key), and the others make way.
+    fn arrange(&mut self, ui: &mut Ui, id: Id, rows: &[Arranged], flip: &Act, shift: &Act, r: Rect) -> f32 {
+        const HIGH: f32 = 54.0;
+        let k = self.k.clone();
+        let base: Vec<String> = rows.iter().map(|a| a.id.clone()).collect();
+        let chosen = rows.iter().filter(|a| a.on).count();
+        let mut s = self.desk.arranging.remove(&id).filter(|s| s.base == base).unwrap_or_else(|| Arranging { base: base.clone(), order: base.clone(), held: None });
+        let mut send = None;
+        for a in rows {
+            let row = id.with(&a.id);
+            let Some(at) = s.order.iter().position(|i| *i == a.id) else { continue };
+            let pointer = ui.input(|i| i.pointer.interact_pos());
+            let lifted = s.held.as_ref().filter(|h| h.0 == a.id).map(|h| h.1);
+            let y = match (lifted, pointer) {
+                (Some(grab), Some(p)) => (p.y - grab - r.top()).clamp(0.0, chosen.saturating_sub(1) as f32 * HIGH),
+                _ => ui.ctx().animate_value_with_time(row.with("at"), at as f32 * HIGH, if kit::calm() { 0.0 } else { 0.15 }),
+            };
+            if lifted.is_some() { ui.ctx().animate_value_with_time(row.with("at"), y, 0.0); }
+            let whole = Rect::from_min_size(pos2(r.left(), r.top() + y), vec2(r.width(), HIGH));
+            if lifted.is_some() { kit::fill(ui.painter(), whole, k.l.card.min(14.0), see(k.p.fg, 0.1)); }
+            let free = !a.fixed && !a.full;
+            let press = Rect::from_min_size(whole.min, vec2(whole.width() - 44.0, HIGH));
+            let q = ui.interact(press, row, if free { Sense::click() } else { Sense::focusable_noninteractive() });
+            q.widget_info(|| egui::WidgetInfo::selected(egui::Role::CheckBox, free, a.on, &a.label));
+            kit::ring(ui, &k, &q, press, k.l.card.min(14.0));
+            if free && q.clicked() { self.desk.use_(flip, json!(a.id)); }
+            let faint = |c: Color32| if a.full { see(c, 0.45) } else { c };
+            let ink = faint(if a.on { k.p.fg } else { k.p.muted });
+            let mid = whole.center().y;
+            if let Some(i) = icons::of(&self.kitchen, a.icon) { ic::draw(ui.painter(), i, Rect::from_center_size(pos2(whole.left() + 23.0, mid), Vec2::splat(22.0)), ink); }
+            kit::text(ui.painter(), pos2(whole.left() + 48.0, mid), Align2::LEFT_CENTER, &a.label, 15.0, 450.0, ink, whole.width() - 130.0);
+            if !a.on { continue; }
+            ic::draw(ui.painter(), ic::CHECK, Rect::from_center_size(pos2(whole.right() - 60.0, mid), Vec2::splat(20.0)), if a.fixed { k.p.muted } else { k.p.accent });
+            let grip = Rect::from_center_size(pos2(whole.right() - 22.0, mid), Vec2::splat(44.0));
+            let g = kit::named(ui, grip, row.with("grip"), &self.kitchen.words.move_it.replace("{}", &a.label), None, Sense::click_and_drag()).on_hover_cursor(egui::CursorIcon::Grab);
+            kit::ring(ui, &k, &g, grip, 12.0);
+            ic::draw(ui.painter(), ic::GRIP, Rect::from_center_size(grip.center(), Vec2::splat(20.0)), faint(k.p.muted));
+            if g.drag_started() && let Some(p) = pointer { s.held = Some((a.id.clone(), p.y - whole.top())); }
+            if let (Some(grab), Some(p)) = (lifted, pointer) {
+                let to = (((p.y - grab - r.top()) / HIGH).round().max(0.0) as usize).min(chosen - 1);
+                if to != at { let moved = s.order.remove(at); s.order.insert(to, moved); ui.ctx().request_repaint(); }
+            }
+            if g.drag_stopped() {
+                s.held = None;
+                if let Some(to) = s.order.iter().position(|i| *i == a.id) && Some(to) != base.iter().position(|i| *i == a.id) { send = Some((a.id.clone(), to)); }
+            }
+            if q.has_focus() || g.has_focus() {
+                let up = ui.input_mut(|i| i.consume_key(egui::Modifiers::ALT, egui::Key::ArrowUp));
+                let down = ui.input_mut(|i| i.consume_key(egui::Modifiers::ALT, egui::Key::ArrowDown));
+                let to = if up && at > 0 { Some(at - 1) } else if down && at + 1 < chosen { Some(at + 1) } else { None };
+                if let Some(to) = to { let moved = s.order.remove(at); s.order.insert(to, moved); send = Some((a.id.clone(), to)); }
+            }
+        }
+        if let Some((row, to)) = send { self.desk.use_(shift, json!({ "id": row, "to": to })); }
+        self.desk.arranging.insert(id, s);
+        rows.len() as f32 * HIGH
     }
 
     fn filled(&self, ui: &Ui, r: Rect, share: f32, faint: bool) {

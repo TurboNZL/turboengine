@@ -19,3 +19,4 @@ The session that keeps the core decides by this list and writes a line below; th
 |---|---|---|---|
 | 2026-12-29 | `egui-kit` joins the core: the egui half of the design, moved from TurboMusic | owner chose egui for desktop and browser | 2 (TurboMusic has it; the shared screens' painter is the named step) |
 | 2026-12-29 | `egui-paint` joins the core: the egui painter of the shared screens | step 4 of the approved screens plan | 1, 3 (not yet every part) |
+| 2027-01-01 | `Part::Arrange`: the dock editor, which places are in and in what order | feedback from a friend of the owner, for TurboViewer | 2 (TurboMusic has it; TurboViewer is the named step) |

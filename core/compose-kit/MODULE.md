@@ -106,4 +106,5 @@ setContent { Frame(window, said, host) }          // window: the core's Window a
 
 ## Licences
 `liquid/` is adapted from Backdrop's catalog app (Apache 2.0, `liquid/LICENSE`); the gooey menu's values and geometry are from liquid-glass (MIT, `liquid/LICENSE-liquid-glass`); Geist and Albert Sans are under the OFL, Lucide's icons under ISC (texts in `assets/`, so they ship in the APK).
+- `PartKind.arrange` (the dock editor) keeps the dragged order only until the core describes other rows; the core owns the real order.
 - The glass dock's lens takes its squash and stretch from a speed (`DampedDragAnimation`). Every path that moves it has to bring that speed back to nothing without first asking what it reads: a speed asked for on the last frame may not have begun, and then the lens stays wide and flat at rest.

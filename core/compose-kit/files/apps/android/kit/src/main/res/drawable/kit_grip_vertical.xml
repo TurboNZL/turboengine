@@ -1,0 +1,4 @@
+<!-- lucide "grip-vertical" (ISC), in the kit -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M10 12a1 1 0 1 1-2 0a1 1 0 1 1 2 0zM10 5a1 1 0 1 1-2 0a1 1 0 1 1 2 0zM10 19a1 1 0 1 1-2 0a1 1 0 1 1 2 0zM16 12a1 1 0 1 1-2 0a1 1 0 1 1 2 0zM16 5a1 1 0 1 1-2 0a1 1 0 1 1 2 0zM16 19a1 1 0 1 1-2 0a1 1 0 1 1 2 0z" android:fillColor="#FF000000" android:strokeColor="#FF000000" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" />
+</vector>

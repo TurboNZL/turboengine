@@ -34,6 +34,9 @@ pub(crate) struct Picks { pub label: String, pub options: Vec<Choice>, pub on: S
 #[derive(Clone, Debug, PartialEq)]
 pub struct Sent { pub act: String, pub of: Value, pub value: Value, pub fields: BTreeMap<String, String> }
 
+/// The order rows are shown in until the core says another: `base` is the core's, and `held` the row being dragged, with where the pointer took it.
+pub(crate) struct Arranging { pub base: Vec<String>, pub order: Vec<String>, pub held: Option<(String, f32)> }
+
 /// What one page remembers while it shows: the text of its fields, and an action waiting for its yes.
 #[derive(Default)]
 pub(crate) struct Desk {
@@ -42,6 +45,8 @@ pub(crate) struct Desk {
     pub waiting: Option<(Act, Value)>,
     /// a slider that is being moved, and where it is
     pub sliding: HashMap<egui::Id, f32>,
+    /// rows being put in order: by id
+    pub arranging: HashMap<egui::Id, Arranging>,
     /// the choice that is open as a sheet
     pub picking: Option<egui::Id>,
     /// an amount that is being typed

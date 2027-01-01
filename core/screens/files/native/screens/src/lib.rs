@@ -273,6 +273,10 @@ names! {
     Edge { None, Shadow, Outline }
 }
 
+/// A row of `Part::Arrange`. `fixed`: it stays as it is. `full`: it is out, and there is no room to put it in.
+#[derive(Clone, Debug, Serialize)]
+pub struct Arranged { pub id: String, pub label: String, pub icon: Icon, #[serde(skip_serializing_if = "is_false")] pub on: bool, #[serde(skip_serializing_if = "is_false")] pub fixed: bool, #[serde(skip_serializing_if = "is_false")] pub full: bool }
+
 #[derive(Clone, Debug, Serialize, VariantNames)]
 #[serde(tag = "part", rename_all = "camelCase")]
 #[strum(serialize_all = "camelCase")]
@@ -321,6 +325,9 @@ pub enum Part {
     Busy { text: String },
     /// There is nothing here, and why.
     Blank { icon: Icon, text: String },
+    /// Which of the app's places are in, and in what order: each row is pressed to put it in or take it out, and those that are in are dragged by a grip. `flip` is
+    /// sent with the row's id; `shift` with `{ "id", "to" }`, its new place among those that are in, from 0. The rows come with those first, in their order.
+    Arrange { rows: Vec<Arranged>, flip: Act, shift: Act },
     /// The kit's own panel of styles and colours; it sends `act` with `of` = style, palette or follow.
     Appearance { act: String, search: String, add: String, title: String, lines: Vec<(String, String)>, menu: Vec<String> },
     /// The look being worn, in small: a search field with a key, a title, a few lines with a word beside them, and a menu.

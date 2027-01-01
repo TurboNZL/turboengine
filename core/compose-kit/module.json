@@ -49,6 +49,7 @@
     "apps/android/kit/src/main/res/drawable/kit_arrow_left.xml",
     "apps/android/kit/src/main/res/drawable/kit_arrow_up.xml",
     "apps/android/kit/src/main/res/drawable/kit_check.xml",
+    "apps/android/kit/src/main/res/drawable/kit_grip_vertical.xml",
     "apps/android/kit/src/main/res/drawable/kit_chevron_down.xml",
     "apps/android/kit/src/main/res/drawable/kit_copy.xml",
     "apps/android/kit/src/main/res/drawable/kit_ellipsis_vertical.xml",
