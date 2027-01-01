@@ -15,6 +15,7 @@
     "native/screens/src/layout.rs",
     "native/screens/src/lib.rs",
     "native/screens/src/names.rs",
+    "native/screens/src/settings.rs",
     "native/screens/src/short.rs",
     "native/screens/src/words.rs",
     "native/screens/tests/module.rs",

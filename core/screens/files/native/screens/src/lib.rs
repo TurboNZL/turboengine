@@ -7,10 +7,12 @@ use strum::VariantNames;
 pub mod examples;
 mod layout;
 mod names;
+mod settings;
 mod short;
 mod words;
 pub use layout::*;
 pub use names::*;
+pub use settings::*;
 pub use short::*;
 pub use words::*;
 

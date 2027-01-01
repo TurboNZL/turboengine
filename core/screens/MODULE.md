@@ -41,6 +41,7 @@ The module tests itself on every push that touches it (`.github/workflows/screen
 - The first run of check 3 found 18 things in the two apps' painters that no core knew of, most of them only heard by somebody with a screen reader.
 
 ## Changes
+- 2027-01-01: `Settings { look, own, connection, storage, this_app }.sections()` is the settings page in the one order every app has it. One of several is a `Pick` there, a yes or no a `Switch`. Apps move to it one at a time.
 - 2026-12-30: a picture has a shape (`Picture::shape`: usual, square, wide, tall), and a grid of the narrow ones fits more across; a row can be the one playing or paused (`Line::playing`) and carry a rating (`Line::rating`). Both painters draw them. A full `Picture {..}` written out by hand needs `shape`; `..Picture::default()` does not.
 - 2026-12-30: `Part::Header` tops a page about one thing. `Line::menu_act` and `Tile::menu_act` ask for a menu instead of carrying it: keep the menu on that row in the descriptions that follow, until another is asked for.
 - 2026-12-30: `Tile::rating`, as a row's, under the tile's words.
