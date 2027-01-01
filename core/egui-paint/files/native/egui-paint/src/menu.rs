@@ -11,7 +11,7 @@ const WIDE: f32 = 236.0;
 const WIDEST: f32 = 340.0;
 const ROW: f32 = 44.0;
 
-pub(crate) struct Open { pub id: Id, goo: Goo, pub items: Vec<MenuItem>, /** the groups that were gone into */ path: Vec<usize>, /** what lay on the button */ face: Option<&'static str>, /** how wide it is */ wide: f32, /** of a pick: what each line gives */ pub values: Option<Vec<String>>, /** how far down a long one is */ scroll: f32 }
+pub(crate) struct Open { pub id: Id, goo: Goo, pub items: Vec<MenuItem>, /** the groups that were gone into */ path: Vec<usize>, /** what lay on the button */ face: Option<&'static str>, /** how wide it is */ wide: f32, /** of a pick: what each line gives */ pub values: Option<Vec<String>>, /** how far down a long one is */ scroll: f32, /** the button's glass was coloured, so the menu's is too */ pub tinted: bool }
 
 fn lines<'a>(items: &'a [MenuItem], path: &[usize]) -> (&'a [MenuItem], Option<&'a str>) {
     let (mut all, mut title) = (items, None);
@@ -46,7 +46,7 @@ impl Painter {
         let wide = self.needed(ui, items).ceil().clamp(WIDE, WIDEST).min(all.width() - 20.0);
         let mut goo = Goo::new(from, goo::place(from, vec2(wide, tall), all, self.k.l.glass), self.k.l.menu, false);
         goo.plain = !self.k.l.glass;
-        self.menu = Some(Open { id, goo, items: items.to_vec(), path: Vec::new(), face, wide, values: None, scroll: 0.0 });
+        self.menu = Some(Open { id, goo, items: items.to_vec(), path: Vec::new(), face, wide, values: None, scroll: 0.0, tinted: false });
         ui.ctx().request_repaint();
     }
 
@@ -66,7 +66,7 @@ impl Painter {
         let all = ctx.content_rect();
         if !m.goo.step(kit::dt(ctx)) { ctx.request_repaint(); return; }
         if m.goo.moving() { ctx.request_repaint(); }
-        if k.l.glass { glass.goo = Some(GooShape { body: m.goo.tail, menu: m.goo.menu, neck: m.goo.neck, fill: see(k.p.surface, if k.p.dark { 0.40 } else { 0.60 }), bend: m.goo.bend(), loose: m.goo.loose() }); }
+        if k.l.glass { glass.goo = Some(GooShape { body: m.goo.tail, menu: m.goo.menu, neck: m.goo.neck, fill: if m.tinted { see(kit::blend(k.p.surface, k.p.accent, 0.34), if k.p.dark { 0.55 } else { 0.68 }) } else { see(k.p.surface, if k.p.dark { 0.40 } else { 0.60 }) }, bend: m.goo.bend(), loose: m.goo.loose() }); }
         let (mut out, mut into) = (false, None);
         let (items, back) = lines(&m.items, &m.path);
         let most = (high(&m.items, &m.path) - m.goo.panel.height()).max(0.0);

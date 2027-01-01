@@ -75,18 +75,18 @@ private fun items(menu: JSONArray?, desk: Desk, k: Kitchen): List<MenuItem> = me
 @Composable
 fun KeyOf(o: JSONObject, desk: Desk, size: Dp = 40.dp, bare: Boolean = false) {
     val k = LocalKitchen.current; val menus = LocalMenus.current; val spot = remember { Spot() }; val name = o.text("label"); val lit = o.optBoolean("on"); val draw = (if (lit) k.icon(o.text("icon") + "Filled") else null) ?: k.icon(o.text("icon")) ?: return; val id = "key:$name"; val on = o.optBoolean("enabled")
-    val menu = o.optJSONArray("menu"); val now by rememberUpdatedState(menu); val word = o.text("word"); val ink = if (o.optBoolean("bad") && !lit) LocalPalette.current.bad else null // red on the accent cannot be read
+    val menu = o.optJSONArray("menu"); val tint = if (lit) LocalPalette.current.accent else null; val now by rememberUpdatedState(menu); val word = o.text("word"); val ink = if (o.optBoolean("bad") && !lit) LocalPalette.current.bad else null // red on the accent cannot be read
     if (word.isNotEmpty() && bare) {
         val source = remember { MutableInteractionSource() }; val c = if (lit) LocalPalette.current.accent else ink ?: LocalPalette.current.muted
         Row(Modifier.spot(spot).graphicsLayer { alpha = if (on) 1f else 0.45f }.squeeze(source, 0.93f).clip(CircleShape).clickable(source, LocalIndication.current, on, role = Role.Button) { if (menu != null) menus.open = MenuSpec(spot.rect, items(menu, desk, k), name) { items(now, desk, k) } else o.act()?.let { desk.use(it) } }.semantics { contentDescription = "$name $word" }.heightIn(min = size).padding(horizontal = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { Glyph(draw, null, Modifier.size(17.dp), c); Text(word, Modifier.clearAndSetSemantics { }, color = c, style = MaterialTheme.typography.labelMedium, maxLines = 1) }
         return
     }
     if (word.isNotEmpty()) {
-        Box(Modifier.spot(spot).graphicsLayer { alpha = if (on) 1f else 0.45f }.semantics { contentDescription = "$name $word"; if (!on) disabled() }) { Chip(word, lit, leading = { if (ink != null) Glyph(draw, null, Modifier.size(17.dp), ink) else Glyph(draw, null, Modifier.size(17.dp)) }) { if (on) { if (menu != null) menus.open = MenuSpec(spot.rect, items(menu, desk, k), name) { items(now, desk, k) } else o.act()?.let { desk.use(it) } } } }
+        Box(Modifier.spot(spot).graphicsLayer { alpha = if (on) 1f else 0.45f }.semantics { contentDescription = "$name $word"; if (!on) disabled() }) { Chip(word, lit, leading = { if (ink != null) Glyph(draw, null, Modifier.size(17.dp), ink) else Glyph(draw, null, Modifier.size(17.dp)) }) { if (on) { if (menu != null) menus.open = MenuSpec(spot.rect, items(menu, desk, k), name, tint = tint, live = { items(now, desk, k) }) else o.act()?.let { desk.use(it) } } } }
         return
     }
     IconKey(draw, name, Modifier.spot(spot).then(if (menu != null) Modifier.lent(id) else Modifier), size, lit, bare, ink = ink, enabled = on) {
-        if (menu != null) menus.open = MenuSpec(spot.rect, items(menu, desk, k), key = id, glassy = !bare, face = { Glyph(draw, null, Modifier.size(size * 0.46f)) }) { items(now, desk, k) } else o.act()?.let { desk.use(it) }
+        if (menu != null) menus.open = MenuSpec(spot.rect, items(menu, desk, k), key = id, glassy = !bare, face = { Glyph(draw, null, Modifier.size(size * 0.46f)) }, tint = tint.takeIf { !bare }, live = { items(now, desk, k) }) else o.act()?.let { desk.use(it) }
     }
 }
 @Composable

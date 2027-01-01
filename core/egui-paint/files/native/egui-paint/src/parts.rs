@@ -477,7 +477,10 @@ impl Painter {
             kit::key(ui, &k, r.center(), size, icon, &key.label, key.on, bare)
         };
         let pressed = q.clicked();
-        if !key.menu.is_empty() { self.menu_of(ui, id, &key.menu, r, key.word.is_empty().then_some(icon), pressed); }
+        if !key.menu.is_empty() {
+            self.menu_of(ui, id, &key.menu, r, key.word.is_empty().then_some(icon), pressed);
+            if let Some(m) = self.menu.as_mut().filter(|m| m.id == id) { m.tinted = key.on && !bare; }
+        }
         else if pressed && let Some(a) = &key.act { self.desk.use_(a, Value::Null); }
         r.left()
     }

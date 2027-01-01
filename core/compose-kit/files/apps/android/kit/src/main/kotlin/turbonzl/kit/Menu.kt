@@ -82,8 +82,8 @@ class MenuItem(val label: String, val bad: Boolean = false, val on: Boolean = fa
 /** A number with less and more; one that is null is at its end. */
 class MenuCount(val text: String, val lessName: String, val moreName: String, val less: (() -> Unit)?, val more: (() -> Unit)?)
 
-/** `from`: what was pressed, in the window (a point for a held finger). `face`: what lies on the button, drawn again on the glass while it fades into the menu; `glassy`: the button is glass of its own. `live`: the lines as they are now, for a menu that stays open while something in it changes. */
-class MenuSpec(val from: Rect, val items: List<MenuItem>, val title: String = "", val key: String = "", val glassy: Boolean = false, val face: (@Composable () -> Unit)? = null, val live: (() -> List<MenuItem>)? = null)
+/** `from`: what was pressed, in the window (a point for a held finger). `face`: what lies on the button, drawn again on the glass while it fades into the menu; `glassy`: the button is glass of its own. `live`: the lines as they are now, for a menu that stays open while something in it changes. `tint`: the colour of the button's glass, where it has one: the menu keeps it. */
+class MenuSpec(val from: Rect, val items: List<MenuItem>, val title: String = "", val key: String = "", val glassy: Boolean = false, val face: (@Composable () -> Unit)? = null, val live: (() -> List<MenuItem>)? = null, val tint: Color? = null)
 
 /** `worn`: the key of the menu whose glass now lies over its button; the button hides its own meanwhile. */
 class Menus { var open by mutableStateOf<MenuSpec?>(null); var worn by mutableStateOf("") }
@@ -166,7 +166,10 @@ private fun GlassMenu(menus: Menus, now: MenuSpec, open: Boolean, panel: Rect?, 
         // the fill, blur, bend and edge of the dialog in Backdrop's catalog; that the text stays readable is the lens's work, which calms what is too bright behind it
         val lens = Build.VERSION.SDK_INT >= 33
         // on a dark page it is a shade lighter than what is behind
-        val fill = (if (p.dark) lerp(p.surface, Color.White, 0.08f) else p.surface).copy(alpha = if (lens) thin(p) else if (isRenderEffectSupported()) 0.62f else 0.96f)
+        val clear = if (lens) thin(p) else if (isRenderEffectSupported()) 0.62f else 0.96f
+        val plain = if (p.dark) lerp(p.surface, Color.White, 0.08f) else p.surface
+        // a coloured button's menu is the same coloured glass, thicker than clear glass so that the words keep their contrast
+        val fill = now.tint?.let { lerp(p.surface, it, 0.34f).copy(alpha = maxOf(clear, if (p.dark) 0.55f else 0.68f)) } ?: plain.copy(alpha = clear)
         // the edge catches the light from above
         val rim = Brush.verticalGradient(if (p.dark) listOf(Color.White.copy(alpha = if (lens) 0.45f else 0.50f), Color.White.copy(alpha = if (lens) 0.12f else 0.30f), Color.White.copy(alpha = if (lens) 0.20f else 0.34f)) else listOf(Color.White, Color.Black.copy(alpha = 0.08f), Color.Black.copy(alpha = 0.12f)), 0f, room.height)
         val shade = remember { Paint() }
