@@ -307,7 +307,7 @@ pub fn glow_ends(ui: &Ui, k: &Kit, q: &Response, r: Rect, ends: (f32, f32)) {
 /// Gives a little under the press and springs back.
 pub fn squeeze(ui: &Ui, q: &Response, to: f32) -> f32 { spring(ui.ctx(), q.id.with("squeeze"), if q.is_pointer_button_down_on() { to } else { 1.0 }, (0.55, 600.0)).x }
 
-/// Glass under a press leans after the finger and keeps its size (LiquidButton's, from Backdrop's catalog, without its growth): how far it is pressed, and where it is now.
+/// Glass under a press grows a little, leans after the finger and stretches that way (LiquidButton's, from Backdrop's catalog): how far it is pressed, and where it is now.
 fn lean(ui: &Ui, q: &Response, r: Rect) -> (f32, Rect) {
     let ctx = ui.ctx();
     let down = q.is_pointer_button_down_on();
@@ -318,8 +318,12 @@ fn lean(ui: &Ui, q: &Response, r: Rect) -> (f32, Rect) {
     let far = at.zip(from).map_or(Vec2::ZERO, |(a, b)| a - b);
     let g = spring(ctx, q.id.with("pressed"), if down { 1.0 } else { 0.0 }, LIKE).x;
     let off = vec2(spring(ctx, q.id.with("lean x"), far.x, LIKE).x, spring(ctx, q.id.with("lean y"), far.y, LIKE).x);
-    let most = r.size().min_elem();
-    (g, Rect::from_center_size(r.center() + vec2((0.05 * off.x / most).tanh(), (0.05 * off.y / most).tanh()) * most, r.size()))
+    let (w, h, most) = (r.width(), r.height(), r.size().min_elem());
+    let more = 4.0 / h;
+    let turn = off.y.atan2(off.x);
+    let long = r.size().max_elem();
+    let by = vec2(1.0 + more * g + more * (turn.cos() * off.x / long).abs() * (w / h).min(1.0), 1.0 + more * g + more * (turn.sin() * off.y / long).abs() * (h / w).min(1.0));
+    (g, Rect::from_center_size(r.center() + vec2((0.05 * off.x / most).tanh(), (0.05 * off.y / most).tanh()) * most, r.size() * by))
 }
 /// The kit's `glassy`: a control inside a page or a bar. Clear glass that bends the light behind the page; a main one is coloured. Answers where it is under a press.
 fn glassy(ui: &Ui, k: &Kit, q: &Response, r: Rect, round: f32, strong: bool) -> Rect {
@@ -365,7 +369,7 @@ fn words_on(k: &Kit, strong: bool) -> Color32 { if strong { k.l.strong_ink } els
 pub fn key(ui: &Ui, k: &Kit, middle: Pos2, size: f32, icon: &str, label: &str, on: bool, bare: bool) -> Response {
     let r = Rect::from_center_size(middle, Vec2::splat(size));
     let q = press(ui, r, ui.scope_id().with(("key", label)), label);
-    let r = if bare { let r = Rect::from_center_size(middle, Vec2::splat(size * if k.l.glass { 1.0 } else { squeeze(ui, &q, 0.88) })); glow(ui, k, &q, r, r.width() / 2.0); r } else { glassy(ui, k, &q, r, size, on) };
+    let r = if bare { let r = Rect::from_center_size(middle, Vec2::splat(size * squeeze(ui, &q, 0.88))); glow(ui, k, &q, r, r.width() / 2.0); r } else { glassy(ui, k, &q, r, size, on) };
     let ink = if on && !bare { k.l.strong_ink } else if on { k.p.accent } else if bare && !q.hovered() { blend(k.p.muted, k.p.fg, 0.35) } else { k.p.fg };
     icons::draw(ui.painter(), icon, Rect::from_center_size(r.center(), Vec2::splat(r.height() * 0.46)), ink);
     ring(ui, k, &q, r, corner(k, size));

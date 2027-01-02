@@ -109,7 +109,7 @@ internal val LocalVeil = staticCompositionLocalOf { 0f }
 
 /**
  * A glass control inside a page, after LiquidButton in Backdrop's catalog (Apache 2.0, liquid/LICENSE): clear glass that shows what lies behind the page, vivid
- * and bent at its edge (Ground.kt). With a `source` it is a button: under the finger it lights up and leans after the finger, and keeps its size.
+ * and bent at its edge (Ground.kt). With a `source` it is a button: under the finger it grows a little, lights up, leans after the finger and stretches.
  * Before Android 13, and in a shape the lens has no sum for, a sheen is painted instead.
  * `tint`: only what matters most is coloured; `wash`: see-through colour, for what is chosen; `strength`: how much of the theme's surface is in the glass, for a
  * track or a label, which are not buttons.
@@ -172,7 +172,7 @@ fun IconKey(@DrawableRes icon: Int, name: String, modifier: Modifier = Modifier,
         l.glass && !bare -> Modifier.glassy(shape ?: RoundedCornerShape(100.dp), if (enabled) source else null, if (on) p.accent else null)
         else -> Modifier.clip(shape ?: RoundedCornerShape(minOf(l.control, size / 2))).background(if (on && l.tab == Tab.PILL) p.accent.copy(alpha = 0.24f) else Color.Transparent)
     }
-    Box(modifier.then(if (l.glass && !bare) Modifier else Modifier.squeeze(source, 0.94f)).size(size).graphicsLayer { alpha = if (enabled) 1f else 0.3f }.then(face).clickable(source, if (l.tab == Tab.PILL) null else androidx.compose.foundation.LocalIndication.current, enabled, role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
+    Box(modifier.then(if (l.glass && !bare) Modifier else Modifier.squeeze(source, if (l.glass) 0.88f else 0.94f)).size(size).graphicsLayer { alpha = if (enabled) 1f else 0.3f }.then(face).clickable(source, if (l.tab == Tab.PILL) null else androidx.compose.foundation.LocalIndication.current, enabled, role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
         val colour = ink ?: when { on && l.tab == Tab.PILL && !(bare && l.glass) -> p.accentInk; on -> p.accent; l.expressive && !bare -> p.ex.onSc; bare -> p.muted; else -> p.fg }
         Glyph(if (on && filled != null) filled else icon, name, Modifier.size(size * 0.46f), colour)
     }

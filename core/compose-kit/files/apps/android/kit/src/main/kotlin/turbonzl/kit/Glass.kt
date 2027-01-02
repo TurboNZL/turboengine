@@ -105,10 +105,9 @@ fun Modifier.bar(behind: LayerBackdrop, shape: RoundedCornerShape? = null, pane:
     return clip(s).background(l.barFill(p)).then(if (l.id == "wired") Modifier.border(1.dp, p.line, s) else Modifier)
 }
 
-/** Gives a little under the finger and springs back. In Liquid Glass nothing changes size under a press. */
+/** Gives a little under the finger and springs back. */
 @Composable
 fun Modifier.squeeze(source: MutableInteractionSource, to: Float = 0.96f): Modifier {
-    if (LocalLook.current.glass) return this
     val pressed by source.collectIsPressedAsState()
     val s by animateFloatAsState(if (pressed) to else 1f, spring(dampingRatio = 0.55f, stiffness = 600f), label = "squeeze")
     return graphicsLayer { scaleX = s; scaleY = s }
