@@ -397,3 +397,27 @@ fn page(parts: Vec<Part>) -> Window {
     assert_eq!(at(&mut d, tick + vec2(5.0, 53.0)), ["write"]);
     assert_eq!(at(&mut d, tick + vec2(200.0, 90.0)), ["write"]);
 }
+
+#[test]
+fn a_row_swipes_to_either_side_and_an_up_and_down_drag_does_nothing() {
+    let way = |word: &str, act: &str| Some(Swipe { icon: Icon::Check, word: word.into(), act: Act { act: act.into(), ..Act::default() }, bad: false, leaves: false });
+    let row = Line { id: "a".into(), title: "Milk".into(), act: Some(Act { act: "open".into(), ..Act::default() }), swipe_right: way("Done", "done"), swipe_left: way("Bin", "bin"), ..Line::default() };
+    let mut d = Desk::new(page(vec![row.into()]), vec2(400.0, 700.0));
+    let drag = |d: &mut Desk, by: egui::Vec2| {
+        let from = d.nodes.iter().rfind(|n| n.0 == "Milk").unwrap().1.center();
+        let button = |pos, pressed| Event::PointerButton { pos, button: PointerButton::Primary, pressed, modifiers: Default::default() };
+        d.frame(vec![Event::PointerMoved(from)]);
+        d.frame(vec![button(from, true)]);
+        for i in 1..=10 { d.frame(vec![Event::PointerMoved(from + by * (i as f32 / 10.0))]); }
+        d.run(20);
+        d.frame(vec![button(from + by, false)]);
+        d.run(90);
+        d.took().into_iter().map(|t| t.0).collect::<Vec<_>>()
+    };
+    assert_eq!(drag(&mut d, vec2(160.0, 0.0)), ["done"]);
+    assert_eq!(drag(&mut d, vec2(-160.0, 0.0)), ["bin"]);
+    assert_eq!(drag(&mut d, vec2(40.0, 0.0)), Vec::<String>::new(), "not far enough");
+    assert_eq!(drag(&mut d, vec2(20.0, 160.0)), Vec::<String>::new(), "up and down is the page's");
+    d.press("Milk");
+    assert_eq!(d.took().into_iter().map(|t| t.0).collect::<Vec<_>>(), ["open"]);
+}

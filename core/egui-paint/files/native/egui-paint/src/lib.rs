@@ -73,6 +73,8 @@ pub struct Painter {
     pub(crate) sheet: String,
     /// how high a card or a dialog was in the last picture: its ground is drawn before what lies on it
     pub(crate) heights: HashMap<egui::Id, f32>,
+    /// the row that is being swiped, or is on its way back
+    pub(crate) swiping: Option<parts::Swiping>,
     /// the box in the bar: which `turn` of the core's it shows
     pub(crate) find: Option<(u32, String)>,
     pub(crate) message: Option<(Say, f64)>,
@@ -95,7 +97,7 @@ impl Painter {
     }
     /// For an app that has set up egui's fonts and style itself, with the same kit. When its palette changes, set `k` anew.
     pub fn inside(k: Kit, kitchen: Kitchen) -> Painter {
-        Painter { k, kitchen, dock: Dock::default(), desk: Desk::default(), menu: None, key: String::new(), sheet: String::new(), heights: HashMap::new(), find: None, message: None, look: String::new(), picks: None, tabs_on_top: false, stood: (0, false), came: None }
+        Painter { k, kitchen, dock: Dock::default(), desk: Desk::default(), menu: None, key: String::new(), sheet: String::new(), heights: HashMap::new(), swiping: None, find: None, message: None, look: String::new(), picks: None, tabs_on_top: false, stood: (0, false), came: None }
     }
     /// A short message, said once; it goes by itself.
     pub fn say(&mut self, s: Say) { self.message = Some((s, -1.0)); }

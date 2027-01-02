@@ -581,6 +581,10 @@ impl Painter {
     pub(crate) fn line(&mut self, ui: &mut Ui, id: Id, l: &Line, r: Rect, edge: Option<(bool, bool)>) -> f32 {
         let k = self.k.clone();
         let fade = if l.dim { 0.5 } else { 1.0 };
+        // pulled aside: everything of the row is drawn that far over, and the finger is still heard where the row stands
+        let off = self.swiping.as_ref().filter(|s| s.id == id).map_or(0.0, |s| s.x);
+        let stands = r;
+        let r = r.translate(vec2(off, 0.0));
         let mut left = r.left() + match (edge, &l.picture) { (None, _) => 2.0, (Some(_), Some(_)) => 8.0, _ => 14.0 };
         let mut own = ui.new_child(UiBuilder::new().id_salt(id).max_rect(Rect::from_min_max(r.min, pos2(r.right(), r.top() + 400.0))));
         let ui = &mut own;
@@ -619,11 +623,15 @@ impl Painter {
         let top_row = (words + pad * 2.0).max(picture.as_ref().map_or(0.0, |p| p.2.y + 10.0)).max(if edge.is_some() { 52.0 } else { 46.0 });
         let high = top_row + if below { 46.0 } else { 0.0 };
         let row = Rect::from_min_size(r.min, vec2(r.width(), high));
+        let place = Rect::from_min_size(stands.min, vec2(stands.width(), high));
 
         // the row hears first, so that what lies on it is in front of it
         let holds = !l.menu.is_empty() || l.menu_act.is_some();
-        let pressable = l.act.is_some() || holds;
-        let q = pressable.then(|| kit::named(ui, row, id.with("row"), &l.title, l.ticked, Sense::click()));
+        let swipes = l.swipe_right.is_some() || l.swipe_left.is_some();
+        let pressable = l.act.is_some() || holds || swipes;
+        let q = pressable.then(|| kit::named(ui, place, id.with("row"), &l.title, l.ticked, Sense::click()));
+        if swipes && let Some(q) = &q { self.swipe(ui, id, l, place, q.is_pointer_button_down_on()); }
+        if off != 0.0 { self.under(ui, l, place, off); ui.set_clip_rect(ui.clip_rect().intersect(place.expand2(vec2(0.0, 4.0)))); }
         // the light and the focus ring have the row's own corners
         let ends = edge.map_or((12.0, 12.0), |(first, last)| (if first { k.l.card } else { 5.0 }, if last { k.l.card } else { 5.0 }));
         if edge.is_some() {
@@ -698,6 +706,70 @@ impl Painter {
             if q.gained_focus() { ui.scroll_to_rect(row.expand(90.0), None); }
         }
         high
+    }
+}
+
+/// A row pulled aside. `from`: where the finger came down, while it is down. `level`: it went sideways rather than up or down, once that is known.
+pub(crate) struct Swiping { pub id: Id, pub x: f32, from: Option<egui::Pos2>, level: Option<bool>, gone: Option<(f32, f64)> }
+/// How far a row is pulled before letting go does it.
+const FAR: f32 = 84.0;
+
+impl Painter {
+    /// Follows the finger by itself, not through a drag of the row's own: that would take an up and down one from the page.
+    fn swipe(&mut self, ui: &Ui, id: Id, l: &Line, place: Rect, down_on: bool) {
+        let (pos, down, pressed, fast, now, dt) = ui.input(|i| (i.pointer.interact_pos(), i.pointer.primary_down(), i.pointer.primary_pressed(), i.pointer.velocity().x, i.time, i.stable_dt.min(0.05)));
+        if down_on && pressed && self.swiping.as_ref().is_none_or(|s| s.from.is_none()) { self.swiping = Some(Swiping { id, x: 0.0, from: pos, level: None, gone: None }); }
+        let Some(mut s) = self.swiping.take() else { return };
+        if s.id != id { self.swiping = Some(s); return }
+        match (s.from, down) {
+            (Some(from), true) => {
+                if let Some(at) = pos {
+                    let d = at - from;
+                    if s.level.is_none() && d.length() > 8.0 { s.level = Some(d.x.abs() > d.y.abs() * 1.2); }
+                    if s.level == Some(true) {
+                        // a side with nothing on it gives a little and no more
+                        let there = if d.x > 0.0 { &l.swipe_right } else { &l.swipe_left };
+                        s.x = if there.is_some() { d.x } else { d.x * 0.25 };
+                        ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
+                    }
+                }
+            }
+            (Some(_), false) => {
+                s.from = None;
+                let there = if s.x > 0.0 { &l.swipe_right } else { &l.swipe_left };
+                let flung = fast.abs() > 900.0 && fast * s.x > 0.0 && s.x.abs() > FAR * 0.4;
+                if let Some(w) = there.as_ref().filter(|_| s.x.abs() > FAR || flung) {
+                    self.desk.use_(&w.act, Value::Null);
+                    if w.leaves { s.gone = Some((s.x.signum(), now + 0.5)); }
+                }
+            }
+            (None, _) => match s.gone {
+                // off the side until the core has taken it away; one that is still here then comes back
+                Some((side, until)) if now < until => s.x += (side * place.width() - s.x) * (dt * 18.0).min(1.0),
+                _ => { s.gone = None; s.x -= s.x * (dt * 14.0).min(1.0); }
+            },
+        }
+        if s.from.is_none() && s.gone.is_none() && s.x.abs() < 0.5 { return }
+        ui.ctx().request_repaint();
+        self.swiping = Some(s);
+    }
+
+    /// What lies under the row, in the strip it has left uncovered.
+    fn under(&self, ui: &Ui, l: &Line, place: Rect, off: f32) {
+        let k = &self.k;
+        let Some(w) = (if off > 0.0 { &l.swipe_right } else { &l.swipe_left }) else { return };
+        let strip = if off > 0.0 { Rect::from_min_max(place.min, pos2(place.left() + off.min(place.width()), place.bottom())) } else { Rect::from_min_max(pos2(place.right() + off.max(-place.width()), place.top()), place.max) };
+        let armed = off.abs() > FAR;
+        let ink = if w.bad { k.p.bad } else { k.p.accent };
+        let p = ui.painter().with_clip_rect(ui.clip_rect().intersect(strip));
+        kit::fill(&p, place, k.l.card.min(12.0), see(ink, if armed { 0.24 } else { 0.10 }));
+        let at = pos2(if off > 0.0 { place.left() + FAR / 2.0 } else { place.right() - FAR / 2.0 }, place.center().y);
+        let grow = (off.abs() / FAR).min(1.0) * if armed { 1.0 } else { 0.86 };
+        let disc = at - vec2(0.0, 8.0);
+        if armed { p.circle_filled(disc, 16.0, ink); }
+        let on = if !armed { ink } else if w.bad { Color32::WHITE } else { k.p.accent_ink };
+        if let Some(i) = icons::of(&self.kitchen, w.icon) { ic::draw(&p, i, Rect::from_center_size(disc, Vec2::splat(19.0 * grow)), on); }
+        kit::text(&p, at + vec2(0.0, 16.0), Align2::CENTER_CENTER, &w.word, 11.0, 650.0, ink, FAR);
     }
 }
 

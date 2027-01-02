@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
+@file:OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class, ExperimentalMaterial3ExpressiveApi::class)
 
 package turbonzl.kit.paint
 
@@ -62,6 +62,22 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.sp
 import org.json.JSONArray
 import org.json.JSONObject
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.onSizeChanged
+import kotlin.math.abs
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import turbonzl.kit.*
 
 /** Which corners of a row are round: the first and the last of a card. */
@@ -205,9 +221,14 @@ fun LineRow(l: JSONObject, desk: Desk, edge: Edge?) {
     val state = ticked?.let { if (it) k.words.ticked else k.words.notTicked }
     val keys = l.optJSONArray("keys").objects(); val buttons = l.optJSONArray("buttons").objects(); val below = buttons.size + keys.size + (if (l.has("amount")) 3 else 0) + (if (value.isNotEmpty()) 1 else 0) > 4 // it would leave the words no room
     @Composable fun End() { l.optJSONObject("amount")?.let { AmountOf(it, desk) }; for (b in buttons) { Spacer(Modifier.width(8.dp)); Press(JSONObject(b.toString()).put("wide", false), desk) }; for (x in keys) KeyOf(x, desk, bare = true) }
+    val right = l.optJSONObject("swipe_right"); val left = l.optJSONObject("swipe_left")
+    // a swipe is also offered by name to what reads the screen out
+    val ways = listOfNotNull(right, left).map { w -> CustomAccessibilityAction(w.text("word")) { w.act()?.let { desk.use(it) }; true } }
+    Swiping(right, left, shape, desk) {
     Column(Modifier.fillMaxWidth().then(where).then(if (edge != null) Modifier.squeeze(source, 0.985f).card(shape) else Modifier).clip(shape)
         .then(if (act != null || hold != null) Modifier.combinedClickable(source, LocalIndication.current, onLongClickLabel = if (hold != null) k.words.menu else null, onLongClick = hold, onClick = { if (act != null) { if (ticked == false) haptic.performHapticFeedback(HapticFeedbackType.Confirm); desk.use(act) } }) else Modifier)
         .then(if (state != null) Modifier.semantics { stateDescription = state } else Modifier)
+        .then(if (ways.isNotEmpty()) Modifier.semantics { customActions = ways } else Modifier)
         .heightIn(min = if (edge != null) 52.dp else 46.dp).padding(start = if (edge == null) 2.dp else if (pic != null) 8.dp else 14.dp, end = 4.dp, top = 3.dp, bottom = 3.dp), verticalArrangement = Arrangement.Center) {
       Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         if (ticked != null) { Mark(ticked); Spacer(Modifier.width(12.dp)) }
@@ -243,6 +264,51 @@ fun LineRow(l: JSONObject, desk: Desk, edge: Edge?) {
         if ((menu != null || ask != null) && value.isEmpty() && !l.has("amount") && !l.has("buttons") && !l.has("keys")) Dots(menu, ask, title, desk)
       }
       if (below) FlowRow(Modifier.align(Alignment.End), itemVerticalAlignment = Alignment.CenterVertically) { End() }
+    }
+    }
+}
+
+/** A row that can be pulled to either side; what that will do lies under it, in the strip it has left, and lights up once it is pulled far enough. */
+@Composable
+private fun Swiping(right: JSONObject?, left: JSONObject?, shape: Shape, desk: Desk, content: @Composable () -> Unit) {
+    if (right == null && left == null) { content(); return }
+    val p = LocalPalette.current; val look = LocalLook.current; val k = LocalKitchen.current; val haptic = LocalHapticFeedback.current; val scope = rememberCoroutineScope()
+    // moved by the finger itself, not by a coroutine: a quick swipe would end before its last moves had arrived, and be taken for a short one
+    var x by remember { mutableFloatStateOf(0f) }
+    var settling by remember { mutableStateOf<Job?>(null) }
+    suspend fun slide(to: Float, spec: AnimationSpec<Float>) = animate(x, to, animationSpec = spec) { v, _ -> x = v }
+    var wide by remember { mutableIntStateOf(1) }
+    val far = with(LocalDensity.current) { 84.dp.toPx() }
+    val side by remember { derivedStateOf { if (x > 0.5f) 1 else if (x < -0.5f) -1 else 0 } }
+    val armed by remember { derivedStateOf { abs(x) > far } }
+    val toRight by rememberUpdatedState(right); val toLeft by rememberUpdatedState(left)
+    LaunchedEffect(armed) { if (side != 0) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick) }
+    Box(Modifier.fillMaxWidth().onSizeChanged { wide = it.width }) {
+        val w = if (side > 0) right else if (side < 0) left else null
+        if (w != null) {
+            val bad = w.optBoolean("bad"); val ink = if (bad) p.bad else p.accent; val word = w.text("word")
+            val on by animateFloatAsState(if (armed) 1f else 0f, spring(dampingRatio = 0.5f, stiffness = 500f), label = "armed")
+            Box(Modifier.matchParentSize().drawWithContent { clipRect(left = if (x > 0) 0f else size.width + x, right = if (x > 0) x else size.width) { this@drawWithContent.drawContent() } }.clip(shape).background(ink.copy(alpha = 0.10f + 0.14f * on.coerceIn(0f, 1f))), contentAlignment = if (side > 0) Alignment.CenterStart else Alignment.CenterEnd) {
+                Column(Modifier.width(84.dp).clearAndSetSemantics {}, horizontalAlignment = Alignment.CenterHorizontally) {
+                    val face = when { look.expressive -> Modifier.morph(MaterialShapes.Circle, MaterialShapes.Cookie9Sided, ink, { 80f * on }) { on }; look.glass -> Modifier.glassy(RoundedCornerShape(100.dp), wash = ink.copy(alpha = 0.25f + 0.6f * on.coerceIn(0f, 1f))); else -> Modifier.clip(RoundedCornerShape(minOf(look.control, 16.dp))).background(ink.copy(alpha = on.coerceIn(0f, 1f))) }
+                    Box(Modifier.size(32.dp).graphicsLayer { val g = (abs(x) / far).coerceIn(0f, 1f) * (0.86f + 0.14f * on); scaleX = g; scaleY = g }.then(face), contentAlignment = Alignment.Center) {
+                        k.icon(w.text("icon"))?.let { Glyph(it, null, Modifier.size(19.dp), if (on > 0.5f || look.expressive) (if (bad) Color.White else p.accentInk) else ink) }
+                    }
+                    Text(word, color = ink, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                }
+            }
+        }
+        Box(Modifier.graphicsLayer { translationX = x }.draggable(
+            rememberDraggableState { d -> val to = x + d; x = if ((to > 0 && toRight == null) || (to < 0 && toLeft == null)) x + d * 0.25f else to },
+            Orientation.Horizontal,
+            onDragStarted = { settling?.cancel() },
+            onDragStopped = { v -> settling = scope.launch {
+                val go = if (x > 0) toRight else toLeft
+                val flung = abs(v) > far * 14 && v * x > 0 && abs(x) > far * 0.4f
+                if (go == null || !(abs(x) > far || flung)) slide(0f, spring(dampingRatio = 0.7f, stiffness = 500f))
+                else if (go.optBoolean("leaves")) { slide(wide * if (x > 0) 1f else -1f, tween(170)); go.act()?.let { desk.use(it) }; delay(500); slide(0f, spring(stiffness = 500f)) }
+                else { go.act()?.let { desk.use(it) }; slide(0f, spring(dampingRatio = 0.62f, stiffness = 420f)) }
+            } })) { content() }
     }
 }
 @Composable
