@@ -69,8 +69,14 @@ impl Kit {
 pub fn fonts(ctx: &Context) { fonts_named(ctx, "Geist.ttf") }
 /// The letters of this look: Geist, Albert Sans, or Roboto where the phone takes its own.
 pub fn fonts_of(ctx: &Context, l: &Look) { fonts_named(ctx, &l.font) }
+/// Letters that are all one width, for code: the computer's own, with the look's behind them for what they lack. A browser has none to read, so there
+/// code is in the look's letters.
+pub fn code(size: f32) -> egui::FontId { egui::FontId::new(size, FontFamily::Name("code".into())) }
 fn fonts_named(ctx: &Context, font: &str) {
     let mut f = egui::FontDefinitions::default();
+    let mut code = vec!["look".to_owned()];
+    if let Some(data) = mono() { f.font_data.insert("mono".into(), data.clone()); code.insert(0, "mono".into()); }
+    f.families.insert(FontFamily::Name("code".into()), code);
     let data: &'static [u8] = match font { "Geist.ttf" => include_bytes!("../assets/Geist.ttf"), "AlbertSans.ttf" => include_bytes!("../assets/AlbertSans.ttf"), _ => include_bytes!("../assets/Roboto.ttf") };
     f.font_data.insert("look".into(), egui::FontData::from_static(data).into());
     // egui's own fonts stay behind it, for letters it does not have
@@ -78,7 +84,7 @@ fn fonts_named(ctx: &Context, font: &str) {
     // and the computer's own behind those, for Chinese, Japanese, Korean, Thai and newer emoji
     for (name, data) in system().iter().chain(GIVEN.lock().unwrap_or_else(|e| e.into_inner()).iter()) {
         f.font_data.insert(name.clone(), data.clone());
-        for fam in [FontFamily::Proportional, FontFamily::Monospace] { f.families.entry(fam).or_default().push(name.clone()); }
+        for fam in [FontFamily::Proportional, FontFamily::Monospace, FontFamily::Name("code".into())] { f.families.entry(fam).or_default().push(name.clone()); }
     }
     ctx.set_fonts(f);
 }
@@ -92,8 +98,15 @@ pub fn fallback(ctx: &Context, name: &str, bytes: Vec<u8>) {
     if given.iter().any(|g| g.0 == name) { return; }
     let data = egui::FontData::from_owned(bytes);
     given.push((name.into(), data.clone().into()));
-    let families = [FontFamily::Proportional, FontFamily::Monospace].map(|family| egui::epaint::text::InsertFontFamily { family, priority: egui::epaint::text::FontPriority::Lowest });
+    let families = [FontFamily::Proportional, FontFamily::Monospace, FontFamily::Name("code".into())].map(|family| egui::epaint::text::InsertFontFamily { family, priority: egui::epaint::text::FontPriority::Lowest });
     ctx.add_font(egui::epaint::text::FontInsert::new(name, data, families.into()));
+}
+/// The computer's letters of one width, where it has them. Read once.
+fn mono() -> Option<&'static std::sync::Arc<egui::FontData>> {
+    static FOUND: std::sync::OnceLock<Option<std::sync::Arc<egui::FontData>>> = std::sync::OnceLock::new();
+    // Linux, Windows, macOS
+    const PLACES: &[&str] = &["/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf", "/usr/share/fonts/TTF/DejaVuSansMono.ttf", "/usr/share/fonts/dejavu-sans-mono-fonts/DejaVuSansMono.ttf", "/usr/share/fonts/truetype/liberation/LiberationMono-Regular.ttf", "/usr/share/fonts/liberation/LiberationMono-Regular.ttf", "/usr/share/fonts/truetype/noto/NotoSansMono-Regular.ttf", "/usr/share/fonts/noto/NotoSansMono-Regular.ttf", "C:\\Windows\\Fonts\\consola.ttf", "/System/Library/Fonts/Menlo.ttc", "/System/Library/Fonts/Monaco.ttf"];
+    FOUND.get_or_init(|| if cfg!(target_arch = "wasm32") { None } else { PLACES.iter().find_map(|at| std::fs::read(at).ok().map(|bytes| egui::FontData::from_owned(bytes).into())) }).as_ref()
 }
 /// One of the computer's fonts for each script the kit's own do not have, where it is there. Read once.
 fn system() -> &'static [Fallback] {

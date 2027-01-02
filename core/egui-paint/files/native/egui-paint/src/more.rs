@@ -111,9 +111,10 @@ impl Painter {
         if s.shown { kit::text(ui.painter(), at + vec2(18.0, 0.0), Align2::LEFT_CENTER, &s.label, 12.0, 450.0, k.p.muted, 200.0); }
     }
 
-    /// Running text with its links and times, which can be pressed; all of it can be selected. Answers its height and whether it was cut.
+    /// Running text with its links and times, which can be pressed; all of it can be selected. Answers its height, whether it was cut, and whether it was pressed
+    /// somewhere that is no link.
     #[allow(clippy::too_many_arguments)]
-    fn spans(&mut self, ui: &Ui, id: Id, spans: &[Span], at: egui::Pos2, size: f32, wide: f32, rows: usize, fade: f32) -> (f32, bool) {
+    fn spans(&mut self, ui: &Ui, id: Id, spans: &[Span], at: egui::Pos2, size: f32, wide: f32, rows: usize, fade: f32, struck: bool) -> (f32, bool, bool) {
         let k = self.k.clone();
         let mut job = LayoutJob::default();
         let mut ends = Vec::with_capacity(spans.len());
@@ -124,6 +125,9 @@ impl Painter {
             let ink = see(if link { k.p.accent } else { k.p.fg }, fade);
             let mut f: TextFormat = kit::job(&s.text, size, weight, ink, wide).sections.remove(0).format;
             if link { f.underline = Stroke::new(1.0, ink); }
+            if struck { f.strikethrough = Stroke::new(1.0, ink); }
+            f.italics = s.italic;
+            if s.code { f.font_id = kit::code(size * 0.92); f.background = see(k.p.fg, 0.10 * fade); }
             job.append(&s.text, 0.0, f);
             chars += s.text.chars().count();
             ends.push(chars);
@@ -134,7 +138,9 @@ impl Painter {
         let q = ui.interact(Rect::from_min_size(at, g.size()), id, Sense::click_and_drag());
         let span_at = |p: egui::Pos2| { let c = g.cursor_from_pos(p - at).index.0; ends.iter().position(|&e| c < e) };
         if q.hover_pos().and_then(span_at).is_some_and(|i| spans[i].act.is_some()) { ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand); }
-        if q.clicked() && let Some(i) = q.interact_pointer_pos().and_then(span_at) && let Some(a) = &spans[i].act { self.desk.use_(a, Value::Null); }
+        let on_link = q.clicked().then(|| q.interact_pointer_pos().and_then(span_at).and_then(|i| spans[i].act.as_ref())).flatten();
+        if let Some(a) = on_link { self.desk.use_(a, Value::Null); }
+        let missed = q.clicked() && on_link.is_none();
         // a link is there by its name for the keyboard and a screen reader
         let mut before = 0;
         for (i, s) in spans.iter().enumerate() {
@@ -146,7 +152,7 @@ impl Painter {
             before = ends[i];
         }
         LabelSelectionState::label_text_selection(ui, &q, at, g, see(k.p.fg, fade), Stroke::NONE);
-        (high, cut)
+        (high, cut, missed)
     }
 
     pub(crate) fn prose(&mut self, ui: &Ui, id: Id, spans: &[Span], lines: u32, r: Rect) -> f32 {
@@ -154,7 +160,7 @@ impl Painter {
         let open_id = id.with("open");
         let open = ui.data(|d| d.get_temp::<bool>(open_id).unwrap_or(false));
         let rows = if lines > 0 && !open { lines as usize } else { usize::MAX };
-        let (mut high, cut) = self.spans(ui, id.with("text"), spans, r.min, 14.0, r.width(), rows, 1.0);
+        let (mut high, cut, _) = self.spans(ui, id.with("text"), spans, r.min, 14.0, r.width(), rows, 1.0, false);
         if cut || open {
             let word = if open { self.kitchen.words.show_less.clone() } else { self.kitchen.words.show_more.clone() };
             let g = ui.painter().layout_job(kit::job(&word, 13.0, 650.0, k.p.accent, 200.0));
@@ -165,6 +171,68 @@ impl Painter {
             if q.clicked() { ui.data_mut(|d| d.insert_temp(open_id, !open)); ui.ctx().request_repaint(); }
             high += b.height() + 2.0;
         }
+        high
+    }
+
+    /// A written page. With an `act` a press beside its links and boxes goes back to writing it.
+    pub(crate) fn markdown(&mut self, ui: &mut Ui, id: Id, blocks: &[Block], act: Option<&Act>, r: Rect) -> f32 {
+        const SIZE: f32 = 15.0;
+        let k = self.k.clone();
+        // the press behind everything is taken first, so that what is drawn on it comes before it; as high as the page was
+        let was = self.heights.get(&id).copied().unwrap_or(0.0);
+        let mut pressed = act.is_some() && was > 0.0 && ui.interact(Rect::from_min_size(r.min, vec2(r.width(), was)), id.with("write"), Sense::click()).clicked();
+        let (left, wide, mut y) = (r.left(), r.width(), r.top());
+        for (i, b) in blocks.iter().enumerate() {
+            let id = id.with(i);
+            if i > 0 { y += 7.0; }
+            match b {
+                Block::Heading { level, spans } => {
+                    let size = SIZE * match level { 1 => 1.5, 2 => 1.3, 3 => 1.15, _ => 1.05 };
+                    let strong: Vec<Span> = spans.iter().map(|s| Span { bold: true, ..s.clone() }).collect();
+                    let (h, _, missed) = self.spans(ui, id, &strong, pos2(left, y), size, wide, usize::MAX, 1.0, false);
+                    y += h; pressed |= missed;
+                }
+                Block::Paragraph { spans } => { let (h, _, missed) = self.spans(ui, id, spans, pos2(left, y), SIZE, wide, usize::MAX, 1.0, false); y += h; pressed |= missed; }
+                Block::Item { depth, mark, spans, ticked, act } => {
+                    let from = left + f32::from(*depth) * 16.0;
+                    let column = if ticked.is_some() { 32.0 } else { 22.0 };
+                    let done = *ticked == Some(true);
+                    let (h, _, missed) = self.spans(ui, id.with("text"), spans, pos2(from + column, y), SIZE, (left + wide - from - column).max(40.0), usize::MAX, if done { 0.6 } else { 1.0 }, done);
+                    pressed |= missed;
+                    if let Some(on) = *ticked {
+                        // the box stands by the first line
+                        let c = pos2(from + 11.0, y + SIZE * 0.62);
+                        let name = spans.iter().map(|s| s.text.as_str()).collect::<String>();
+                        let q = kit::named(ui, Rect::from_center_size(c, Vec2::splat(30.0)), id.with("box"), &name, Some(on), if act.is_some() { Sense::click() } else { Sense::hover() });
+                        kit::glow(ui, &k, &q, Rect::from_center_size(c, Vec2::splat(30.0)), 15.0);
+                        crate::parts::tick_box(ui.painter(), &k, c, on);
+                        if q.clicked() && let Some(a) = act { self.desk.use_(a, Value::Null); }
+                    } else { kit::text(ui.painter(), pos2(from, y), Align2::LEFT_TOP, mark, SIZE, 650.0, k.p.accent, column); }
+                    y += h.max(if ticked.is_some() { 22.0 } else { 0.0 });
+                }
+                Block::Quote { spans } => {
+                    let (h, _, missed) = self.spans(ui, id, spans, pos2(left + 13.0, y + 2.0), SIZE, wide - 13.0, usize::MAX, 0.65, false);
+                    kit::fill(ui.painter(), Rect::from_min_size(pos2(left, y), vec2(3.0, h + 4.0)), 1.5, k.p.accent);
+                    y += h + 4.0; pressed |= missed;
+                }
+                Block::Code { text } => {
+                    let mut job = LayoutJob::single_section(text.clone(), TextFormat { font_id: kit::code(SIZE * 0.85), color: k.p.fg, ..Default::default() });
+                    job.wrap = egui::text::TextWrapping { max_width: wide - 20.0, max_rows: usize::MAX, break_anywhere: false, overflow_character: None };
+                    let g = ui.painter().layout_job(job);
+                    let ground = Rect::from_min_size(pos2(left, y), vec2(wide, g.size().y + 20.0));
+                    kit::fill(ui.painter(), ground, k.l.card.min(10.0), see(k.p.fg, 0.07));
+                    let q = ui.interact(ground, id, Sense::click_and_drag());
+                    pressed |= q.clicked();
+                    LabelSelectionState::label_text_selection(ui, &q, ground.min + vec2(10.0, 10.0), g, k.p.fg, Stroke::NONE);
+                    y += ground.height();
+                }
+                Block::Rule => { ui.painter().hline(left..=left + wide, y + 4.0, Stroke::new(1.0, k.p.line)); y += 9.0; }
+            }
+        }
+        if pressed && let Some(a) = act { self.desk.use_(a, Value::Null); }
+        // a page of little still has room to press
+        let high = (y - r.top()).max(if act.is_some() { 120.0 } else { 0.0 });
+        if act.is_some() && (high - was).abs() > 0.5 { self.heights.insert(id, high); ui.ctx().request_discard("a written page changed its height"); ui.ctx().request_repaint(); }
         high
     }
 
@@ -193,7 +261,7 @@ impl Painter {
             let said = self.kitchen.words.step_finished.replace("{}", &nth);
             q.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, &said));
         } else { kit::text(ui.painter(), c, Align2::CENTER_CENTER, &nth, 14.0, 700.0, k.p.accent_ink, round); }
-        let (h, _) = self.spans(ui, id.with("text"), spans, r.min + vec2(pad + round + 12.0, pad + 2.0), size, wide, usize::MAX, if done { 0.5 } else { 1.0 });
+        let (h, ..) = self.spans(ui, id.with("text"), spans, r.min + vec2(pad + round + 12.0, pad + 2.0), size, wide, usize::MAX, if done { 0.5 } else { 1.0 }, false);
         let high = h.max(round) + 2.0 * pad + 2.0;
         if act.is_some() && (high - was).abs() > 0.5 { self.heights.insert(id, high); ui.ctx().request_discard("a step changed its height"); ui.ctx().request_repaint(); }
         high
@@ -215,7 +283,7 @@ impl Painter {
         let name = kit::text(ui.painter(), pos2(left, y + 9.0), Align2::LEFT_CENTER, &m.name, 14.0, 650.0, if m.strong { k.p.accent } else { k.p.fg }, (wide - note.size().x - 8.0).max(20.0));
         ui.painter().galley(pos2(name.right() + 8.0, y + 9.0 - note.size().y / 2.0), note, k.p.muted);
         y += 21.0;
-        y += self.spans(ui, id.with("text"), &m.spans, pos2(left, y), 14.0, wide, usize::MAX, 1.0).0 + 3.0;
+        y += self.spans(ui, id.with("text"), &m.spans, pos2(left, y), 14.0, wide, usize::MAX, 1.0, false).0 + 3.0;
         if !m.keys.is_empty() || !m.signs.is_empty() {
             let mut x = left - 9.0;
             for (i, key) in m.keys.iter().enumerate() {

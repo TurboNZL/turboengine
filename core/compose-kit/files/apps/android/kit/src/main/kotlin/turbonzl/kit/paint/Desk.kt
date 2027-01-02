@@ -23,6 +23,8 @@ val LocalKitchen = staticCompositionLocalOf<Kitchen> { error("the painter needs 
 @Stable
 class Desk(private val send: (act: JSONObject, value: Any?, fields: Map<String, String>) -> Unit) {
     val fields = mutableStateMapOf<String, String>()
+    /** What the core last had in each field. */
+    internal val said = HashMap<String, String>()
     var waiting by mutableStateOf<Pair<JSONObject, Any?>?>(null)
     fun use(act: JSONObject, value: Any? = null) { if (act.has("ask")) waiting = act to value else send(act, value, fields.toMap()) }
     /** After the question; what was typed in it is gone afterwards. */

@@ -27,6 +27,12 @@ fn steady(all: &[Part]) -> Vec<String> {
     }).collect()
 }
 
+/// The box of a thing that can be ticked, 22 across.
+pub(crate) fn tick_box(painter: &egui::Painter, k: &kit::Kit, c: egui::Pos2, on: bool) {
+    painter.rect(Rect::from_center_size(c, Vec2::splat(22.0)), k.l.tick.min(11.0), if on { k.l.tick_fill } else { Color32::TRANSPARENT }, Stroke::new(1.5, if on && k.l.tick_fill.a() > 0 { k.l.tick_fill } else if on { k.l.tick_ink } else { see(k.p.muted, 0.8) }), StrokeKind::Inside);
+    if on { ic::draw(painter, ic::CHECK, Rect::from_center_size(c, Vec2::splat(14.0)), k.l.tick_ink); }
+}
+
 fn colour(k: &kit::Kit, m: Mark) -> Option<Color32> { match m { Mark::None => None, Mark::Good => Some(k.p.good), Mark::Warn => Some(k.p.warn), Mark::Bad => Some(k.p.bad), Mark::Accent => Some(k.p.accent) } }
 
 fn wrapped(text: &str, size: f32, weight: f32, ink: Color32, wide: f32, rows: usize) -> LayoutJob {
@@ -403,6 +409,7 @@ impl Painter {
             }
             Part::Step { number, spans, done, now, act } => self.step(ui, id, *number, spans, *done, *now, act.as_ref(), r),
             Part::Prose { spans, lines } => self.prose(ui, id, spans, *lines, r),
+            Part::Markdown { blocks, act } => self.markdown(ui, id, blocks, act.as_ref(), r),
             Part::Remark(m) => self.remark(ui, id, m, r),
             Part::Map { boxes, path, label, front } => self.map(ui, id, boxes, path, label, *front, r),
             Part::Bars { bars, most, scales } => self.bars(ui, id, bars, *most, scales, r),
@@ -628,10 +635,7 @@ impl Painter {
 
         let mid = r.top() + top_row / 2.0;
         if let Some((at, on)) = tick {
-            let c = pos2(at + 11.0, mid);
-            let box_round = k.l.tick.min(11.0);
-            ui.painter().rect(Rect::from_center_size(c, Vec2::splat(22.0)), box_round, if on { k.l.tick_fill } else { Color32::TRANSPARENT }, Stroke::new(1.5, if on && k.l.tick_fill.a() > 0 { k.l.tick_fill } else if on { k.l.tick_ink } else { see(k.p.muted, 0.8) }), StrokeKind::Inside);
-            if on { ic::draw(ui.painter(), ic::CHECK, Rect::from_center_size(c, Vec2::splat(14.0)), k.l.tick_ink); }
+            tick_box(ui.painter(), &k, pos2(at + 11.0, mid), on);
         }
         if let Some(at) = rank {
             match l.playing {

@@ -379,3 +379,21 @@ fn page(parts: Vec<Part>) -> Window {
     d.run(30);
     assert!(at(&d, "Two").top() > 500.0);
 }
+
+#[test] fn a_written_page_ticks_links_and_goes_back_to_writing() {
+    let span = |t: &str| Span { text: t.into(), ..Span::default() };
+    let mut d = Desk::new(page(vec![Part::Markdown { blocks: vec![
+        Block::Item { depth: 0, mark: "•".into(), spans: vec![span("Milk")], ticked: Some(false), act: Some(act("tick")) },
+        Block::Paragraph { spans: vec![Span { text: "Anna".into(), act: Some(act("open")), ..Span::default() }] },
+        Block::Paragraph { spans: vec![span("Just words")] },
+    ], act: Some(act("write")) }]), vec2(400.0, 800.0));
+    assert!(d.sent.is_empty(), "nothing is sent by itself: {:?}", d.sent);
+    d.press("Milk");
+    assert_eq!(d.took(), [("tick".into(), Value::Null)]);
+    // on the link, on words that are no link, and on the empty page under them
+    let tick = d.nodes.iter().rfind(|n| n.0 == "Milk").unwrap().1.center();
+    let at = |d: &mut Desk, p: Pos2| { d.nodes.push(("here".into(), Rect::from_center_size(p, vec2(2.0, 2.0)))); d.press("here"); d.took().into_iter().map(|t| t.0).collect::<Vec<_>>() };
+    assert_eq!(at(&mut d, tick + vec2(5.0, 28.0)), ["open"]);
+    assert_eq!(at(&mut d, tick + vec2(5.0, 53.0)), ["write"]);
+    assert_eq!(at(&mut d, tick + vec2(200.0, 90.0)), ["write"]);
+}

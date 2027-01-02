@@ -3,7 +3,8 @@
 
 package turbonzl.kit.paint
 
-enum class PartKind { text, switch, choices, pick, swatches, slider, number, buttons, field, line, header, tile, picture, shelf, links, step, prose, remark, map, numbers, bars, heat, meter, code, busy, blank, arrange, appearance, lookSample, textSample, own }
+enum class PartKind { text, switch, choices, pick, swatches, slider, number, buttons, field, line, header, tile, picture, shelf, links, step, prose, markdown, remark, map, numbers, bars, heat, meter, code, busy, blank, arrange, appearance, lookSample, textSample, own }
+enum class BlockKind { heading, paragraph, item, quote, code, rule }
 enum class Tone { plain, quiet, title, big, figure, strong, warn, bad }
 enum class MarkKind { none, good, warn, bad, accent }
 enum class SetKind { card, bare, lines, grid }

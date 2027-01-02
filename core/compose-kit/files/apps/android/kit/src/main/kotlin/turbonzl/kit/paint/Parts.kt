@@ -55,6 +55,11 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.sp
 import org.json.JSONArray
 import org.json.JSONObject
 import turbonzl.kit.*
@@ -314,8 +319,35 @@ private fun ProseOf(o: JSONObject, desk: Desk) {
 }
 @Composable
 private fun spans(all: JSONArray?, desk: Desk): AnnotatedString { val p = LocalPalette.current; return buildAnnotatedString { for (x in all.objects()) { val go = x.act(); val strong = if (x.optBoolean("bold")) FontWeight.Bold else FontWeight.SemiBold
-    if (go != null) withLink(LinkAnnotation.Clickable(x.text("text"), TextLinkStyles(SpanStyle(color = p.accent, fontWeight = strong, textDecoration = TextDecoration.Underline))) { desk.use(go) }) { append(x.text("text")) }
-    else if (x.optBoolean("bold")) withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(x.text("text")) } else append(x.text("text")) } } }
+    val slant = if (x.optBoolean("italic")) FontStyle.Italic else null; val code = x.optBoolean("code"); val family = if (code) FontFamily.Monospace else null; val ground = if (code) p.fg.copy(alpha = 0.10f) else Color.Unspecified
+    if (go != null) withLink(LinkAnnotation.Clickable(x.text("text"), TextLinkStyles(SpanStyle(color = p.accent, fontWeight = strong, fontStyle = slant, fontFamily = family, background = ground, textDecoration = TextDecoration.Underline))) { desk.use(go) }) { append(x.text("text")) }
+    else withStyle(SpanStyle(fontWeight = if (x.optBoolean("bold")) FontWeight.Bold else null, fontStyle = slant, fontFamily = family, background = ground)) { append(x.text("text")) } } } }
+
+/** A written page. With an `act` a press beside its links and boxes goes back to writing it. */
+@Composable
+private fun MarkdownOf(o: JSONObject, desk: Desk) {
+    val p = LocalPalette.current; val act = o.act(); val size = 15.sp; val body = MaterialTheme.typography.bodyMedium.copy(fontSize = size, lineHeight = size * 1.4f)
+    SelectionContainer {
+        Column(Modifier.fillMaxWidth().then(if (act != null) Modifier.heightIn(min = 120.dp).clickable(remember { MutableInteractionSource() }, null) { desk.use(act) } else Modifier), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            for (b in o.optJSONArray("blocks").objects()) when (BlockKind.valueOf(b.text("block"))) {
+                BlockKind.heading -> { val at = size * when (b.optInt("level")) { 1 -> 1.5f; 2 -> 1.3f; 3 -> 1.15f; else -> 1.05f }; Text(spans(b.optJSONArray("spans"), desk), style = body.copy(fontSize = at, lineHeight = at * 1.3f, fontWeight = FontWeight.Bold)) }
+                BlockKind.paragraph -> Text(spans(b.optJSONArray("spans"), desk), style = body)
+                BlockKind.item -> Row(Modifier.padding(start = (b.optInt("depth") * 16).dp)) {
+                    val ticked = if (b.has("ticked")) b.optBoolean("ticked") else null; val tick = b.act()
+                    if (ticked == null) Text(b.text("mark"), Modifier.width(22.dp), style = body, color = p.accent, fontWeight = FontWeight.SemiBold)
+                    else {
+                        val said = b.optJSONArray("spans").objects().joinToString("") { it.text("text") }
+                        Box(Modifier.width(32.dp).then(if (tick != null) Modifier.toggleable(value = ticked, role = Role.Checkbox) { desk.use(tick) } else Modifier).semantics { contentDescription = said }, contentAlignment = Alignment.CenterStart) { Mark(ticked) }
+                    }
+                    Text(spans(b.optJSONArray("spans"), desk), Modifier.weight(1f).alpha(if (ticked == true) 0.6f else 1f), style = body, textDecoration = if (ticked == true) TextDecoration.LineThrough else null)
+                }
+                BlockKind.quote -> Row(Modifier.height(IntrinsicSize.Min)) { Box(Modifier.width(3.dp).fillMaxHeight().background(p.accent)); Spacer(Modifier.width(10.dp)); Text(spans(b.optJSONArray("spans"), desk), style = body, color = p.muted) }
+                BlockKind.code -> Text(b.text("text"), Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(p.fg.copy(alpha = 0.07f)).padding(10.dp), style = body.copy(fontSize = size * 0.85f, fontFamily = FontFamily.Monospace))
+                BlockKind.rule -> Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(1.dp).background(p.line))
+            }
+        }
+    }
+}
 
 // ---------- the parts ----------
 /** Parts under each other. Rows that follow each other stand together, without the room between other parts. */
@@ -359,6 +391,7 @@ fun ColumnScope.PartOf(p: JSONObject, desk: Desk) {
             } } }
         PartKind.step -> StepOf(p, desk)
         PartKind.prose -> ProseOf(p, desk)
+        PartKind.markdown -> MarkdownOf(p, desk)
         PartKind.remark -> RemarkOf(p, desk)
         PartKind.map -> MapOf(p, desk)
         PartKind.numbers -> { val all = p.optJSONArray("numbers").objects()
@@ -430,6 +463,8 @@ private fun SwatchOf(o: JSONObject, on: Boolean, choose: () -> Unit) {
 internal fun Typed(f: JSONObject, desk: Desk, live: JSONObject? = null, left: JSONObject? = null) {
     val id = f.text("id"); val lines = f.optInt("lines", 1); val kind = Typing.valueOf(f.text("kind")); var here by remember { mutableStateOf(false) }; val focus = LocalFocusManager.current
     fun leave() { val now = desk.fields[id]?.trim(); if (left != null && now != null && now != f.text("text")) desk.use(left, now) }
+    // what the app's core writes over a field nobody is in (a box ticked on the written page) takes the place of what was typed in it
+    LaunchedEffect(f.text("text")) { val text = f.text("text"); val was = desk.said.put(id, text); if (was != null && was != text && !here) desk.fields.remove(id) }
     KField(desk.fields[id] ?: f.text("text"), { desk.fields[id] = it; if (live != null) desk.use(live, it) }, f.text("label"), Modifier.fillMaxWidth().onFocusChanged { if (here && !it.isFocused) leave(); here = it.isFocused }.then(if (lines <= 1) Modifier else Modifier.heightIn(min = (30 + lines * 24).dp)), lines <= 1, if (kind == Typing.secret && !here) PasswordVisualTransformation() else VisualTransformation.None,
         when (kind) {
             Typing.words, Typing.title -> KeyboardOptions(capitalization = if (kind == Typing.title) KeyboardCapitalization.Words else KeyboardCapitalization.Sentences)

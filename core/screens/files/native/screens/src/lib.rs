@@ -248,9 +248,9 @@ pub struct Scale { pub name: String, pub most: String }
 /// A box of a map: its corner, its size, a colour (#rrggbb). `faint`: only there to close the room in.
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct Solid { pub x: f64, pub y: f64, pub z: f64, pub w: f64, pub d: f64, pub h: f64, pub colour: String, #[serde(skip_serializing_if = "String::is_empty")] pub tag: String, #[serde(skip_serializing_if = "String::is_empty")] pub label: String, #[serde(skip_serializing_if = "String::is_empty")] pub note: String, #[serde(skip_serializing_if = "is_false")] pub on: bool, #[serde(skip_serializing_if = "is_false")] pub faint: bool, #[serde(skip_serializing_if = "Option::is_none")] pub act: Option<Act> }
-/// A piece of a step: `bold` is an ingredient, `act` a time that starts a timer.
+/// A piece of running text: `act` makes it a link (in a step, a time that starts a timer). `bold`, `italic` and `code` are how it is written.
 #[derive(Clone, Debug, Default, Serialize)]
-pub struct Span { pub text: String, #[serde(skip_serializing_if = "is_false")] pub bold: bool, #[serde(skip_serializing_if = "Option::is_none")] pub act: Option<Act> }
+pub struct Span { pub text: String, #[serde(skip_serializing_if = "is_false")] pub bold: bool, #[serde(skip_serializing_if = "is_false")] pub italic: bool, #[serde(skip_serializing_if = "is_false")] pub code: bool, #[serde(skip_serializing_if = "Option::is_none")] pub act: Option<Act> }
 
 macro_rules! names { ($($(#[$m:meta])* $n:ident { $first:ident $(, $v:ident)* $(,)? })*) => { $($(#[$m])* #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, VariantNames)] #[serde(rename_all = "camelCase")] #[strum(serialize_all = "camelCase")] pub enum $n { #[default] $first $(, $v)* } impl $n { pub const ALL: &'static [$n] = &[$n::$first $(, $n::$v)*]; })* } }
 names! {
@@ -276,6 +276,22 @@ names! {
 /// A row of `Part::Arrange`. `fixed`: it stays as it is. `full`: it is out, and there is no room to put it in.
 #[derive(Clone, Debug, Serialize)]
 pub struct Arranged { pub id: String, pub label: String, pub icon: Icon, #[serde(skip_serializing_if = "is_false")] pub on: bool, #[serde(skip_serializing_if = "is_false")] pub fixed: bool, #[serde(skip_serializing_if = "is_false")] pub full: bool }
+
+/// One piece of a written page (`Part::Markdown`), top to bottom. The app's core reads its own writing; a painter never sees the marks.
+#[derive(Clone, Debug, Serialize, VariantNames)]
+#[serde(tag = "block", rename_all = "camelCase")]
+#[strum(serialize_all = "camelCase")]
+pub enum Block {
+    /// `level` 1 is the largest.
+    Heading { level: u8, spans: Vec<Span> },
+    Paragraph { spans: Vec<Span> },
+    /// A line of a list, `depth` lists deep. `mark`: its dot or number. With `ticked` it is a line of a checklist, drawn with a box for its mark; `act` ticks it.
+    Item { depth: u8, mark: String, spans: Vec<Span>, #[serde(skip_serializing_if = "Option::is_none")] ticked: Option<bool>, #[serde(skip_serializing_if = "Option::is_none")] act: Option<Act> },
+    Quote { spans: Vec<Span> },
+    /// Kept as it is written.
+    Code { text: String },
+    Rule,
+}
 
 #[derive(Clone, Debug, Serialize, VariantNames)]
 #[serde(tag = "part", rename_all = "camelCase")]
@@ -307,6 +323,9 @@ pub enum Part {
     Step { number: usize, spans: Vec<Span>, #[serde(skip_serializing_if = "is_false")] done: bool, #[serde(skip_serializing_if = "is_false")] now: bool, #[serde(skip_serializing_if = "Option::is_none")] act: Option<Act> },
     /// Running text, with links and times to press. With `lines` it shows that many until somebody wants the rest; 0 shows all of it.
     Prose { spans: Vec<Span>, lines: u32 },
+    /// A written page to read: headings, lists, quotes, code, with links and boxes to tick. All of it can be selected. With `act` a press anywhere else goes back to
+    /// writing it (writing is a `Field` of several lines; the core says which of the two there is).
+    Markdown { blocks: Vec<Block>, #[serde(skip_serializing_if = "Option::is_none")] act: Option<Act> },
     Remark(Box<Remark>),
     /// Boxes on a floor, drawn in the order they are given; as large as fits. Tapping one sends its `act`. `path`: a line walked over the floor. Seen from a corner, or
     /// from the front, where every name has room.

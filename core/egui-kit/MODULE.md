@@ -29,3 +29,6 @@ The desktop reads one of the computer's own fonts per script (Chinese/Japanese/K
 
 ## A press keeps the size (2027-01-02)
 In Liquid Glass nothing that is pressed changes size: it lights up and leans after the finger. Asked for by the user. The dock is as it was: its bar and lens still swell while held.
+
+## Changes
+- 2027-01-02: `kit::code(size)` is the computer's monospace, for code (a browser has none and uses the look's letters).

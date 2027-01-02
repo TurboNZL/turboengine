@@ -12,7 +12,13 @@ fn menu() -> Vec<MenuItem> {
 }
 fn by() -> By { By { picture: picture(), label: "Go to Anna".into(), act: act_() } }
 fn sign(shown: bool) -> Sign { Sign { icon: Icon::Check, label: "Pinned".into(), mark: Mark::Bad, shown } }
-fn spans() -> Vec<Span> { vec![Span { text: "Rest it for ".into(), bold: false, act: None }, Span { text: "10 minutes".into(), bold: true, act: Some(act_()) }] }
+fn spans() -> Vec<Span> { vec![Span { text: "Rest it for ".into(), bold: false, italic: true, code: false, act: None }, Span { text: "10 minutes".into(), bold: true, italic: false, code: true, act: Some(act_()) }] }
+/// A written page with every kind of block.
+fn blocks() -> Vec<Block> {
+    let say = |t: &str| vec![Span { text: t.into(), ..Span::default() }];
+    let item = |depth, mark: &str, t: &str, ticked| Block::Item { depth, mark: mark.into(), spans: say(t), ticked, act: Option::is_some(&ticked).then(act_) };
+    vec![Block::Heading { level: 1, spans: say("Shopping") }, Block::Paragraph { spans: spans() }, Block::Heading { level: 3, spans: say("For Saturday") }, item(0, "•", "Bread", None), item(1, "2.", "Rye", None), item(0, "•", "Milk", Some(false)), item(0, "•", "Eggs", Some(true)), Block::Quote { spans: say("Ask Anna first.") }, Block::Code { text: "2 l + 1 l = 3 l\n  kept as written".into() }, Block::Rule]
+}
 fn button_() -> Button { Button { label: "Go on".into(), tone: Tone::Strong, wide: true, enabled: true, icon: Some(Icon::Plus), act: act_() } }
 fn key_() -> Key { Key { icon: Icon::Check, label: "Done".into(), word: "3".into(), on: true, enabled: true, bad: true, act: Some(act_()), menu: vec![], name: "Done" } }
 fn menu_key_() -> Key { Key { act: None, menu: menu(), word: String::new(), on: false, bad: false, name: "More", ..key_() } }
@@ -44,6 +50,7 @@ pub fn full(kind: &str) -> Part {
         "shelf" => Part::Shelf { items: vec![tile(), Tile { id: "other".into(), ..tile() }] },
         "links" => Part::Links { links: vec![Link { title: "History".into(), note: "120 things".into(), icon: Icon::Check, act: act_() }] },
         "step" => Part::Step { number: 2, spans: spans(), done: true, now: true, act: Some(act_()) },
+        "markdown" => Part::Markdown { blocks: blocks(), act: Some(act_()) },
         "prose" => Part::Prose { spans: (0..12).flat_map(|_| spans()).collect(), lines: 3 },
         "remark" => Remark { id: "remark".into(), by: by(), name: "Anna".into(), strong: true, note: "2 days ago".into(), above: Some(sign(true)), spans: spans(), keys: vec![key_(), menu_key_()], signs: vec![sign(false)], fold: Some(Fold { label: "3 replies".into(), open: Some(true), act: act_() }), inset: true, menu: menu() }.into(),
         "map" => Part::Map { boxes: vec![Solid { x: 1.0, y: 1.0, z: 0.5, w: 2.0, d: 1.0, h: 2.0, colour: "#5588cc".into(), tag: "1".into(), label: "Bread".into(), note: "2 things".into(), on: true, faint: true, act: Some(act_()) }], path: vec![(0.0, 0.0), (3.0, 2.0)], label: "Map of the shop".into(), front: true },
@@ -78,9 +85,10 @@ fn others() -> Vec<Section> {
         section("spreads", "Choices", Set::Card, Spread::ALL.iter().map(|s| Part::Choices { options: options([("a", "First"), ("b", "Second"), ("c", "Third")]), on: vec!["b".into()], many: false, act: act_(), set: *s, beside: None }).collect()),
         section("fields", "Fields", Set::Card, Typing::ALL.iter().map(|k| field(&format!("{k:?}"), &format!("{k:?}"), "", *k)).chain([area("area", "More words", "One\nTwo", 4), Part::Field { field: input("saved", "With a key", "As it was", Typing::Words), save: Some(button("Save", act_())), live: None, left: None }]).collect()),
         section("ends", "At its end", Set::Bare, vec![Part::Number { label: String::new(), note: String::new(), amount: Amount { text: "0".into(), of: "Flour".into(), more: Some(act_()), ..Amount::default() } }, Part::Slider { label: "All the way".into(), said: String::new(), value: 1.0, min: 0.0, max: 1.0, steps: None, act: act_() }, Part::Meter { label: "Not begun".into(), note: "0 of 5".into(), share: 0.0 }, switch("Off", false, act_())]),
-        section("steps", "Steps", Set::Card, vec![Part::Step { number: 1, spans: vec![Span { text: "Mix ".into(), ..Span::default() }, Span { text: "flour".into(), bold: true, act: None }], done: false, now: false, act: None }]),
+        section("steps", "Steps", Set::Card, vec![Part::Step { number: 1, spans: vec![Span { text: "Mix ".into(), ..Span::default() }, Span { text: "flour".into(), bold: true, ..Span::default() }], done: false, now: false, act: None }]),
         section("remarks", "Remarks", Set::Bare, [(true, Some(false)), (false, None)].into_iter().enumerate().map(|(i, (first, open))| Remark { id: format!("r{i}"), by: By { picture: Picture { name: "Bo".into(), round: true, ..Picture::default() }, label: "Go to Bo".into(), act: act_() }, name: "Bo".into(), strong: false, note: "now".into(), above: None, spans: vec![Span { text: long.into(), ..Span::default() }], keys: vec![Key { word: "12".into(), ..key(Icon::Plus, "Like", act_()) }], signs: vec![], fold: Some(Fold { label: "3 replies".into(), open, act: act_() }), inset: !first, menu: vec![] }.into()).collect()),
         section("prose", "", Set::Card, vec![Part::Prose { spans: vec![Span { text: "All of it".into(), ..Span::default() }], lines: 0 }]),
+        section("written", "", Set::Card, vec![Part::Markdown { blocks: blocks(), act: None }]),
         section("map", "From a corner", Set::Card, vec![Part::Map { boxes: vec![Solid { w: 2.0, d: 1.0, h: 2.0, colour: "#5588cc".into(), label: "Fridge".into(), ..Solid::default() }], path: vec![], label: "My kitchen".into(), front: false }]),
         section("captions", "Captions", Set::Card, Lettering::ALL.iter().flat_map(|f| Edge::ALL.iter().map(move |e| Part::TextSample { text: format!("{f:?}, {e:?}"), size: 100.0, font: *f, edge: *e, colour: "#ffffff".into(), back: "#000000".into(), strength: 0.0 })).collect()),
         section("shapes", "Shapes", Set::Lines, Cut::ALL.iter().map(|c| Line { id: format!("cut {c:?}"), title: format!("{c:?}"), rank: "2".into(), picture: Some(Picture { name: "Anna".into(), shape: *c, ..Picture::default() }), playing: Some(false), ..Line::default() }.into()).collect()),
