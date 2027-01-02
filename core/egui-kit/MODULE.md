@@ -26,3 +26,6 @@ Try it: `cargo run --release --example try` in `files/native/egui-kit`; `-- --sh
 
 ## Letters the fonts do not have (2027-01-01)
 The desktop reads one of the computer's own fonts per script (Chinese/Japanese/Korean, Thai, newer emoji) and puts it behind the kit's fonts. A browser has none to read: there the app fetches a font from its own server and calls `kit::fallback(ctx, name, bytes)`, or those letters stay boxes. egui draws emoji in one colour; colour-picture emoji fonts do not work in it. Which paths are looked at on Windows and macOS is from memory and has not been tried there.
+
+## A press keeps the size (2027-01-02)
+In Liquid Glass nothing that is pressed changes size: it lights up and leans after the finger. Asked for by the user. The dock is as it was: its bar and lens still swell while held.
