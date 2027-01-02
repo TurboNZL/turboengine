@@ -445,3 +445,22 @@ fn a_row_dragged_by_its_grip_says_what_it_went_past() {
     assert_eq!(drag("Tea", -60.0), [r#"order {"id":"c","passed":"b"}"#]);
     assert_eq!(drag("Eggs", 8.0), Vec::<String>::new(), "not past another");
 }
+
+#[test]
+fn a_row_held_at_the_edge_takes_the_page_along() {
+    let mut w = page((0..60).map(|i| Line { id: format!("{i}"), title: format!("Row {i}"), ..Line::default() }.into()).collect());
+    let s = &mut w.screen.sections[0];
+    (s.set, s.shift) = (Set::Lines, Some(Act { act: "order".into(), ..Act::default() }));
+    let mut d = Desk::new(w, vec2(400.0, 700.0));
+    let from = d.nodes.iter().rfind(|n| n.0 == "Move Row 1").unwrap().1.center();
+    let to = pos2(from.x, 690.0);
+    let button = |pos, pressed| Event::PointerButton { pos, button: PointerButton::Primary, pressed, modifiers: Default::default() };
+    d.frame(vec![Event::PointerMoved(from)]);
+    d.frame(vec![button(from, true)]);
+    for i in 1..=10 { d.frame(vec![Event::PointerMoved(from + (to - from) * (i as f32 / 10.0))]); }
+    d.run(600);
+    d.frame(vec![button(to, false)]);
+    d.run(30);
+    let sent: Vec<_> = d.took().into_iter().map(|t| format!("{} {}", t.0, t.1)).collect();
+    assert_eq!(sent, [r#"order {"id":"1","passed":"59"}"#]);
+}

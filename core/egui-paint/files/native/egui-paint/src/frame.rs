@@ -66,6 +66,7 @@ pub(crate) fn draw(me: &mut Painter, ui: &mut Ui, w: &Window, place: Place, glas
     let under_bar = top - view.top();
     let mut under = ui.new_child(UiBuilder::new().max_rect(view));
     under.set_clip_rect(view);
+    me.seen = egui::Rangef::new(top, rect.bottom() - low);
     let look = (s.look != me.look).then(|| s.look.clone());
     me.look = s.look.clone();
     // a page that has just come slides in and brightens

@@ -79,6 +79,8 @@ pub struct Painter {
     /// the row that is being swiped, or is on its way back
     pub(crate) swiping: Option<parts::Swiping>,
     pub(crate) sorting: Option<Sorting>,
+    /// What of the page is not under the bar, the dock or the foot.
+    pub(crate) seen: egui::Rangef,
     /// The next row drawn has a grip; what the grip heard is left in `gripped`.
     pub(crate) movable: bool,
     pub(crate) gripped: Option<egui::Response>,
@@ -104,7 +106,7 @@ impl Painter {
     }
     /// For an app that has set up egui's fonts and style itself, with the same kit. When its palette changes, set `k` anew.
     pub fn inside(k: Kit, kitchen: Kitchen) -> Painter {
-        Painter { k, kitchen, dock: Dock::default(), desk: Desk::default(), menu: None, key: String::new(), sheet: String::new(), heights: HashMap::new(), swiping: None, sorting: None, movable: false, gripped: None, find: None, message: None, look: String::new(), picks: None, tabs_on_top: false, stood: (0, false), came: None }
+        Painter { k, kitchen, dock: Dock::default(), desk: Desk::default(), menu: None, key: String::new(), sheet: String::new(), heights: HashMap::new(), swiping: None, sorting: None, seen: egui::Rangef::EVERYTHING, movable: false, gripped: None, find: None, message: None, look: String::new(), picks: None, tabs_on_top: false, stood: (0, false), came: None }
     }
     /// A short message, said once; it goes by itself.
     pub fn say(&mut self, s: Say) { self.message = Some((s, -1.0)); }

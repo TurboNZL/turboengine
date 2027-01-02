@@ -2,6 +2,10 @@
 
 package turbonzl.kit.paint
 
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.LocalPinnableContainer
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.animation.core.snap
 import androidx.compose.ui.unit.Density
 import androidx.compose.foundation.shape.CornerSize
@@ -277,6 +281,8 @@ internal class Sorting(val ids: List<String>) {
     var held by mutableStateOf(false); private set
     private var pulled by mutableFloatStateOf(0f)
     val high = mutableStateMapOf<Int, Int>()
+    /** Where the finger is on the screen, from its last move. */
+    var at = 0f
     private fun tall(i: Int) = (high[i] ?: high.values.firstOrNull() ?: 0).toFloat()
     private fun top(i: Int): Float { var y = 0f; for (x in 0 until i) y += tall(x); return y }
     fun start(i: Int) { from = i; to = i; pulled = 0f; held = true }
@@ -284,14 +290,17 @@ internal class Sorting(val ids: List<String>) {
     /** Goes among the rows next to it that can be moved themselves. Answers whether it has come to another place. */
     fun pull(by: Float): Boolean {
         if (from < 0) return false
-        var first = from; while (first > 0 && ids[first - 1].isNotEmpty()) first--
-        var last = from; while (last < ids.lastIndex && ids[last + 1].isNotEmpty()) last++
+        val first = first(); val last = last()
         pulled = (pulled + by).coerceIn(top(first) - top(from), top(last) + tall(last) - tall(from) - top(from))
         val was = to; val t = top(from) + pulled
         while (to < last && t + tall(from) > top(to + 1) + tall(to + 1) / 2) to++
         while (to > first && t < top(to - 1) + tall(to - 1) / 2) to--
         return to != was
     }
+    private fun first(): Int { var i = from; while (i > 0 && ids[i - 1].isNotEmpty()) i--; return i }
+    private fun last(): Int { var i = from; while (i < ids.lastIndex && ids[i + 1].isNotEmpty()) i++; return i }
+    /** Whether there is further to go that way. */
+    fun further(by: Float): Boolean = from >= 0 && if (by < 0) pulled > top(first()) - top(from) + 0.5f else pulled < top(last()) + tall(last()) - tall(from) - top(from) - 0.5f
     /** Let go: the rows stay as they are until the core has answered. Answers the moved row and the farthest it went past. */
     fun drop(): Pair<String, String>? { held = false; return if (from >= 0 && to != from) ids[from] to ids[to] else { reset(); null } }
     /** How far the `i`th row stands from its place. */
@@ -308,7 +317,7 @@ internal class Sorting(val ids: List<String>) {
 
 /** One row of a sortable section: where it stands while another, or it, is dragged. */
 @Composable
-internal fun Sorted(sort: Sorting, i: Int, l: JSONObject, desk: Desk, shift: JSONObject) {
+internal fun Sorted(sort: Sorting, i: Int, l: JSONObject, desk: Desk, shift: JSONObject, page: LazyGridState, seen: () -> ClosedFloatingPointRange<Float>) {
     val k = LocalKitchen.current; val p = LocalPalette.current; val haptic = LocalHapticFeedback.current; val id = sort.ids[i]
     val dragged = sort.held && sort.from == i
     // let go, it settles from where the finger left it
@@ -317,13 +326,28 @@ internal fun Sorted(sort: Sorting, i: Int, l: JSONObject, desk: Desk, shift: JSO
     val moves = listOfNotNull(
         sort.ids.getOrNull(i - 1)?.takeIf { it.isNotEmpty() }?.let { CustomAccessibilityAction(k.words.moveUp) { send(it); true } },
         sort.ids.getOrNull(i + 1)?.takeIf { it.isNotEmpty() }?.let { CustomAccessibilityAction(k.words.moveDown) { send(it); true } })
+    val dragging = sort.held && sort.from == i
+    // the row stays in being while it is held, however far the page goes
+    val pin = LocalPinnableContainer.current
+    DisposableEffect(dragging) { val held = if (dragging) pin?.pin() else null; onDispose { held?.release() } }
+    // held near an edge, the page comes along as far as the rows it can go among do
+    val zone = with(LocalDensity.current) { 64.dp.toPx() }; val speed = with(LocalDensity.current) { 700.dp.toPx() }
+    if (dragging) LaunchedEffect(Unit) {
+        var was = withFrameNanos { it }
+        while (true) {
+            val now = withFrameNanos { it }; val passed = ((now - was) / 1e9f).coerceAtMost(0.05f); was = now
+            val room = seen(); val near = ((sort.at - room.endInclusive + zone) / zone).coerceIn(0f, 1f) - ((room.start + zone - sort.at) / zone).coerceIn(0f, 1f)
+            if (near != 0f && sort.further(near) && sort.pull(page.scrollBy(near * speed * passed))) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        }
+    }
+    var spot by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val grip: (@Composable () -> Unit)? = if (id.isEmpty()) null else ({
-        Box(Modifier.size(44.dp).pointerInput(sort, i) {
+        Box(Modifier.size(44.dp).onGloballyPositioned { spot = it }.pointerInput(sort, i) {
             detectDragGestures(
-                onDragStart = { sort.start(i); haptic.performHapticFeedback(HapticFeedbackType.LongPress) },
+                onDragStart = { at -> sort.start(i); spot?.let { sort.at = it.localToRoot(at).y }; haptic.performHapticFeedback(HapticFeedbackType.LongPress) },
                 onDragEnd = { sort.drop()?.let { (_, passed) -> send(passed) } },
                 onDragCancel = { sort.reset() },
-            ) { change, by -> change.consume(); if (sort.pull(by.y)) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+            ) { change, by -> change.consume(); spot?.let { sort.at = it.localToRoot(change.position).y }; if (sort.pull(by.y)) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
         }.semantics { contentDescription = k.words.moveIt(l.text("title")); customActions = moves }, contentAlignment = Alignment.Center) { Glyph(turbonzl.kit.R.drawable.kit_grip_vertical, null, Modifier.size(20.dp), p.muted) }
     })
     // the corners go with where it stands now; the dragged one is solid, as a card's own fill would let the row under it show through

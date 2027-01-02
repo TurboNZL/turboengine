@@ -2,6 +2,8 @@
 
 package turbonzl.kit.paint
 
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.zIndex
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -37,13 +39,16 @@ private val WIDE = 700.dp
 @Composable
 fun Page(s: JSONObject, desk: Desk, room: PaddingValues, state: LazyGridState = rememberLazyGridState(), tools: Boolean = false) {
     val sorts = remember { HashMap<String, Sorting>() }
+    // what of the page is not under the bar, the dock or the foot, on the screen
+    val stands = remember { floatArrayOf(0f, 0f) }; val density = LocalDensity.current
+    val seen = { with(density) { (stands[0] + room.calculateTopPadding().toPx())..(stands[1] - room.calculateBottomPadding().toPx()) } }
     val gap = LocalLook.current.gap; val spots = remember { HashMap<String, Int>() }; val look = s.text("look"); val back = with(LocalDensity.current) { 90.dp.roundToPx() }
     LaunchedEffect(look) { spots[look]?.let { state.animateScrollToItem(it, -back) } }
     val within = s.optJSONObject("places"); val at = within?.text("at").orEmpty(); val was = remember { arrayOf(at) }; LaunchedEffect(at) { if (was[0] != at) { was[0] = at; state.scrollToItem(0) } }
     val sections = s.optJSONArray("sections").objects(); val more by rememberUpdatedState(s.act("more")); val size = sections.sumOf { it.optJSONArray("parts")?.length() ?: 0 }
     if (more != null) LaunchedEffect(state, size) { snapshotFlow { (state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= state.layoutInfo.totalItemsCount - 5 }.distinctUntilChanged().collect { end -> if (end && size > 0) more?.let { desk.use(it) } } }
     BoxWithConstraints { val wide = maxWidth > WIDE; val half = if (wide) 2 else Int.MAX_VALUE
-        LazyVerticalGrid(GridCells.Fixed(if (wide) 4 else 2), Modifier.fillMaxSize().imePadding(), state, room, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyVerticalGrid(GridCells.Fixed(if (wide) 4 else 2), Modifier.fillMaxSize().imePadding().onGloballyPositioned { stands[0] = it.positionInRoot().y; stands[1] = stands[0] + it.size.height }, state, room, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             var n = 0; spots.clear()
             // a row that is dragged, or has been, is not slid a second time by the list
             fun cell(key: String, top: Dp, span: Int = Int.MAX_VALUE, sort: Sorting? = null, i: Int = 0, draw: @Composable () -> Unit) { n++; item(key, { GridItemSpan(minOf(span, maxLineSpan)) }) { Box((if (sort == null) Modifier.animateItem() else Modifier.zIndex(if (sort.from == i) 1f else 0f).onSizeChanged { sort.high[i] = it.height }).padding(top = top)) { draw() } } }
@@ -74,7 +79,7 @@ fun Page(s: JSONObject, desk: Desk, room: PaddingValues, state: LazyGridState = 
                         cell("$id $key", if (k == 0 && name.isNotEmpty()) 0.dp else 10.dp, if (row && p.has("picture")) half else Int.MAX_VALUE) { if (row) LineRow(p, desk, Edge(true, true)) else Column(Modifier.fillMaxWidth()) { PartOf(p, desk) } } } }
                     SetKind.lines -> { head()
                         val shift = x.act("shift"); val sort = shift?.let { val ids = parts.map { p -> if (p.text("part") == PartKind.line.name) p.text("id") else "" }; sorts[id]?.takeIf { s -> s.ids == ids } ?: Sorting(ids).also { s -> sorts[id] = s } }
-                        steady(parts).forEachIndexed { k, key -> val p = parts[k]; cell("$id $key", if (k > 0) 2.dp else if (name.isEmpty()) 10.dp else 0.dp, sort = sort, i = k) { if (p.text("part") != PartKind.line.name) Column(Modifier.fillMaxWidth()) { PartOf(p, desk) } else if (sort != null) Sorted(sort, k, p, desk, shift!!) else LineRow(p, desk, Edge(k == 0, k == parts.lastIndex)) } } }
+                        steady(parts).forEachIndexed { k, key -> val p = parts[k]; cell("$id $key", if (k > 0) 2.dp else if (name.isEmpty()) 10.dp else 0.dp, sort = sort, i = k) { if (p.text("part") != PartKind.line.name) Column(Modifier.fillMaxWidth()) { PartOf(p, desk) } else if (sort != null) Sorted(sort, k, p, desk, shift!!, state, seen) else LineRow(p, desk, Edge(k == 0, k == parts.lastIndex)) } } }
                     // a wide picture takes a phone's whole width
                     SetKind.grid -> { head(); steady(parts).forEachIndexed { k, key -> val whole = !wide && parts[k].optJSONObject("picture")?.text("shape") == PictureShape.wide.name; cell("$id $key", 10.dp, if (whole) Int.MAX_VALUE else 1) { Column { PartOf(parts[k], desk) } } } }
                 }

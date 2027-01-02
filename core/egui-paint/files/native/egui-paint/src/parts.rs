@@ -160,6 +160,12 @@ impl Painter {
                     while to > first && t < tops[to - 1] + high[to - 1] / 2.0 { to -= 1; }
                     s.to = to;
                     top = Some(t);
+                    // held near an edge, the page comes along as far as the rows it can go among do
+                    const EDGE_ZONE: f32 = 64.0;
+                    let up = ((self.seen.min + EDGE_ZONE - p.y) / EDGE_ZONE).clamp(0.0, 1.0);
+                    let below = ((p.y - self.seen.max + EDGE_ZONE) / EDGE_ZONE).clamp(0.0, 1.0);
+                    let by = if r.top() + tops[first] < self.seen.min { up } else { 0.0 } - if r.top() + tops[last] + high[last] > self.seen.max { below } else { 0.0 };
+                    if by != 0.0 { ui.scroll_with_delta_animation(vec2(0.0, by * 700.0 * ui.input(|i| i.stable_dt.min(0.05))), egui::style::ScrollAnimation::none()); }
                 }
                 if !down {
                     s.held = false;
