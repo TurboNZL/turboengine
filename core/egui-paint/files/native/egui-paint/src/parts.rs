@@ -103,7 +103,7 @@ impl Painter {
                     }
                     return y - r.top();
                 }
-                if set == Set::Lines && let Some(shift) = &x.shift { return self.sorted(ui, glass, id, &x.parts, &names, shift, at(r.left(), y, r.width())) + y - r.top(); }
+                if set == Set::Lines && x.area != turbo_screens::Area::Rail && let Some(shift) = &x.shift { return self.sorted(ui, glass, id, &x.parts, &names, shift, at(r.left(), y, r.width())) + y - r.top(); }
                 // what a row not laid out yet is taken to be as high as: the one laid out last
                 let mut usual = None;
                 for (i, (p, name)) in x.parts.iter().zip(&names).enumerate() {

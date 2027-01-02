@@ -12,11 +12,13 @@ macro_rules! pages { ($($(#[$m:meta])* $page:ident { $($name:ident),* $(,)? })*)
     impl $crate::PageName for $page { const PAGE: &'static str = stringify!($page); const NAMES: &'static [&'static str] = &[$(stringify!($name)),*]; fn name(self) -> &'static str { match self { $($page::$name => stringify!($name)),* } } }
 )* } }
 
-/// Where a section or tool stands. Main and Side are for sections, Bar and Title for tools.
+/// Where a section or tool stands. Main, Side and Rail are for sections, Bar and Title for tools.
+/// Rail: a narrow column at the start of a wide window, beside the page, for moving about (tags, folders). A narrow window does not show it at all, so give a phone
+/// another way there (a key that opens a sheet). Rows there are not dragged.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, VariantNames)]
 #[serde(rename_all = "camelCase")]
 #[strum(serialize_all = "camelCase")]
-pub enum Area { #[default] Main, Side, Bar, Title }
+pub enum Area { #[default] Main, Side, Rail, Bar, Title }
 impl Area { pub(crate) fn is_main(&self) -> bool { *self == Area::Main } }
 
 /// `put`: each area with its names in their order. `not`: what this platform leaves out, and why.

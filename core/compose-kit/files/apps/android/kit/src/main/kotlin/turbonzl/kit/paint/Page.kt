@@ -2,6 +2,7 @@
 
 package turbonzl.kit.paint
 
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
@@ -31,6 +32,7 @@ import turbonzl.kit.*
 
 /** How wide a page is before things stand beside each other. */
 private val WIDE = 700.dp
+private val RAIL = 240.dp
 
 /**
  * One page of the core's. The bar, the dock and the foot stand outside it, because they float over it: see [FootOf]. `room`: what they take. `tools`: the page has no
@@ -45,10 +47,16 @@ fun Page(s: JSONObject, desk: Desk, room: PaddingValues, state: LazyGridState = 
     val gap = LocalLook.current.gap; val spots = remember { HashMap<String, Int>() }; val look = s.text("look"); val back = with(LocalDensity.current) { 90.dp.roundToPx() }
     LaunchedEffect(look) { spots[look]?.let { state.animateScrollToItem(it, -back) } }
     val within = s.optJSONObject("places"); val at = within?.text("at").orEmpty(); val was = remember { arrayOf(at) }; LaunchedEffect(at) { if (was[0] != at) { was[0] = at; state.scrollToItem(0) } }
-    val sections = s.optJSONArray("sections").objects(); val more by rememberUpdatedState(s.act("more")); val size = sections.sumOf { it.optJSONArray("parts")?.length() ?: 0 }
+    val every = s.optJSONArray("sections").objects(); val (rail, sections) = every.partition { it.text("area") == "rail" }; val more by rememberUpdatedState(s.act("more")); val size = sections.sumOf { it.optJSONArray("parts")?.length() ?: 0 }
     if (more != null) LaunchedEffect(state, size) { snapshotFlow { (state.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= state.layoutInfo.totalItemsCount - 5 }.distinctUntilChanged().collect { end -> if (end && size > 0) more?.let { desk.use(it) } } }
-    BoxWithConstraints { val wide = maxWidth > WIDE; val half = if (wide) 2 else Int.MAX_VALUE
-        LazyVerticalGrid(GridCells.Fixed(if (wide) 4 else 2), Modifier.fillMaxSize().imePadding().onGloballyPositioned { stands[0] = it.positionInRoot().y; stands[1] = stands[0] + it.size.height }, state, room, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    val cardOf = @Composable { x: JSONObject -> val name = x.text("title"); val parts = x.optJSONArray("parts").objects()
+        if (name.isEmpty()) Column(Modifier.fillMaxWidth().card().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { val here = this; Inside { here.Parts(parts, desk) } } else Section(name) { val here = this; Inside { here.Parts(parts, desk) } } }
+    val way = LocalLayoutDirection.current
+    BoxWithConstraints { val aside = maxWidth > WIDE && rail.isNotEmpty(); val wide = (if (aside) maxWidth - RAIL else maxWidth) > WIDE; val half = if (wide) 2 else Int.MAX_VALUE
+        // beside a rail the page starts at the rail's edge
+        val around = if (aside) PaddingValues(10.dp, room.calculateTopPadding(), room.calculateEndPadding(way), room.calculateBottomPadding()) else room
+        Row { if (aside) Rail(rail, desk, room, cardOf)
+        LazyVerticalGrid(GridCells.Fixed(if (wide) 4 else 2), Modifier.weight(1f).fillMaxHeight().imePadding().onGloballyPositioned { stands[0] = it.positionInRoot().y; stands[1] = stands[0] + it.size.height }, state, around, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             var n = 0; spots.clear()
             // a row that is dragged, or has been, is not slid a second time by the list
             fun cell(key: String, top: Dp, span: Int = Int.MAX_VALUE, sort: Sorting? = null, i: Int = 0, draw: @Composable () -> Unit) { n++; item(key, { GridItemSpan(minOf(span, maxLineSpan)) }) { Box((if (sort == null) Modifier.animateItem() else Modifier.zIndex(if (sort.from == i) 1f else 0f).onSizeChanged { sort.high[i] = it.height }).padding(top = top)) { draw() } } }
@@ -56,8 +64,6 @@ fun Page(s: JSONObject, desk: Desk, room: PaddingValues, state: LazyGridState = 
             if (title.isNotEmpty() || keys.isNotEmpty()) cell("title", 0.dp) { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { Text(title, Modifier.weight(1f).padding(start = 4.dp, bottom = 2.dp).semantics { heading() }, style = MaterialTheme.typography.headlineMedium); for (k in keys) KeyOf(k, desk, 44.dp) } }
             if (within != null) cell("places", 4.dp) { PlacesOf(within, desk) }
             val top = s.optJSONArray("top").objects(); if (top.isNotEmpty()) cell("top", 10.dp) { Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) { Parts(top, desk) } }
-            val cardOf = @Composable { x: JSONObject -> val name = x.text("title"); val parts = x.optJSONArray("parts").objects()
-                if (name.isEmpty()) Column(Modifier.fillMaxWidth().card().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { val here = this; Inside { here.Parts(parts, desk) } } else Section(name) { val here = this; Inside { here.Parts(parts, desk) } } }
             val halved = { x: JSONObject -> wide && !x.optBoolean("wide") && x.text("set") == SetKind.card.name }
             var taken = 0
             for ((i, x) in sections.withIndex()) {
@@ -83,6 +89,23 @@ fun Page(s: JSONObject, desk: Desk, room: PaddingValues, state: LazyGridState = 
                     // a wide picture takes a phone's whole width
                     SetKind.grid -> { head(); steady(parts).forEachIndexed { k, key -> val whole = !wide && parts[k].optJSONObject("picture")?.text("shape") == PictureShape.wide.name; cell("$id $key", 10.dp, if (whole) Int.MAX_VALUE else 1) { Column { PartOf(parts[k], desk) } } } }
                 }
+            }
+        }
+        }
+    }
+}
+
+/** The column at the start of a wide window: each section under the last, scrolling by itself. */
+@Composable
+private fun Rail(sections: List<JSONObject>, desk: Desk, room: PaddingValues, cardOf: @Composable (JSONObject) -> Unit) {
+    val way = LocalLayoutDirection.current; val start = room.calculateStartPadding(way)
+    Column(Modifier.width(RAIL + start).fillMaxHeight().verticalScroll(rememberScrollState()).padding(start = start, top = room.calculateTopPadding(), bottom = room.calculateBottomPadding()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        for (x in sections) {
+            if (x.text("set") == SetKind.card.name) { cardOf(x); continue }
+            val name = x.text("title"); val parts = x.optJSONArray("parts").objects(); val joined = x.text("set") == SetKind.lines.name
+            Column(verticalArrangement = Arrangement.spacedBy(if (joined) 2.dp else 10.dp)) {
+                if (name.isNotEmpty()) Text(name, Modifier.padding(start = 6.dp, bottom = 3.dp).semantics { heading() }, style = MaterialTheme.typography.titleSmall, color = LocalPalette.current.muted)
+                parts.forEachIndexed { k, p -> if (p.text("part") == PartKind.line.name) LineRow(p, desk, if (joined) Edge(k == 0, k == parts.lastIndex) else Edge(true, true)) else Column(Modifier.fillMaxWidth()) { PartOf(p, desk) } }
             }
         }
     }

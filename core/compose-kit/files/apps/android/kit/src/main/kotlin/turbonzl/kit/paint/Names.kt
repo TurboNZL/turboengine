@@ -13,7 +13,7 @@ enum class Typing { words, title, number, address, secret, code }
 enum class Step { welcome, working, done, failed }
 enum class Lettering { default, smallcaps, mono }
 enum class Edges { none, shadow, outline }
-enum class Area { main, side, bar, title }
+enum class Area { main, side, rail, bar, title }
 enum class PictureShape { usual, square, wide, tall }
 enum class Band { top, good, warn, bad, muted }
 

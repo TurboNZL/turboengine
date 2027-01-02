@@ -10,6 +10,8 @@ const EDGE: f32 = 12.0;
 /// a page is no wider than this, two cards beside each other from the second
 const WIDE: f32 = 1080.0;
 const TWO: f32 = 700.0;
+/// how wide the column at the start is
+const RAIL: f32 = 240.0;
 
 fn layer<R>(ctx: &egui::Context, id: &str, order: Order, r: Rect, f: impl FnOnce(&mut Ui) -> R) -> R {
     egui::Area::new(Id::unique(id)).order(order).fixed_pos(r.min).constrain(false).fade_in(false).show(ctx, |ui| { ui.set_clip_rect(ctx.content_rect()); ui.allocate_rect(r, Sense::hover()); f(ui) }).inner
@@ -174,6 +176,19 @@ impl Painter {
     /// The title of a page that was not opened from another, then places, what is on every place, and the sections. Answers where it ends.
     fn page(&mut self, ui: &mut Ui, glass: &mut Glass, s: &Screen, r: Rect, two: bool, look: Option<&str>) -> f32 {
         let k = self.k.clone();
+        // on a wide window the rail stands at the start, and stays in sight while the page goes by if it is short enough
+        let (mut r, mut two, mut rail_end) = (r, two, r.top());
+        if two && s.sections.iter().any(|x| x.area == Area::Rail) {
+            let id = Id::unique("painter rail");
+            let high: f32 = ui.data(|d| d.get_temp(id)).unwrap_or(0.0);
+            let top = if high <= self.seen.span() - 12.0 { r.top().max(self.seen.min + 6.0) } else { r.top() };
+            let mut y = top;
+            for (i, x) in s.sections.iter().enumerate().filter(|x| x.1.area == Area::Rail) { y += self.stand(ui, glass, s, i, x, Rect::from_min_size(pos2(r.left(), y), vec2(RAIL, 0.0)), look); }
+            ui.data_mut(|d| d.insert_temp(id, y - top));
+            rail_end = r.top() + (y - top);
+            r.min.x += RAIL + 10.0;
+            two = r.width() > TWO;
+        }
         let mut y = r.top();
         let tools: &[turbo_screens::Key] = if s.find.is_none() && s.back.is_none() { &s.tools } else { &[] };
         if s.back.is_none() && (!s.title.is_empty() || !s.by_title.is_empty() || !tools.is_empty()) {
@@ -219,19 +234,20 @@ impl Painter {
         if !s.top.is_empty() { y += 4.0; y += self.parts(ui, glass, Id::unique("painter top"), &s.top, Rect::from_min_size(pos2(r.left(), y), vec2(r.width(), 0.0)), 10.0) + 6.0; }
         // on a wide window, what the layout put at the side stands in a column of its own
         let at_side = |x: &&Section| x.area == Area::Side;
-        if two && s.sections.iter().any(|x| at_side(&x)) && !s.sections.iter().all(|x| at_side(&x)) {
+        let shown = || s.sections.iter().enumerate().filter(|x| x.1.area != Area::Rail);
+        if two && shown().any(|x| at_side(&x.1)) && !shown().all(|x| at_side(&x.1)) {
             let side = (r.width() * 0.34).min(360.0);
             let main = r.width() - side - 10.0;
             let (mut left, mut right) = (y, y);
-            for (i, x) in s.sections.iter().enumerate() {
+            for (i, x) in shown() {
                 let (from, w, y) = if at_side(&x) { (r.left() + main + 10.0, side, &mut right) } else { (r.left(), main, &mut left) };
                 *y += self.stand(ui, glass, s, i, x, Rect::from_min_size(pos2(from, *y), vec2(w, 0.0)), look);
             }
-            return left.max(right);
+            return left.max(right).max(rail_end);
         }
         // else cards stand in two columns where there is room, each under the one that ends higher: a short card leaves no hole beside a tall one
         let (mut left, mut right) = (y, y);
-        for (i, x) in s.sections.iter().enumerate() {
+        for (i, x) in shown() {
             let half = two && !x.wide && x.set == turbo_screens::Set::Card;
             let w = if half { (r.width() - 10.0) / 2.0 } else { r.width() };
             let second = half && right < left;
@@ -240,7 +256,7 @@ impl Painter {
             let end = y + self.stand(ui, glass, s, i, x, at, look);
             if !half { (left, right) = (end, end); } else if second { right = end; } else { left = end; }
         }
-        left.max(right)
+        left.max(right).max(rail_end)
     }
 
     /// The page's section number `i` at its place, in sight if the description asks to look at it. Answers how high it is.

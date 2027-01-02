@@ -41,6 +41,7 @@ The module tests itself on every push that touches it (`.github/workflows/screen
 - The first run of check 3 found 18 things in the two apps' painters that no core knew of, most of them only heard by somebody with a screen reader.
 
 ## Changes
+- 2027-01-02: `Area::Rail`: a narrow column at the start of a wide window for tags or folders. A narrow window does not show it, so keep a key that opens the same rows in a sheet.
 - 2027-01-02: a date picker. `calendar(month, chosen, today, &turn, &pick)` makes a `Part::Calendar`: one month, weeks from Monday. An arrow sends `turn` with `of` = the month to show ("2027-02"), a day sends `pick` with `of` = its date ("2027-02-14"); the app's core holds both. `date_words(date)` gives "Sunday 14 February 2027" for the row that opens it (usually in a `Sheet`).
 - 2027-01-02: rows in the person's own order. `Section.shift`: in a `Set::Lines` section each row with an `id` has a grip; let go, it sends `{ "id", "passed" }` (the moved row, and the farthest one it went past). Alt+Up and Alt+Down on the grip, and "Move up" and "Move down" to a screen reader. Held near the top or bottom, the page scrolls along.
 - 2027-01-02: `Line { swipe_right, swipe_left }`: a `Swipe { icon, word, act, bad, leaves }` for pulling a row to a side. The icon and the word lie under it and light up once far enough (84 dp), and letting go (or a fast flick) sends the act; `leaves` slides the row off. Mouse and touch in egui; on Android each is also a screen reader action. A swipe is only a shortcut: offer what it does in the row's menu too.

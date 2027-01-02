@@ -30,7 +30,6 @@ class Seen private constructor(from: JSONObject, name: String, private val log: 
         /** Fields that are not the painter's to read. */
         private val FINE = setOf(
             "window.again", // the app asks the core again
-            "sections.area", // a layout for a wide window; the phone has one column
             "say.seconds", // the app takes the message away
         )
     }

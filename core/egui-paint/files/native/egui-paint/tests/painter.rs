@@ -464,3 +464,13 @@ fn a_row_held_at_the_edge_takes_the_page_along() {
     let sent: Vec<_> = d.took().into_iter().map(|t| format!("{} {}", t.0, t.1)).collect();
     assert_eq!(sent, [r#"order {"id":"1","passed":"59"}"#]);
 }
+
+#[test]
+fn a_rail_stands_beside_a_wide_page_and_not_on_a_narrow_one() {
+    for (wide, shown) in [(1000.0, true), (400.0, false)] {
+        let mut w = page(vec![Line { title: "In the rail".into(), act: Some(Act { act: "tag".into(), ..Act::default() }), ..Line::default() }.into()]);
+        w.screen.sections[0].area = turbo_screens::Area::Rail;
+        let d = Desk::new(w, vec2(wide, 700.0));
+        assert_eq!(d.nodes.iter().any(|n| n.0.contains("In the rail")), shown, "at {wide}");
+    }
+}
