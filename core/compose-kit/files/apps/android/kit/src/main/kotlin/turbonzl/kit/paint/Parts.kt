@@ -537,6 +537,7 @@ fun ColumnScope.PartOf(p: JSONObject, desk: Desk) {
         PartKind.busy -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { Loading(Modifier.size(28.dp)); Said(p.text("text"), Tone.quiet) }
         PartKind.blank -> k.icon(p.text("icon")).let { if (it != null) Blank(it, p.text("text")) else Said(p.text("text"), Tone.quiet) }
         PartKind.arrange -> ArrangeOf(p, desk)
+        PartKind.calendar -> CalendarOf(p, desk)
         PartKind.appearance -> { val w = k.wearing(); val name = p.text("act"); fun set(what: String, v: Any) = desk.use(JSONObject().put("act", name).put("of", what), v)
             AppearancePanel(w.style, w.palette, w.follow, w.palettes, sample(p, p.text("add")), { set("style", it) }, { set("palette", it) }, { set("follow", it) }, k.words.run { PanelWords(look, lookNote, colours, coloursNote, dark, light, follow, preview) }) }
         PartKind.lookSample -> Preview(sample(p, p.text("button")), k.words.preview)
@@ -646,6 +647,32 @@ private fun ArrangeOf(o: JSONObject, desk: Desk) {
                 }.semantics { contentDescription = k.words.moveIt(label) }), contentAlignment = Alignment.Center) {
                     if (on) Glyph(turbonzl.kit.R.drawable.kit_grip_vertical, null, Modifier.size(20.dp), p.muted)
                 }
+            }
+        }
+    }
+}
+
+/** A month: its name between two arrows, the days of the week over seven columns, and a round button for each day. */
+@Composable
+private fun CalendarOf(o: JSONObject, desk: Desk) {
+    val p = LocalPalette.current; val t = MaterialTheme.typography
+    val heads = o.optJSONArray("heads").words(); val days = o.optJSONArray("days").objects()
+    val turns = listOf(o.act("earlier") to o.text("before"), o.act("later") to o.text("after"))
+    @Composable fun Turn(i: Int) { val (act, name) = turns[i]
+        Box(Modifier.size(44.dp).clip(CircleShape).clickable(onClickLabel = name, role = Role.Button) { act?.let { desk.use(it) } }.semantics { contentDescription = name }, contentAlignment = Alignment.Center) { Glyph(turbonzl.kit.R.drawable.kit_arrow_left, null, Modifier.size(20.dp).graphicsLayer { scaleX = if (i == 0) 1f else -1f }, p.muted) } }
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.widthIn(max = 420.dp).fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Turn(0); Text(o.text("title"), Modifier.weight(1f).semantics { heading() }, style = t.titleMedium, textAlign = TextAlign.Center); Turn(1) }
+            Row(Modifier.fillMaxWidth()) { for (h in heads) Text(h, Modifier.weight(1f).padding(vertical = 4.dp), color = p.muted, style = t.labelMedium, textAlign = TextAlign.Center) }
+            for (week in days.chunked(7)) Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
+                for (d in week) Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    val label = d.text("label"); val said = d.text("said"); val on = d.optBoolean("on"); val now = d.optBoolean("today"); val act = d.act()
+                    if (label.isNotEmpty()) Box(Modifier.size(40.dp).clip(CircleShape).then(if (on) Modifier.background(p.accent) else if (now) Modifier.border(1.5.dp, p.accent, CircleShape) else Modifier)
+                        .then(if (act != null) Modifier.selectable(selected = on, role = Role.Button) { desk.use(act) } else Modifier).semantics { contentDescription = said }, contentAlignment = Alignment.Center) {
+                        Text(label, color = if (on) p.accentInk else Color.Unspecified, style = t.bodyMedium, fontWeight = if (on || now) FontWeight.Bold else null)
+                    }
+                }
+                repeat(7 - week.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }

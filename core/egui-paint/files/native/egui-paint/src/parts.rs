@@ -464,6 +464,7 @@ impl Painter {
                 28.0
             }
             Part::Arrange { rows, flip, shift } => self.arrange(ui, id, rows, flip, shift, r),
+            Part::Calendar { title, heads, days, earlier, before, later, after } => self.calendar(ui, id, title, heads, days, [(earlier, before), (later, after)], r),
             Part::Blank { icon, text } => {
                 if let Some(i) = icons::of(&self.kitchen, *icon) { ic::draw(ui.painter(), i, Rect::from_center_size(pos2(x + w / 2.0, y + 36.0), Vec2::splat(34.0)), see(k.p.muted, 0.7)); }
                 let mut j = wrapped(text, 14.0, 450.0, k.p.muted, w.min(360.0), 8);
@@ -567,6 +568,39 @@ impl Painter {
         if let Some((row, to)) = send { self.desk.use_(shift, json!({ "id": row, "to": to })); }
         self.desk.arranging.insert(id, s);
         rows.len() as f32 * HIGH
+    }
+
+    /// A month: its name between two arrows, the days of the week over seven columns, and a round button for each day.
+    #[allow(clippy::too_many_arguments)]
+    fn calendar(&mut self, ui: &mut Ui, id: Id, title: &str, heads: &[String], days: &[Day], turns: [(&Act, &String); 2], r: Rect) -> f32 {
+        const TOP: f32 = 44.0;
+        const HEADS: f32 = 24.0;
+        const ROW: f32 = 44.0;
+        let k = self.k.clone();
+        let wide = r.width().min(420.0);
+        let left = r.center().x - wide / 2.0;
+        let each = wide / 7.0;
+        for (i, ((act, name), icon)) in turns.into_iter().zip([ic::LEFT, ic::RIGHT]).enumerate() {
+            let x = if i == 0 { left + each / 2.0 } else { left + wide - each / 2.0 };
+            if kit::key(ui, &k, pos2(x, r.top() + TOP / 2.0), 40.0, icon, name, false, true).clicked() { self.desk.use_(act, Value::Null); }
+        }
+        kit::text(ui.painter(), pos2(r.center().x, r.top() + TOP / 2.0), Align2::CENTER_CENTER, title, 16.0, 600.0, k.p.fg, wide - 2.0 * each);
+        for (i, head) in heads.iter().enumerate() { kit::text(ui.painter(), pos2(left + each * (i as f32 + 0.5), r.top() + TOP + HEADS / 2.0), Align2::CENTER_CENTER, head, 12.0, 550.0, k.p.muted, each); }
+        for (i, d) in days.iter().enumerate() {
+            if d.label.is_empty() { continue; }
+            let mid = pos2(left + each * ((i % 7) as f32 + 0.5), r.top() + TOP + HEADS + ROW * ((i / 7) as f32 + 0.5));
+            let spot = Rect::from_center_size(mid, Vec2::splat(each.min(40.0)));
+            let round = spot.width() / 2.0;
+            if d.on { ui.painter().circle_filled(mid, round, k.p.accent); } else if d.today { ui.painter().circle_stroke(mid, round - 1.0, Stroke::new(1.5, k.p.accent)); }
+            if let Some(a) = &d.act {
+                let q = kit::named(ui, spot, id.with(("day", i)), &d.said, Some(d.on), Sense::click());
+                if !d.on { kit::glow(ui, &k, &q, spot, round); }
+                kit::ring(ui, &k, &q, spot, round);
+                if q.clicked() { self.desk.use_(a, Value::Null); }
+            }
+            kit::text(ui.painter(), mid, Align2::CENTER_CENTER, &d.label, 15.0, if d.on || d.today { 650.0 } else { 450.0 }, if d.on { k.p.accent_ink } else { k.p.fg }, each);
+        }
+        TOP + HEADS + ROW * days.len().div_ceil(7) as f32
     }
 
     fn filled(&self, ui: &Ui, r: Rect, share: f32, faint: bool) {

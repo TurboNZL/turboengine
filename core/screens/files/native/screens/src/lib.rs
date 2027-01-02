@@ -5,11 +5,13 @@ use serde_json::Value;
 use strum::VariantNames;
 
 pub mod examples;
+mod calendar;
 mod layout;
 mod names;
 mod settings;
 mod short;
 mod words;
+pub use calendar::*;
 pub use layout::*;
 pub use names::*;
 pub use settings::*;
@@ -283,6 +285,10 @@ names! {
     Edge { None, Shadow, Outline }
 }
 
+/// A day of `Part::Calendar`; one with no label is a blank. `said`: the whole date, for a screen reader.
+#[derive(Clone, Debug, Default, Serialize)]
+pub struct Day { pub label: String, #[serde(skip_serializing_if = "String::is_empty")] pub said: String, #[serde(skip_serializing_if = "is_false")] pub on: bool, #[serde(skip_serializing_if = "is_false")] pub today: bool, #[serde(skip_serializing_if = "Option::is_none")] pub act: Option<Act> }
+
 /// A row of `Part::Arrange`. `fixed`: it stays as it is. `full`: it is out, and there is no room to put it in.
 #[derive(Clone, Debug, Serialize)]
 pub struct Arranged { pub id: String, pub label: String, pub icon: Icon, #[serde(skip_serializing_if = "is_false")] pub on: bool, #[serde(skip_serializing_if = "is_false")] pub fixed: bool, #[serde(skip_serializing_if = "is_false")] pub full: bool }
@@ -337,6 +343,9 @@ pub enum Part {
     /// writing it (writing is a `Field` of several lines; the core says which of the two there is).
     Markdown { blocks: Vec<Block>, #[serde(skip_serializing_if = "Option::is_none")] act: Option<Act> },
     Remark(Box<Remark>),
+    /// A month to pick a day in, made by `calendar`. `heads`: the seven days over the columns. `days`: row by row, seven to a row, with blank ones before the first.
+    /// `before` and `after` are the months the two arrows go to.
+    Calendar { title: String, heads: Vec<String>, days: Vec<Day>, earlier: Act, before: String, later: Act, after: String },
     /// Boxes on a floor, drawn in the order they are given; as large as fits. Tapping one sends its `act`. `path`: a line walked over the floor. Seen from a corner, or
     /// from the front, where every name has room.
     Map { boxes: Vec<Solid>, path: Vec<(f64, f64)>, label: String, #[serde(skip_serializing_if = "is_false")] front: bool },

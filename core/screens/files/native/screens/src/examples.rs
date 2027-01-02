@@ -60,6 +60,7 @@ pub fn full(kind: &str) -> Part {
         "meter" => Part::Meter { label: "Reading".into(), note: "3 of 5".into(), share: 0.6 },
         "code" => Part::Code { text: "https://example.org".into(), label: "A code to point a camera at".into() },
         "busy" => Part::Busy { text: "Looking".into() },
+        "calendar" => crate::calendar("2027-01", "2027-01-14", "2027-01-02", &act_(), &act_()),
         "arrange" => Part::Arrange { rows: vec![Arranged { id: "h".into(), label: "Home".into(), icon: Icon::Plus, on: true, fixed: false, full: false }, Arranged { id: "l".into(), label: "Library".into(), icon: Icon::Plus, on: true, fixed: false, full: false }, Arranged { id: "s".into(), label: "Search".into(), icon: Icon::Trash2, on: true, fixed: false, full: false }, Arranged { id: "set".into(), label: "Settings".into(), icon: Icon::Check, on: true, fixed: true, full: false }, Arranged { id: "i".into(), label: "History".into(), icon: Icon::Trash2, on: false, fixed: false, full: false }, Arranged { id: "u".into(), label: "Artists".into(), icon: Icon::Plus, on: false, fixed: false, full: true }], flip: act_(), shift: act_() },
         "blank" => Part::Blank { icon: Icon::Check, text: "Nothing is missing".into() },
         "appearance" => Part::Appearance { act: "look".into(), search, add: word, title: "My things".into(), lines, menu: items },

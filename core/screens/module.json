@@ -11,6 +11,7 @@
     "native/screens/Cargo.toml",
     "native/screens/README.md",
     "native/screens/build.rs",
+    "native/screens/src/calendar.rs",
     "native/screens/src/examples.rs",
     "native/screens/src/layout.rs",
     "native/screens/src/lib.rs",
