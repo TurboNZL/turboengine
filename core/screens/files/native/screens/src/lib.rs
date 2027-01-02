@@ -117,8 +117,10 @@ pub struct Places { pub all: Vec<Choice>, pub at: String, pub go: Act }
 pub struct Find { pub hint: String, pub clear: String, pub text: String, pub turn: u32, pub live: Act, pub enter: Act }
 /// `id`: the same section keeps it, so that a painter changes what it has drawn instead of drawing it anew. `wide`: over the whole width where cards stand side by side.
 /// `area`: where this platform's layout has put it. `name`: the steady name a layout knows it by (`named`).
+/// `shift`: its rows are in the person's own order (`Set::Lines`, every row with an `id`): each has a grip to drag it by. Sent with `{ "id", "passed" }`: the row
+/// that was moved, and the farthest row it went past, on the far side of which it now stands.
 #[derive(Clone, Debug, Default, Serialize)]
-pub struct Section { pub id: String, pub title: String, pub set: Set, pub parts: Vec<Part>, #[serde(skip_serializing_if = "is_false")] pub wide: bool, #[serde(skip_serializing_if = "Area::is_main")] pub area: Area, #[serde(skip)] pub name: &'static str }
+pub struct Section { pub id: String, pub title: String, pub set: Set, pub parts: Vec<Part>, #[serde(skip_serializing_if = "is_false")] pub wide: bool, #[serde(skip_serializing_if = "Area::is_main")] pub area: Area, #[serde(skip_serializing_if = "Option::is_none")] pub shift: Option<Act>, #[serde(skip)] pub name: &'static str }
 /// Slides up over the screen; `close` is sent when the person puts it away. A new `key` is a new sheet, with empty fields. `button`: beside the title.
 #[derive(Clone, Debug, Serialize)]
 pub struct Sheet { pub key: String, pub title: String, #[serde(skip_serializing_if = "Option::is_none")] pub button: Option<Button>, pub parts: Vec<Part>, #[serde(skip_serializing_if = "Vec::is_empty")] pub foot: Vec<Part>, pub close: Act }

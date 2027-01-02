@@ -421,3 +421,27 @@ fn a_row_swipes_to_either_side_and_an_up_and_down_drag_does_nothing() {
     d.press("Milk");
     assert_eq!(d.took().into_iter().map(|t| t.0).collect::<Vec<_>>(), ["open"]);
 }
+
+#[test]
+fn a_row_dragged_by_its_grip_says_what_it_went_past() {
+    let row = |id: &str, t: &str| -> Part { Line { id: id.into(), title: t.into(), ..Line::default() }.into() };
+    let mut w = page(vec![row("a", "Milk"), row("b", "Eggs"), row("c", "Tea")]);
+    let s = &mut w.screen.sections[0];
+    (s.set, s.shift) = (Set::Lines, Some(Act { act: "order".into(), ..Act::default() }));
+    // each from the core's own order: nothing here answers
+    let drag = |of: &str, by: f32| {
+        let mut d = Desk::new(w.clone(), vec2(400.0, 700.0));
+        let from = d.nodes.iter().rfind(|n| n.0 == format!("Move {of}")).unwrap().1.center();
+        let button = |pos, pressed| Event::PointerButton { pos, button: PointerButton::Primary, pressed, modifiers: Default::default() };
+        d.frame(vec![Event::PointerMoved(from)]);
+        d.frame(vec![button(from, true)]);
+        for i in 1..=10 { d.frame(vec![Event::PointerMoved(from + vec2(0.0, by * (i as f32 / 10.0)))]); }
+        d.run(20);
+        d.frame(vec![button(from + vec2(0.0, by), false)]);
+        d.run(90);
+        d.took().into_iter().map(|t| format!("{} {}", t.0, t.1)).collect::<Vec<_>>()
+    };
+    assert_eq!(drag("Milk", 130.0), [r#"order {"id":"a","passed":"c"}"#]);
+    assert_eq!(drag("Tea", -60.0), [r#"order {"id":"c","passed":"b"}"#]);
+    assert_eq!(drag("Eggs", 8.0), Vec::<String>::new(), "not past another");
+}

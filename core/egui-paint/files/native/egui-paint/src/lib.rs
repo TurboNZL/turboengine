@@ -37,6 +37,9 @@ pub struct Sent { pub act: String, pub of: Value, pub value: Value, pub fields: 
 /// The order rows are shown in until the core says another: `base` is the core's, and `held` the row being dragged, with where the pointer took it.
 pub(crate) struct Arranging { pub base: Vec<String>, pub order: Vec<String>, pub held: Option<(String, f32)> }
 
+/// A row dragged by its grip to another place in its section. `base`: the rows as the core had them; once it has others, this is over.
+pub(crate) struct Sorting { pub section: egui::Id, pub base: Vec<String>, pub from: usize, pub to: usize, pub grab: f32, pub held: bool, pub turn: u32 }
+
 /// What one page remembers while it shows: the text of its fields, and an action waiting for its yes.
 #[derive(Default)]
 pub(crate) struct Desk {
@@ -75,6 +78,10 @@ pub struct Painter {
     pub(crate) heights: HashMap<egui::Id, f32>,
     /// the row that is being swiped, or is on its way back
     pub(crate) swiping: Option<parts::Swiping>,
+    pub(crate) sorting: Option<Sorting>,
+    /// The next row drawn has a grip; what the grip heard is left in `gripped`.
+    pub(crate) movable: bool,
+    pub(crate) gripped: Option<egui::Response>,
     /// the box in the bar: which `turn` of the core's it shows
     pub(crate) find: Option<(u32, String)>,
     pub(crate) message: Option<(Say, f64)>,
@@ -97,7 +104,7 @@ impl Painter {
     }
     /// For an app that has set up egui's fonts and style itself, with the same kit. When its palette changes, set `k` anew.
     pub fn inside(k: Kit, kitchen: Kitchen) -> Painter {
-        Painter { k, kitchen, dock: Dock::default(), desk: Desk::default(), menu: None, key: String::new(), sheet: String::new(), heights: HashMap::new(), swiping: None, find: None, message: None, look: String::new(), picks: None, tabs_on_top: false, stood: (0, false), came: None }
+        Painter { k, kitchen, dock: Dock::default(), desk: Desk::default(), menu: None, key: String::new(), sheet: String::new(), heights: HashMap::new(), swiping: None, sorting: None, movable: false, gripped: None, find: None, message: None, look: String::new(), picks: None, tabs_on_top: false, stood: (0, false), came: None }
     }
     /// A short message, said once; it goes by itself.
     pub fn say(&mut self, s: Say) { self.message = Some((s, -1.0)); }
@@ -141,7 +148,7 @@ impl Painter {
             self.came = Some((if from_left { -1.0 } else { 1.0 }, -1.0));
         }
         self.stood = stands;
-        if self.key != w.key { self.key = w.key.clone(); self.desk = Desk::default(); self.menu = None; self.find = None; self.look.clear(); self.picks = None; self.heights.clear(); }
+        if self.key != w.key { self.key = w.key.clone(); self.desk = Desk::default(); self.menu = None; self.find = None; self.look.clear(); self.picks = None; self.sorting = None; self.heights.clear(); }
         glass.plain = !self.k.l.glass;
         frame::draw(self, ui, w, place, glass);
         std::mem::take(&mut self.desk.out)

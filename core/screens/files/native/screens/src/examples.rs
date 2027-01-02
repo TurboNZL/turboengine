@@ -82,6 +82,7 @@ fn others() -> Vec<Section> {
             Line { id: "long".into(), title: long.into(), note: long.into(), menu: menu(), ..Line::default() }.into(), Line { id: "long too".into(), title: long.into(), note: long.into(), long: true, ..Line::default() }.into(),
             Line { id: "letter".into(), title: "No picture".into(), picture: Some(Picture { name: "Anna".into(), ..Picture::default() }), ..Line::default() }.into(), Line { id: "stand-in".into(), title: "No picture either".into(), picture: Some(Picture { icon: Some(Icon::Plus), ..Picture::default() }), ..Line::default() }.into(),
         ]),
+        Section { shift: Some(act_()), ..section("own order", "In your own order", Set::Lines, ["First", "Second", "Third"].into_iter().map(|t| Line { id: format!("own {t}"), title: t.into(), menu: menu(), ..Line::default() }.into()).collect()) },
         section("spreads", "Choices", Set::Card, Spread::ALL.iter().map(|s| Part::Choices { options: options([("a", "First"), ("b", "Second"), ("c", "Third")]), on: vec!["b".into()], many: false, act: act_(), set: *s, beside: None }).collect()),
         section("fields", "Fields", Set::Card, Typing::ALL.iter().map(|k| field(&format!("{k:?}"), &format!("{k:?}"), "", *k)).chain([area("area", "More words", "One\nTwo", 4), Part::Field { field: input("saved", "With a key", "As it was", Typing::Words), save: Some(button("Save", act_())), live: None, left: None }]).collect()),
         section("ends", "At its end", Set::Bare, vec![Part::Number { label: String::new(), note: String::new(), amount: Amount { text: "0".into(), of: "Flour".into(), more: Some(act_()), ..Amount::default() } }, Part::Slider { label: "All the way".into(), said: String::new(), value: 1.0, min: 0.0, max: 1.0, steps: None, act: act_() }, Part::Meter { label: "Not begun".into(), note: "0 of 5".into(), share: 0.0 }, switch("Off", false, act_())]),
@@ -121,7 +122,7 @@ fn join(step: Step) -> Screen {
 
 /// Every example by name. `own` gives the parts an app draws itself.
 pub fn examples(own: impl Fn(OwnPart) -> Part) -> Vec<(String, Window)> {
-    let mut out: Vec<(String, Window)> = Part::VARIANTS.iter().filter(|k| **k != "own").map(|k| (format!("part {k}"), window(page(vec![Section { id: format!("parts {k}"), title: "One".into(), set: Set::Card, parts: vec![full(k)], wide: true, area: Area::Side, name: "One" }])))).collect();
+    let mut out: Vec<(String, Window)> = Part::VARIANTS.iter().filter(|k| **k != "own").map(|k| (format!("part {k}"), window(page(vec![Section { id: format!("parts {k}"), title: "One".into(), set: Set::Card, parts: vec![full(k)], wide: true, area: Area::Side, name: "One", shift: None }])))).collect();
     for name in OWN_PARTS { out.push((format!("own {name:?}"), window(page(vec![section("own", "", Set::Bare, vec![own(*name)])])))); }
     out.extend(others().into_iter().map(|s| (format!("more {}", s.id), window(Screen { back: None, find: None, ..page(vec![s]) }))));
     out.push(("sheet".into(), window(Screen { sheet: Some(Sheet { key: "sheet".into(), title: "A sheet".into(), button: Some(button("Clear", act_())), parts: vec![field("sheet", "Name", "", Typing::Words)], foot: vec![button("Save", act_()).strong().part()], close: act_() }), ..page(vec![]) })));

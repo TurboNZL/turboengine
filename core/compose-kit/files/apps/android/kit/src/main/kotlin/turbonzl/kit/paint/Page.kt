@@ -2,6 +2,8 @@
 
 package turbonzl.kit.paint
 
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.zIndex
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -34,6 +36,7 @@ private val WIDE = 700.dp
  */
 @Composable
 fun Page(s: JSONObject, desk: Desk, room: PaddingValues, state: LazyGridState = rememberLazyGridState(), tools: Boolean = false) {
+    val sorts = remember { HashMap<String, Sorting>() }
     val gap = LocalLook.current.gap; val spots = remember { HashMap<String, Int>() }; val look = s.text("look"); val back = with(LocalDensity.current) { 90.dp.roundToPx() }
     LaunchedEffect(look) { spots[look]?.let { state.animateScrollToItem(it, -back) } }
     val within = s.optJSONObject("places"); val at = within?.text("at").orEmpty(); val was = remember { arrayOf(at) }; LaunchedEffect(at) { if (was[0] != at) { was[0] = at; state.scrollToItem(0) } }
@@ -42,7 +45,8 @@ fun Page(s: JSONObject, desk: Desk, room: PaddingValues, state: LazyGridState = 
     BoxWithConstraints { val wide = maxWidth > WIDE; val half = if (wide) 2 else Int.MAX_VALUE
         LazyVerticalGrid(GridCells.Fixed(if (wide) 4 else 2), Modifier.fillMaxSize().imePadding(), state, room, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             var n = 0; spots.clear()
-            fun cell(key: String, top: Dp, span: Int = Int.MAX_VALUE, draw: @Composable () -> Unit) { n++; item(key, { GridItemSpan(minOf(span, maxLineSpan)) }) { Box(Modifier.animateItem().padding(top = top)) { draw() } } }
+            // a row that is dragged, or has been, is not slid a second time by the list
+            fun cell(key: String, top: Dp, span: Int = Int.MAX_VALUE, sort: Sorting? = null, i: Int = 0, draw: @Composable () -> Unit) { n++; item(key, { GridItemSpan(minOf(span, maxLineSpan)) }) { Box((if (sort == null) Modifier.animateItem() else Modifier.zIndex(if (sort.from == i) 1f else 0f).onSizeChanged { sort.high[i] = it.height }).padding(top = top)) { draw() } } }
             val title = s.text("title").takeIf { s.act("back") == null }.orEmpty(); val keys = s.optJSONArray("by_title").objects() + if (tools) s.optJSONArray("tools").objects() else emptyList()
             if (title.isNotEmpty() || keys.isNotEmpty()) cell("title", 0.dp) { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { Text(title, Modifier.weight(1f).padding(start = 4.dp, bottom = 2.dp).semantics { heading() }, style = MaterialTheme.typography.headlineMedium); for (k in keys) KeyOf(k, desk, 44.dp) } }
             if (within != null) cell("places", 4.dp) { PlacesOf(within, desk) }
@@ -68,7 +72,9 @@ fun Page(s: JSONObject, desk: Desk, room: PaddingValues, state: LazyGridState = 
                     // each part is a line of the page by itself, so that a long list is only drawn where it is seen
                     SetKind.bare -> { head(); steady(parts).forEachIndexed { k, key -> val p = parts[k]; val row = p.text("part") == PartKind.line.name
                         cell("$id $key", if (k == 0 && name.isNotEmpty()) 0.dp else 10.dp, if (row && p.has("picture")) half else Int.MAX_VALUE) { if (row) LineRow(p, desk, Edge(true, true)) else Column(Modifier.fillMaxWidth()) { PartOf(p, desk) } } } }
-                    SetKind.lines -> { head(); steady(parts).forEachIndexed { k, key -> val p = parts[k]; cell("$id $key", if (k > 0) 2.dp else if (name.isEmpty()) 10.dp else 0.dp) { if (p.text("part") == PartKind.line.name) LineRow(p, desk, Edge(k == 0, k == parts.lastIndex)) else Column(Modifier.fillMaxWidth()) { PartOf(p, desk) } } } }
+                    SetKind.lines -> { head()
+                        val shift = x.act("shift"); val sort = shift?.let { val ids = parts.map { p -> if (p.text("part") == PartKind.line.name) p.text("id") else "" }; sorts[id]?.takeIf { s -> s.ids == ids } ?: Sorting(ids).also { s -> sorts[id] = s } }
+                        steady(parts).forEachIndexed { k, key -> val p = parts[k]; cell("$id $key", if (k > 0) 2.dp else if (name.isEmpty()) 10.dp else 0.dp, sort = sort, i = k) { if (p.text("part") != PartKind.line.name) Column(Modifier.fillMaxWidth()) { PartOf(p, desk) } else if (sort != null) Sorted(sort, k, p, desk, shift!!) else LineRow(p, desk, Edge(k == 0, k == parts.lastIndex)) } } }
                     // a wide picture takes a phone's whole width
                     SetKind.grid -> { head(); steady(parts).forEachIndexed { k, key -> val whole = !wide && parts[k].optJSONObject("picture")?.text("shape") == PictureShape.wide.name; cell("$id $key", 10.dp, if (whole) Int.MAX_VALUE else 1) { Column { PartOf(parts[k], desk) } } } }
                 }

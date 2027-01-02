@@ -2,6 +2,7 @@
 
 package turbonzl.kit.paint
 
+import androidx.compose.animation.core.snap
 import androidx.compose.ui.unit.Density
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.animation.animateContentSize
@@ -212,7 +213,7 @@ private fun asked(menu: JSONArray?): MutableState<(() -> Unit)?> {
 // ---------- the one row ----------
 /** `edge`: it stands on the page by itself or in a list of rows, and has a ground of its own; without one it lies in a card. */
 @Composable
-fun LineRow(l: JSONObject, desk: Desk, edge: Edge?) {
+fun LineRow(l: JSONObject, desk: Desk, edge: Edge?, grip: (@Composable () -> Unit)? = null) {
     val p = LocalPalette.current; val look = LocalLook.current; val t = MaterialTheme.typography; val k = LocalKitchen.current; val haptic = LocalHapticFeedback.current; val source = remember { MutableInteractionSource() }
     val act = l.act(); val menu = l.optJSONArray("menu"); val mark = colour(l.text("mark")); val ticked = if (l.has("ticked")) l.optBoolean("ticked") else null; val long = l.optBoolean("long"); val title = l.text("title"); val note = l.text("note"); val lead = l.text("lead"); val value = l.text("value"); val pic = l.optJSONObject("picture")
     val ask = l.act("menu_act"); val (where, hold) = held(menu, ask, title, desk); val playing = if (l.has("playing")) l.optBoolean("playing") else null
@@ -262,10 +263,72 @@ fun LineRow(l: JSONObject, desk: Desk, edge: Edge?) {
         if (!below) End()
         // the dots show that there is a menu, where nothing else stands at the end
         if ((menu != null || ask != null) && value.isEmpty() && !l.has("amount") && !l.has("buttons") && !l.has("keys")) Dots(menu, ask, title, desk)
+        grip?.invoke()
       }
       if (below) FlowRow(Modifier.align(Alignment.End), itemVerticalAlignment = Alignment.CenterVertically) { End() }
     }
     }
+}
+
+/** A section whose rows are in the person's own order, while one of them is dragged by its grip. `ids`: as the core has them; once it has others, this is over. */
+internal class Sorting(val ids: List<String>) {
+    var from by mutableIntStateOf(-1); private set
+    var to by mutableIntStateOf(-1); private set
+    var held by mutableStateOf(false); private set
+    private var pulled by mutableFloatStateOf(0f)
+    val high = mutableStateMapOf<Int, Int>()
+    private fun tall(i: Int) = (high[i] ?: high.values.firstOrNull() ?: 0).toFloat()
+    private fun top(i: Int): Float { var y = 0f; for (x in 0 until i) y += tall(x); return y }
+    fun start(i: Int) { from = i; to = i; pulled = 0f; held = true }
+    fun reset() { from = -1; to = -1; pulled = 0f; held = false }
+    /** Goes among the rows next to it that can be moved themselves. Answers whether it has come to another place. */
+    fun pull(by: Float): Boolean {
+        if (from < 0) return false
+        var first = from; while (first > 0 && ids[first - 1].isNotEmpty()) first--
+        var last = from; while (last < ids.lastIndex && ids[last + 1].isNotEmpty()) last++
+        pulled = (pulled + by).coerceIn(top(first) - top(from), top(last) + tall(last) - tall(from) - top(from))
+        val was = to; val t = top(from) + pulled
+        while (to < last && t + tall(from) > top(to + 1) + tall(to + 1) / 2) to++
+        while (to > first && t < top(to - 1) + tall(to - 1) / 2) to--
+        return to != was
+    }
+    /** Let go: the rows stay as they are until the core has answered. Answers the moved row and the farthest it went past. */
+    fun drop(): Pair<String, String>? { held = false; return if (from >= 0 && to != from) ids[from] to ids[to] else { reset(); null } }
+    /** How far the `i`th row stands from its place. */
+    fun aim(i: Int): Float = when {
+        from < 0 -> 0f
+        i == from -> if (to > from) top(to) + tall(to) - tall(from) - top(from) else top(to) - top(from)
+        i > from && i <= to -> -tall(from)
+        i >= to && i < from -> tall(from)
+        else -> 0f
+    }
+    fun finger(): Float = pulled
+    fun slot(i: Int): Int = when { from < 0 -> i; i == from -> to; i > from && i <= to -> i - 1; i >= to && i < from -> i + 1; else -> i }
+}
+
+/** One row of a sortable section: where it stands while another, or it, is dragged. */
+@Composable
+internal fun Sorted(sort: Sorting, i: Int, l: JSONObject, desk: Desk, shift: JSONObject) {
+    val k = LocalKitchen.current; val p = LocalPalette.current; val haptic = LocalHapticFeedback.current; val id = sort.ids[i]
+    val dragged = sort.held && sort.from == i
+    // let go, it settles from where the finger left it
+    val rest by animateFloatAsState(if (dragged) sort.finger() else sort.aim(i), if (dragged || sort.from < 0) snap() else spring(dampingRatio = 0.8f, stiffness = 500f), label = "row")
+    fun send(passed: String) { desk.use(shift, JSONObject().put("id", id).put("passed", passed)) }
+    val moves = listOfNotNull(
+        sort.ids.getOrNull(i - 1)?.takeIf { it.isNotEmpty() }?.let { CustomAccessibilityAction(k.words.moveUp) { send(it); true } },
+        sort.ids.getOrNull(i + 1)?.takeIf { it.isNotEmpty() }?.let { CustomAccessibilityAction(k.words.moveDown) { send(it); true } })
+    val grip: (@Composable () -> Unit)? = if (id.isEmpty()) null else ({
+        Box(Modifier.size(44.dp).pointerInput(sort, i) {
+            detectDragGestures(
+                onDragStart = { sort.start(i); haptic.performHapticFeedback(HapticFeedbackType.LongPress) },
+                onDragEnd = { sort.drop()?.let { (_, passed) -> send(passed) } },
+                onDragCancel = { sort.reset() },
+            ) { change, by -> change.consume(); if (sort.pull(by.y)) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+        }.semantics { contentDescription = k.words.moveIt(l.text("title")); customActions = moves }, contentAlignment = Alignment.Center) { Glyph(turbonzl.kit.R.drawable.kit_grip_vertical, null, Modifier.size(20.dp), p.muted) }
+    })
+    // the corners go with where it stands now; the dragged one is solid, as a card's own fill would let the row under it show through
+    val lifted = sort.from == i; val at = sort.slot(i)
+    Box(Modifier.graphicsLayer { translationY = if (sort.from < 0) 0f else if (dragged) sort.finger() else rest }.then(if (lifted) Modifier.background(p.raised, RoundedCornerShape(LocalLook.current.card)) else Modifier)) { LineRow(l, desk, Edge(lifted || at == 0, lifted || at == sort.ids.lastIndex), grip) }
 }
 
 /** One side's `Swipe`, read whole when the row is built. */

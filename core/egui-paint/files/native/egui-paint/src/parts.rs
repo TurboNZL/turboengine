@@ -103,6 +103,7 @@ impl Painter {
                     }
                     return y - r.top();
                 }
+                if set == Set::Lines && let Some(shift) = &x.shift { return self.sorted(ui, glass, id, &x.parts, &names, shift, at(r.left(), y, r.width())) + y - r.top(); }
                 // what a row not laid out yet is taken to be as high as: the one laid out last
                 let mut usual = None;
                 for (i, (p, name)) in x.parts.iter().zip(&names).enumerate() {
@@ -126,6 +127,93 @@ impl Painter {
                 y - r.top()
             }
         }
+    }
+
+    /// Rows in the person's own order. While one is dragged the others make room; the core hears of it when it is let go. Answers the height.
+    #[allow(clippy::too_many_arguments)]
+    fn sorted(&mut self, ui: &mut Ui, glass: &mut Glass, id: Id, parts: &[Part], names: &[String], shift: &Act, r: Rect) -> f32 {
+        let row_of = |p: &Part| match p { Part::Line(l) if !l.id.is_empty() => Some(l.id.clone()), _ => None };
+        let base: Vec<String> = parts.iter().map(|p| row_of(p).unwrap_or_default()).collect();
+        let high: Vec<f32> = names.iter().map(|n| self.heights.get(&id.with(n)).copied().unwrap_or(52.0)).collect();
+        let mut tops = Vec::with_capacity(parts.len());
+        let mut all = 0.0;
+        for h in &high { tops.push(all); all += h + ROWS_APART; }
+        if self.sorting.as_ref().is_some_and(|s| s.section == id && s.base != base) { self.sorting = None; }
+        let (pointer, down) = ui.input(|i| (i.pointer.interact_pos(), i.pointer.primary_down()));
+        // where each row stands, from its place
+        let mut off = vec![0.0; parts.len()];
+        let mut held = None;
+        // where each row stands among the others now, for the corners
+        let mut slot: Vec<usize> = (0..parts.len()).collect();
+        let mut send = None;
+        if let Some(s) = self.sorting.as_mut().filter(|s| s.section == id) {
+            let from = s.from;
+            // the rows it can go among: those next to it that can be moved themselves
+            let first = (0..from).rev().take_while(|i| !base[*i].is_empty()).last().unwrap_or(from);
+            let last = (from + 1..base.len()).take_while(|i| !base[*i].is_empty()).last().unwrap_or(from);
+            let mut top = None;
+            if s.held {
+                if let Some(p) = pointer {
+                    let t = (p.y - s.grab - r.top()).clamp(tops[first], tops[last] + high[last] - high[from]);
+                    let mut to = from;
+                    while to < last && t + high[from] > tops[to + 1] + high[to + 1] / 2.0 { to += 1; }
+                    while to > first && t < tops[to - 1] + high[to - 1] / 2.0 { to -= 1; }
+                    s.to = to;
+                    top = Some(t);
+                }
+                if !down {
+                    s.held = false;
+                    top = None;
+                    if s.to != from { send = Some(json!({ "id": base[from], "passed": base[s.to] })); }
+                }
+                ui.ctx().request_repaint();
+            }
+            let to = s.to;
+            for (i, at) in slot.iter_mut().enumerate() { *at = if i == from { to } else if i > from && i <= to { i - 1 } else if i >= to && i < from { i + 1 } else { i }; }
+            for (i, n) in names.iter().enumerate() {
+                let aim = if i == from { if to > from { tops[to] + high[to] - high[from] - tops[from] } else { tops[to] - tops[from] } } else if i > from && i <= to { -(high[from] + ROWS_APART) } else if i >= to && i < from { high[from] + ROWS_APART } else { 0.0 };
+                let under_finger = top.filter(|_| i == from);
+                let time = if kit::calm() || under_finger.is_some() { 0.0 } else { 0.15 };
+                off[i] = ui.ctx().animate_value_with_time(id.with(n).with(("sort", s.turn)), under_finger.map_or(aim, |t| t - tops[from]), time);
+            }
+            held = Some(from);
+        }
+        let mut started = None;
+        // the dragged one last, so that it lies over those it passes
+        for i in (0..parts.len()).filter(|i| Some(*i) != held).chain(held) {
+            let id = id.with(&names[i]);
+            let y = tops[i] + off[i];
+            let cell = Rect::from_min_size(pos2(r.left(), r.top() + y), vec2(r.width(), r.height()));
+            let lifted = Some(i) == held;
+            let edge = Some((lifted || slot[i] == 0, lifted || slot[i] + 1 == parts.len()));
+            // the dragged one is solid: a card's own fill would let the row under it show through
+            if lifted { kit::fill(ui.painter(), Rect::from_min_size(cell.min, vec2(cell.width(), high[i])), self.k.l.card, self.k.p.raised); }
+            let Part::Line(l) = &parts[i] else {
+                let h = self.part(ui, glass, id, &parts[i], cell);
+                self.heights.insert(id, h);
+                continue;
+            };
+            if Some(i) != held && let Some(h) = self.heights.get(&id).copied() && (cell.top() + h < ui.clip_rect().top() - AHEAD || cell.top() > ui.clip_rect().bottom() + AHEAD) { continue; }
+            self.movable = !l.id.is_empty();
+            let h = self.line(ui, id, l, cell, edge);
+            if self.heights.insert(id, h) != Some(h) { ui.ctx().request_repaint(); }
+            let Some(g) = self.gripped.take() else { continue };
+            if g.drag_started() && let Some(p) = pointer { started = Some((i, p.y - cell.top())); }
+            if g.has_focus() {
+                let up = ui.input_mut(|i| i.consume_key(egui::Modifiers::ALT, egui::Key::ArrowUp));
+                let below = ui.input_mut(|i| i.consume_key(egui::Modifiers::ALT, egui::Key::ArrowDown));
+                let to = if up { i.checked_sub(1) } else if below { Some(i + 1) } else { None };
+                if let Some(passed) = to.and_then(|to| base.get(to)).filter(|p| !p.is_empty()) { send = Some(json!({ "id": l.id, "passed": passed })); }
+            }
+        }
+        if let Some((from, grab)) = started {
+            let turn = self.sorting.as_ref().map_or(0, |s| s.turn.wrapping_add(1));
+            // each starts from its place, whatever an earlier drag left it at
+            for n in names { ui.ctx().animate_value_with_time(id.with(n).with(("sort", turn)), 0.0, 0.0); }
+            self.sorting = Some(crate::Sorting { section: id, base, from, to: from, grab, held: true, turn });
+        }
+        if let Some(v) = send { self.desk.use_(shift, v); }
+        (all - ROWS_APART).max(0.0)
     }
 
     /// Parts under each other. Rows that follow each other stand together, without the room between other parts.
@@ -597,7 +685,9 @@ impl Painter {
         let ends = l.amount.as_ref().map_or(0.0, |a| self.amount_wide(ui, a)) + l.buttons.iter().map(|b| self.button_wide(ui, b) + 8.0).sum::<f32>() + l.keys.iter().map(|x| if x.word.is_empty() { 40.0 } else { kit::chip_wide(ui.painter(), &k, &x.word, true) }).sum::<f32>();
         let rating = l.rating.as_ref().map(|x| (x, self.rating_wide(ui, x)));
         let rating_wide = rating.map_or(0.0, |x| x.1 + 8.0);
-        let right = r.right() - 4.0 - rating_wide - value_wide - if below { 0.0 } else { ends } - if dots { 40.0 } else { 0.0 };
+        let movable = std::mem::take(&mut self.movable);
+        let grip_wide = if movable { 40.0 } else { 0.0 };
+        let right = r.right() - 4.0 - grip_wide - rating_wide - value_wide - if below { 0.0 } else { ends } - if dots { 40.0 } else { 0.0 };
 
         let tick = l.ticked.map(|t| { let at = left; left += 34.0; (at, t) });
         let rank = (!l.rank.is_empty() || l.playing.is_some() && l.picture.is_none()).then(|| { let at = left; left += 26.0; at });
@@ -685,16 +775,23 @@ impl Painter {
         if !l.value.is_empty() { ui.painter().galley(pos2(right + 10.0, mid - value.size().y / 2.0), value, k.p.muted); }
         if let Some((x, w)) = rating { self.rating(ui, id.with("rating"), x, pos2(right + value_wide + 4.0 + w / 2.0, mid)); }
         let end_mid = if below { r.top() + top_row + 19.0 } else { mid };
-        let mut end = r.right() - 4.0;
+        let mut end = r.right() - 4.0 - grip_wide;
         for (i, key) in l.keys.iter().enumerate().rev() { end = self.key(ui, id.with(("key", i)), key, end, end_mid, 40.0, true); }
         for (i, b) in l.buttons.iter().enumerate().rev() { let w = self.button_wide(ui, b); self.button(ui, id.with(("button", i)), b, Rect::from_min_size(pos2(end - w, end_mid - 20.0), vec2(w, 40.0))); end -= w + 8.0; }
         if let Some(a) = &l.amount { let w = self.amount_wide(ui, a); self.amount(ui, id.with("amount"), a, pos2(end - w, end_mid)); }
         let mut dotted = false;
         if dots {
             let name = self.kitchen.words.change.replace("{}", &l.title);
-            let t = Rect::from_center_size(pos2(r.right() - 24.0, mid), Vec2::splat(40.0));
+            let t = Rect::from_center_size(pos2(r.right() - 24.0 - grip_wide, mid), Vec2::splat(40.0));
             dotted = kit::key(ui, &k, t.center(), 40.0, ic::MORE, &name, false, true).clicked();
             self.menu_for(ui, id.with("menu"), &l.menu, l.menu_act.as_ref(), t, Some(ic::MORE), dotted);
+        }
+        if movable {
+            let grip = Rect::from_center_size(pos2(r.right() - 24.0, mid), Vec2::splat(40.0));
+            let g = kit::named(ui, grip, id.with("grip"), &self.kitchen.words.move_it.replace("{}", &l.title), None, Sense::click_and_drag()).on_hover_cursor(egui::CursorIcon::Grab);
+            kit::ring(ui, &k, &g, grip, 12.0);
+            ic::draw(ui.painter(), ic::GRIP, Rect::from_center_size(grip.center(), Vec2::splat(20.0)), k.p.muted);
+            self.gripped = Some(g);
         }
         if let Some(q) = q {
             if holds && !dotted && (q.secondary_clicked() || q.long_touched()) && let Some(p) = q.interact_pointer_pos() { self.menu_for(ui, id.with("menu"), &l.menu, l.menu_act.as_ref(), Rect::from_center_size(p, Vec2::splat(42.0)), None, true); }
